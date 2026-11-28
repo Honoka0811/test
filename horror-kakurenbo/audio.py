@@ -22,9 +22,9 @@ SR = 48000
 FPS = 30
 VOICE_LUFS = -16.5      # ナレーションのラウドネス(全体はスケア等で少し上がる)
 VREF = -18.0            # ミックス内でのナレーション短期音量(dBFS)。以下はこれに対する相対 dB
-VOICE_REL = {'N': 0.0, 'Q': -0.5, 'QD': -0.5, 'MY': -1.0, 'H': -1.0, 'G': -2.0, 'C': -0.5, 'CF': -1.5, 'K': -5.0, 'K2': -4.0, 'K3': -0.5, 'M': -0.5, 'HM': -1.0}
-BYPASS = ('G', 'K', 'K2', 'K3', 'M')   # 囁き・子どもの声などはピークリミッタを通さない
-PROCESSED = ('G', 'C', 'CF', 'K', 'K2', 'K3', 'M')
+VOICE_REL = {'N': 0.0, 'Q': -0.5, 'QD': -0.5, 'MY': -1.0, 'K4': -2.5, 'HM2': -2.5, 'NC': 0.0, 'H': -1.0, 'G': -2.0, 'C': -0.5, 'CF': -1.5, 'K': -5.0, 'K2': -4.0, 'K3': -0.5, 'M': -0.5, 'HM': -1.0}
+BYPASS = ('G', 'K', 'K2', 'K3', 'K4', 'M')   # 囁き・子どもの声などはピークリミッタを通さない
+PROCESSED = ('G', 'C', 'CF', 'K', 'K2', 'K3', 'K4', 'M', 'NC')
 SFX_REL = {'knock_wood': -1.0, 'knock_soft': -7.0, 'knock_glass': -3.5, 'knock_door': 0.5, 'title_hit': 2.0,
            'knock_slide': -0.5, 'coin': -4.0, 'chalk': -9.0, 'chalk_snap': -6.0, 'chime': -11.0, 'crow': -15.0,
            'higurashi': -10.0, 'furin': -12.0, 'rin': -3.0, 'steps': -9.0, 'poke': -3.0, 'page': -8.0, 'flips': -8.0, 'chorus': -9.0, 'strike': -6.0, 'pat': -7.0, 'slide': -5.0,
@@ -34,15 +34,15 @@ BED_REL = {'drone': -13.0, 'high': -30.0, 'room': -24.0, 'wind': -31.0, 'hum': -
 # ---------------------------------------------------------------- 声
 # 四国めたん: ノーマル=2 / セクシー=4 / ささやき=36 / ヒソヒソ=37
 VOICES = {
-    'N': dict(style=2, speed=1.12, pitch=-0.02, inton=0.85, pause=1.15),   # 語り
-    'Q': dict(style=4, speed=0.9, pitch=-0.07, inton=0.8, pause=1.4),     # おばあちゃんの言いつけ(セクシーを低く、ゆっくり)
+    'N': dict(style=2, speed=1.02, pitch=-0.03, inton=0.8, pause=1.35),    # 語り(ゆっくり・低め・抑揚を抑えて)
+    'Q': dict(style=4, speed=0.95, pitch=-0.07, inton=0.8, pause=1.25),     # おばあちゃんの言いつけ(セクシーを低く、ゆっくり)
     'QD': dict(style=4, speed=1.02, pitch=-0.07, inton=0.8, pause=1.1),   # おばあちゃんの日記
     'H': dict(style=37, speed=1.0, pitch=0.0, inton=1.0, pause=1.25),     # ヒソヒソ
     'MY': dict(style=2, speed=0.8, pitch=-0.02, inton=0.7, pause=1.8),    # 主人公の、泣きそうな「もう、いいよ……やめて……」
     # 子どもの声・囁きは、歌唱だと不自然だったので話し声で「遠くへ呼ぶ」ように伸ばして読ませる(候補 F)
     'K': dict(style=0, speed=0.85, pitch=0.05, inton=1.2, pause=1.0),     # あまあま「もーいーかーい」(childify で子どもの声に)
-    'HM': dict(style=37, speed=0.85, pitch=0.0, inton=1.2, pause=1.0),    # ヒソヒソ「まーだだよー」
-    'G': dict(style=36, speed=0.9, pitch=0.0, inton=1.1, pause=1.0),      # ささやき「みーつけた」
+    'HM': dict(style=37, speed=0.68, pitch=0.0, inton=1.2, pause=1.0),    # ヒソヒソ「まーだだよー」
+    'G': dict(style=36, speed=0.66, pitch=0.0, inton=1.1, pause=1.0),      # ささやき「みーつけた」
 }
 
 # ---------------------------------------------------------------- 台本
@@ -55,24 +55,26 @@ TIMELINE = [
     ('scene', 'engawa'),
     ('sfx', 'higurashi', 0.0),
     ('gap', 0.5),
-    ('say', 'K', 'もーいーかーい', '「もういいかい」', {'dur': 2.247}),
-    ('gap', 0.3),
+    ('say', 'K', 'もーいーかーい', '「もういいかい」'),
+    ('gap', 0.35),
     ('say', 'N', 'おばあちゃんの家には、絶対に言っちゃいけない言葉がありました。'),
-    ('gap', 0.4),
+    ('gap', 0.45),
     ('scene', 'title'),
     ('sfx', 'title_hit', 1.9),
     ('scene', 'closet'),
     ('gap', 0.25),
-    ('say', 'N', '子どもの頃、夏休みのたびに、知らない女の子と、かくれんぼをしました。'),
-    ('gap', 0.35),
-    ('say', 'Q', 'その子が鬼のときは、何度聞かれても、まあだだよと答えなさい。', '「その子が鬼のときは、何度聞かれても『まあだだよ』と答えなさい」'),
+    ('say', 'N', '子どもの頃。夏休みになると、知らない女の子が、遊びに来ました。'),
+    ('gap', 0.4),
+    ('say', 'N', 'その子は、いつも、鬼になりたがりました。'),
+    ('gap', 0.5),
+    ('say', 'Q', 'あの子が鬼のときは、何度聞かれても、まあだだよ、と答えなさい。', '「あの子が鬼のときは、何度聞かれても『まあだだよ』と答えなさい」'),
     ('gap', 0.3),
-    ('say', 'N', 'もういいよと言ったら、本当に見つかってしまうから。', '「もういいよ」と言ったら、本当に見つかってしまうから。'),
-    ('gap', 0.45),
+    ('say', 'Q', 'もういいよ、と言ったら、本当に、見つかってしまうからね。', '「『もういいよ』と言ったら、本当に、見つかってしまうからね」'),
+    ('gap', 0.5),
     ('scene', 'butsuma'),
     ('sfx', 'rin', 0.4),
-    ('say', 'N', 'それから二十年。おばあちゃんのお葬式で、あの家に帰りました。'),
-    ('gap', 0.6),
+    ('say', 'N', '二十年後。おばあちゃんのお葬式で、あの家に帰りました。'),
+    ('gap', 0.7),
     ('scene', 'diary'),
     ('sfx', 'page', 0.25),
     ('say', 'N', '遺品の中に、日記がありました。'),
@@ -85,52 +87,54 @@ TIMELINE = [
     ('mark', 'flip'),
     ('sfx', 'flips', 2.0, {'hits': [0.0, 0.4, 0.8, 1.2, 1.6]}),
     ('say', 'QD', '私が死んだら、あの子は、次の相手を探しに行く。', '「私が死んだら、あの子は、次の相手を探しに行く」'),
-    ('gap', 0.55),
+    ('gap', 0.6),
+    ('mark', 'gomen'),
+    ('say', 'QD', 'ごめんね。', '「……ごめんね」'),
+    ('gap', 0.7),
     ('scene', 'oshiire'),
-    ('sfx', 'strike', 1.3, {'hits': [0.15]}),                 # 柱時計が一つ = 午前一時
-    ('say', 'N', 'お葬式の夜。押入れの中から、声がしたんです。'),
+    ('sfx', 'strike', 1.3, {'hits': [0.15]}),                  # 柱時計が一つ = 午前一時
+    ('say', 'N', 'その夜。'),
+    ('gap', 0.6),
+    ('say', 'K2', 'もーいーかーい', '「もういいかい」'),
     ('gap', 0.5),
-    ('say', 'K2', 'もーいーかーい', '「もういいかい」', {'dur': 2.247}),
-    ('gap', 0.45),
-    ('say', 'HM', 'まーだだよー', '「まあだだよ」', {'dur': 1.5749}),
+    ('say', 'HM', 'まーだだよー', '「まあだだよ」'),
+    ('gap', 0.6),
+    ('say', 'N', '声が、少し、近くなった気がしました。'),
     ('gap', 0.5),
     ('scene', 'rouka'),
-    ('sfx', 'strike', 1.75, {'hits': [0.1, 1.05]}),           # 二つ = 午前二時
-    ('sfx', 'steps', 0.0, {'hits': [0.2, 0.75, 1.3, 1.85, 2.4, 2.95, 3.5, 4.05, 4.6]}),
-    ('gap', 0.1),
-    ('say', 'N', '答えるたびに、声は近づいてきました。押入れから、廊下へ。'),
-    ('gap', 0.3),
-    ('say', 'N', '廊下から、障子の向こうへ。'),
-    ('gap', 0.35),
+    ('sfx', 'strike', 1.75, {'hits': [0.1, 1.05]}),            # 二つ = 午前二時
+    ('say', 'K4', 'もーいーかーい', '「もういいかい」'),           # 廊下から
+    ('gap', 0.45),
+    ('say', 'HM2', 'まーだだよー', '「まあだだよ」'),               # 震える声で
+    ('gap', 0.2),
+    ('sfx', 'steps', 4.9, {'hits': [0.0, 0.55, 1.1, 1.65, 2.2, 2.75, 3.3, 3.85, 4.4]}),   # 言葉なしで、足音が近づく
     ('scene', 'shoji'),
-    ('sfx', 'strike', 2.75, {'hits': [0.15, 1.05, 1.95]}),    # 三つ = 午前三時
-    ('say', 'N', 'そして、午前三時。'),
-    ('gap', 0.5),
-    ('say', 'K3', 'もーいーかーい', '「もういいかい」', {'dur': 2.2469}),
+    ('sfx', 'strike', 2.75, {'hits': [0.15, 1.05, 1.95]}),     # 三つ = 午前三時
+    ('gap', 0.3),
+    ('say', 'K3', 'もーいーかーい', '「もういいかい」'),
     ('gap', 0.3),
     ('sfx', 'pat', 0.9, {'hits': [0.0, 0.38]}),                # 小さな両手が障子に押し当てられる
     ('say', 'N', 'もう、限界でした。'),
     ('gap', 0.45),
     ('mark', 'moiiyo'),
     ('say', 'MY', 'もう、いいよ。やめて。', '「もう、いいよ……やめて……」'),   # 「やめて」のつもりの「もういいよ」
-    ('gap', 0.15),
+    ('gap', 0.5),
     ('mark', 'slide'),
-    ('sfx', 'slide', 0.55),                                      # 誰もいなくなった障子が、ひとりでに少し開く
-    ('say', 'N', '言ってしまってから、気づいたんです。'),
-    ('gap', 0.35),
+    ('sfx', 'slide', 0.9),                                       # 無音の中、障子がひとりでに少し開く
+    ('say', 'NC', 'それが、かくれんぼの', 'それが、かくれんぼの——'),   # 言いかけたところで断ち切る
     ('scene', 'black'),
-    ('gap', 0.8),
-    ('say', 'G', 'みーつけた', 'みいつけた', {'dur': 1.5316}),
+    ('gap', 0.9),
+    ('say', 'G', 'みーつけた', 'みいつけた'),
     ('gap', 0.06),
     ('scene', 'scare'),
     ('sfx', 'scare', 1.35),
     ('scene', 'outro'),
-    ('gap', 0.9),
-    ('say', 'H', 'あなたなら、なんて答えますか?'),
-    ('gap', 0.5),
+    ('gap', 1.0),
+    ('say', 'H', 'あなたなら、なんて、こたえる?', 'あなたなら、なんて答える?'),
+    ('gap', 0.6),
     ('mark', 'last_call'),
-    ('say', 'K3', 'もーいーかーい', '「もういいかい」', {'dur': 2.247}),
-    ('gap', 0.5),
+    ('say', 'K3', 'もーいーかーい', '「もういいかい」'),
+    ('gap', 0.6),
 ]
 
 
@@ -185,7 +189,7 @@ _vv = None
 def speak(key, text):
     """キャッシュ付きで合成し、前後の無音を詰めて返す"""
     global _vv
-    v = VOICES[{'K2': 'K', 'K3': 'K'}.get(key, key)]
+    v = VOICES[{'K2': 'K', 'K3': 'K', 'K4': 'K', 'HM2': 'HM', 'NC': 'N'}.get(key, key)]
     h = hashlib.sha1(json.dumps([text, v], ensure_ascii=False).encode()).hexdigest()[:16]
     path = os.path.join(CACHE, h + '.npy')
     if os.path.exists(path):
@@ -568,8 +572,13 @@ def build_timeline():
                 x = speak(key, text)
             if key == 'G':
                 x = ghostify(x)
-            elif key in ('K', 'K2', 'K3'):
-                x, core = childify(x, {'K': 'far', 'K2': 'closet', 'K3': 'near'}[key])
+            elif key in ('K', 'K2', 'K3', 'K4'):
+                x, core = childify(x, {'K': 'far', 'K2': 'closet', 'K3': 'near', 'K4': 'hall'}[key])
+            elif key == 'HM2':                       # 震える囁き
+                tt = np.arange(len(x)) / SR
+                x = x * (0.75 + 0.25 * np.sin(2 * np.pi * 6.5 * tt)) * 0.8
+            elif key == 'NC':                        # 最後の一音を待たずに、ぷつりと切る
+                x = x[:max(0, len(x) - int(0.12 * SR))].copy(); x[-48:] *= np.linspace(1, 0, 48)
             elif key == 'M':
                 x, core = behind(x)
             voice_clips.append((t, key, x))
@@ -599,6 +608,8 @@ def childify(x, where):
     core = len(y) / SR + 0.1
     if where == 'far':
         out = reverb(lp(y, 3500), 1.6, 0.55, damp=3500, seed=31)
+    elif where == 'hall':
+        out = reverb(lp(y, 4200), 1.1, 0.4, damp=3000, seed=57)
     elif where == 'closet':
         out = reverb(lp(hp(y, 250), 1100) * 1.4, 0.35, 0.45, damp=1500, seed=32)
     else:
@@ -764,9 +775,9 @@ def main():
            + lvl(tinnitus, BED_REL['tinnitus']) * Gs[5]) * duck
 
     # 心音(時計のシーン〜暗転まで)、緊張音(暗いシーン〜暗転)
-    hb = heartbeat_track(N, sc['shoji']['start'] + 0.2, sc['black']['start'])
+    hb = heartbeat_track(N, sc['shoji']['start'] + 0.2, marks['moiiyo'])
     add(fx, 0, stereo(hb), 10 ** ((VREF + SFX_REL['heartbeat'] - stmax(hb)) / 20))
-    d = {'start': sc['shoji']['start'], 'end': sc['black']['start']}; rs = riser(d['end'] - d['start'])
+    d = {'start': sc['shoji']['start'], 'end': marks['moiiyo']}; rs = riser(d['end'] - d['start'])
     add(fx, d['start'], stereo(rs), 10 ** ((VREF + SFX_REL['riser'] - stmax(rs[-SR:])) / 20))
 
     mix = voice + fx + bed
