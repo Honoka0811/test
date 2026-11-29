@@ -795,6 +795,44 @@ function wipeBand(phase, p, col) {
 function sceneIndex(t) {
   const sc = TL.scenes; for (let i = sc.length - 1; i >= 0; i--) if (t >= sc[i].start) return i; return 0;
 }
+// サムネイル B: 料理が見える 2 鍋 + フタをした「1位は…？」の鍋(順位はネタバレしない)
+window.renderPoster = function () {
+  const t = 3.3;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  background('#0C1A4A', '#3A2E74', 'rgba(255,150,70,.50)', '#FFD34D', .10, t, 1250);
+  snow(t, 90, .9);
+  table(925);
+  for (const [dish, x] of [['suki', 262], ['yose', 818]]) {
+    potShadow(x, 985 + 190 * .62 - 24, .62, 1);
+    steam(x, 985 - 10, t + x, .8, .55);
+    drawPot(dish, x, 985, .62, { t, appear: -10 });
+  }
+  eggBowl(112, 1128, .62);
+  // 手前: フタをした 1 位の鍋
+  const cx = 540, cy = 1335, sc = .82;
+  potShadow(cx, cy + 190 * sc - 26, sc, 1);
+  drawPot('kimchi', cx, cy, sc, { t, appear: null, lid: { x: 0, y: -6, rot: -.03 } });
+  for (let i = 0; i < 6; i++) { const sx = i % 2 ? 1 : -1, p = (i / 6 + .1) % 1;
+    ctx.fillStyle = `rgba(255,255,255,${.55 * Math.sin(p * Math.PI)})`; circ(cx + sx * (275 + p * 110), cy - 20 - p * 150, 20 + p * 40); ctx.fill(); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = rgrad(cx, cy - 110, 0, 260, [[0, 'rgba(255,210,90,.55)'], [1, 'rgba(255,210,90,0)']]); circ(cx, cy - 110, 260); ctx.fill();
+  ctx.restore();
+  telop('？', cx, cy - 112, 190, { rot: .08, fill: ['#FFFBD6', '#FFD23F', '#F28A0E'], strokes: [['#3A1406', 50], ['#FFFFFF', 24]], gloss: true });
+  telop('？', 175, 1265, 92, { rot: -.25, fill: '#FFE37A', strokes: [['#3A1406', 26]] });
+  telop('？', 915, 1250, 80, { rot: .25, fill: '#FFE37A', strokes: [['#3A1406', 24]] });
+  telop('1位はまさかの…？', 540, 1640, 112, { rot: -.03, fill: ['#FFFBD6', '#FFD23F', '#F28A0E'], strokes: [['#3A1406', 40], ['#FFFFFF', 20]], gloss: true });
+  // タイトル
+  telop('冬に食べたい', 540, 215, 118, { fill: ['#FFFFFF', '#D6F0FF'], strokes: [['#0E2357', 38], ['#56B8FF', 18]] });
+  telop('お鍋', 500, 440, 280, { fill: ['#FFF6B0', '#FFB627', '#FF6A14'], strokes: [['#4A1404', 74], ['#FFFFFF', 38]], gloss: true });
+  telop('ランキング', 540, 680, 168, { fill: ['#FFFFFF', '#FFE2E2'], strokes: [['#4A1404', 50], ['#E8452E', 26]] });
+  ctx.save(); ctx.translate(890, 420); ctx.rotate(.2);
+  starPath(0, 0, 132, 108, 16); ctx.fillStyle = '#E8332E'; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  telop('TOP', 0, -34, 58, { strokes: [['#7A0F0B', 14]], shadow: false });
+  telop('5', 0, 34, 108, { strokes: [['#7A0F0B', 18]], shadow: false, fill: ['#FFFFFF', '#FFE37A'] });
+  ctx.restore();
+  sparkles(540, 450, 950, 520, 1.3, 0, 7, 5);
+};
+
 window.render = function (t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const i = sceneIndex(t), s = TL.scenes[i], lt = t - s.start;

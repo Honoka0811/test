@@ -11,6 +11,8 @@ python3 audio.py
 [ "${SKIP_VIDEO:-0}" = 1 ] || node capture.js
 node capture.js --thumb 5.6
 ffmpeg -y -hide_banner -loglevel error -i output/thumbnail.png -q:v 2 output/thumbnail.jpg
+node capture.js --poster
+ffmpeg -y -hide_banner -loglevel error -i output/thumbnail_b.png -q:v 2 output/thumbnail_b.jpg
 
 # 音量を -14 LUFS / -1.5 dBTP に揃える(ゲイン調整 + リミッタ。2 回測って追い込む)
 lufs() { ffmpeg -hide_banner -i "$1" -af ebur128=peak=true -f null - 2>&1 | awk '/^ +I:/{i=$2} /^ +Peak:/{p=$2} END{print i, p}'; }

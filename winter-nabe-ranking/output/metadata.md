@@ -4,7 +4,7 @@
 |---|---|
 | 動画本体 | `winter_nabe_ranking.mp4`(1080×1920・30fps・約52秒・H.264 + AAC ステレオ・-14 LUFS) |
 | 字幕(任意) | `subtitles_ja.srt` |
-| サムネイル(任意) | `thumbnail.jpg` |
+| サムネイル(任意) | `thumbnail_b.jpg`(おすすめ: 料理が見えて 1 位が気になる構図) / `thumbnail.jpg`(タイトル画面) |
 
 ## タイトル案
 

@@ -22,6 +22,12 @@ const fs = require('fs');
     return Buffer.from(url.split(',')[1], 'base64');
   };
 
+  if (args.includes('--poster')) {  // サムネイル B(料理が見える構図)
+    const url = await page.evaluate(() => { window.renderPoster(); return document.getElementById('c').toDataURL('image/png'); });
+    const f = path.join(__dirname, 'output', 'thumbnail_b.png');
+    fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', f);
+    await browser.close(); return;
+  }
   if (opt('--stills') || opt('--thumb')) {
     if (opt('--thumb')) await page.evaluate(() => { window.NO_SUB = true; });  // サムネは字幕なし
     const dir = opt('--thumb') ? path.join(__dirname, 'output') : path.join(__dirname, 'build', 'stills');

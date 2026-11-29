@@ -4,7 +4,8 @@
 1080×1920 / 30fps / 約52秒 / H.264 + AAC ステレオ / -14 LUFS(YouTube ショート・TikTok・リール共通で使えます)。
 
 - **完成動画: `output/winter_nabe_ranking.mp4`**
-- サムネイル: `output/thumbnail.jpg`(字幕なし・タイトル画面)
+- サムネイル A: `output/thumbnail.jpg`(字幕なし・タイトル画面)
+- サムネイル B: `output/thumbnail_b.jpg`(料理が見える 2 鍋+フタをした「1位はまさかの…？」の鍋。1位はネタバレしない)
 - 字幕: `output/subtitles_ja.srt`
 - 投稿用タイトル・説明文・タグ: `output/metadata.md`
 
@@ -31,7 +32,7 @@
 |---|---|
 | `script.py` | 台本(セリフ・ランキング)。VOICEVOX で掛け合い音声を合成し、各セリフ・演出の時刻を `build/timeline.json` / `timeline.js` に書き出す。料理名を言った瞬間に名前が出る、などの同期はここで決まる |
 | `render.html` | Canvas 2D で `render(t)` が時刻 t のフレームを描く。鍋・具材(白菜・豚バラ・モツ・エビ・しいたけ・キムチ…)・湯気・泡・テロップもすべてコードで描画。ブラウザで開くとプレビュー再生、`?t=12.3` でその時刻に固定 |
-| `capture.js` | Playwright(Chromium)で 1 フレームずつ撮影し ffmpeg で mp4 化。`--stills 1,8,40` で確認用静止画、`--thumb 5.6` でサムネイル |
+| `capture.js` | Playwright(Chromium)で 1 フレームずつ撮影し ffmpeg で mp4 化。`--stills 1,8,40` で確認用静止画、`--thumb 5.6` でサムネイル A、`--poster` でサムネイル B |
 | `audio.py` | BGM(F メジャー・136BPM の跳ねる 2 ビート。ベース・裏打ちコード・トイピアノ風メロディ・クラップ・そり鈴)と効果音(ドン！・ヒュン・ポン・ボヨン・カタカタ・ドラムロール・シンバル・ファンファーレ)を numpy で合成し、声が出ている間は BGM と長い効果音を下げてミックス |
 | `make.sh` | 全工程を実行し、-14 LUFS / -1.5 dBTP に揃えて `output/` に書き出す |
 
