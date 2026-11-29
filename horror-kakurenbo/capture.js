@@ -34,6 +34,10 @@ const OUT = path.join(__dirname, 'output');
       fs.writeFileSync(path.join(dir, `t_${t.toFixed(2)}.png`), await grab('render', t));
     }
     console.log('wrote stills to', dir);
+  } else if (args[0] === '--thumbs') {     // サムネイルの3案
+    for (const [fn, name] of [['renderThumb', 'A_face'], ['renderThumbShoji', 'B_shoji'], ['renderThumbDiary', 'C_diary']])
+      fs.writeFileSync(path.join(OUT, `thumbnail_${name}.png`), await grab(fn, 0));
+    console.log('wrote thumbnail_A_face / B_shoji / C_diary');
   } else if (args[0] === '--thumb') {
     fs.writeFileSync(path.join(OUT, 'thumbnail.png'), await grab('renderThumb', 0));
     console.log('wrote', path.join(OUT, 'thumbnail.png'));

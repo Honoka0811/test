@@ -955,18 +955,52 @@ const SCENES = {
   },
 };
 
+// ---------- サムネイル(3案)
+function thumbTitle(small, big, ySmall = 250, yBig = 470, bigSize = 168) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const gr = ctx.createLinearGradient(0, 0, 0, 720); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 720);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  ctx.font = `700 70px ${SERIF}`; ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(small, 540, ySmall);
+  ctx.fillStyle = '#ece6de'; ctx.fillText(small, 540, ySmall);
+  ctx.font = `900 ${bigSize}px ${SERIF}`; ctx.shadowColor = 'rgba(220,0,0,0.95)'; ctx.shadowBlur = 44;
+  ctx.fillStyle = '#b8100e'; ctx.fillText(big, 546, yBig + 5); ctx.fillStyle = '#ece6de'; ctx.fillText(big, 540, yBig);
+  ctx.shadowBlur = 0;
+}
+// A: 首をかしげた顔のアップ
 function renderThumbKak() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  cam(1.12, 540, 1020, 540, 1180);
+  cam(1.42, 540, 980, 560, 1230);
+  ctx.translate(540, 1000); ctx.rotate(-0.26); ctx.translate(-540, -1000);
   ctx.drawImage(A.girl, 0, 0);
+  thumbTitle('かくれんぼの怪談', 'もういいかい');
+  post(0.5, { vig: 0.45, grain: 0.12, flick: 0, glitch: 0 });
+}
+// B: 障子の影(ネタバレなし)
+function renderThumbShoji() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  camFill(1.16, 610, 880);
+  ctx.drawImage(A.shojiPaper, 0, 0);
+  shojiShadow(ctx, 1, 0.93, 0.34, [1, 1], 0);
+  ctx.drawImage(A.shojiFrame, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const gr = ctx.createLinearGradient(0, 0, 0, 620); gr.addColorStop(0, 'rgba(0,0,0,0.96)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 620);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(220,0,0,0.9)'; ctx.shadowBlur = 40;
-  ctx.font = `700 76px ${SERIF}`; ctx.fillStyle = '#e4ded6'; ctx.fillText('かくれんぼの怪談', 540, 230);
-  ctx.font = `900 160px ${SERIF}`; ctx.fillStyle = '#b8100e'; ctx.fillText('もういいかい', 546, 444); ctx.fillStyle = '#ece6de'; ctx.fillText('もういいかい', 540, 440);
+  ctx.font = `700 54px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14;
+  ctx.fillStyle = 'rgba(230,222,210,0.9)'; let y = 820; for (const ch of '午前三時') { ctx.fillText(ch, 980, y); y += 62; }
   ctx.shadowBlur = 0;
-  post(0.5, { vig: 0.4, grain: 0.1, flick: 0, glitch: 0 });
+  thumbTitle('絶対に言ってはいけない言葉', 'もういいかい');
+  post(0.5, { vig: 0.75, grain: 0.12, flick: 0, glitch: 0 });
+}
+// C: 「まあだだよ」で埋まった日記
+function renderThumbDiary() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  cam(1.32, 700, 820, 540, 1130);
+  ctx.drawImage(A.diaryBg.c, -A.diaryBg.P, -A.diaryBg.P);
+  ctx.fillStyle = '#3a2216'; roundRect(ctx, -34, BOOK_Y - 14, 1148, PAGE_H + 28, 14); ctx.fill();
+  ctx.drawImage(A.diary[4][0], -20, BOOK_Y); ctx.drawImage(A.diary[4][1], 540, BOOK_Y);
+  const gr = ctx.createLinearGradient(500, 0, 580, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(40,20,5,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.fillRect(500, BOOK_Y, 80, PAGE_H);
+  thumbTitle('七十年分の', '「まあだだよ」', 230, 450, 150);
+  post(0.5, { vig: 0.7, grain: 0.12, flick: 0, glitch: 0 });
 }
 
 function handShadow(g, x, y, s, rot, col = '#05070a') {
@@ -1119,7 +1153,8 @@ window.render = function (t) {
   drawCaptions(t);
 };
 
-window.renderThumb = renderThumbKak;
+window.renderThumb = renderThumbShoji;      // 既定のサムネイルはネタバレなしの B 案(A 案は renderThumbKak)
+window.renderThumbShoji = renderThumbShoji; window.renderThumbDiary = renderThumbDiary;
 </script>
 </body>
 </html>
