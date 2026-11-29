@@ -160,7 +160,7 @@ def render_scene(s, t, dur):
         d.text((cx, cy - 10), f"{rank}", font=font(max(1, int(130 * sc))), fill=(40, 40, 40), anchor="mm")
         d.text((cx, cy + 66 * sc), "位", font=font(max(1, int(38 * sc))), fill=(40, 40, 40), anchor="mm")
     if rank == 1 and t > 0.5:
-        text_c(d, (cx, cy - 135), "★★★", 46, fill=(255, 230, 80), stroke=5)
+        text_c(d, (cx, cy + 135), "★★★", 46, fill=(255, 230, 80), stroke=5)
 
     a = ease_out((t - 0.35) / 0.5)
     if a > 0:

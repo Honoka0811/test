@@ -1,0 +1,52 @@
+{
+ "5": {
+  "file": "suimeikan.jpg",
+  "artist": "fullfen666",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32552308120).jpg",
+  "focus": [
+   0.5,
+   0.3
+  ]
+ },
+ "4": {
+  "file": "takimotokan.jpg",
+  "artist": "Jiashiang",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dai-ichi_Takimotokan.jpg",
+  "focus": [
+   0.4,
+   0.4
+  ]
+ },
+ "3": {
+  "file": "hojoen.jpg",
+  "artist": "Alpsdake",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen.JPG",
+  "focus": [
+   0.6,
+   0.5
+  ]
+ },
+ "2": {
+  "file": "suginoi.jpg",
+  "artist": "そらみみ",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_Suginoi_Hotel_20171004.jpg",
+  "focus": [
+   1.0,
+   0.45
+  ]
+ },
+ "1": {
+  "file": "urashima.jpg",
+  "artist": "玄史生",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Frontview.jpg",
+  "focus": [
+   0.45,
+   0.5
+  ]
+ }
+}
