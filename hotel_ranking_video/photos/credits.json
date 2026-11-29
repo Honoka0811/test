@@ -1,52 +1,144 @@
 {
- "5": {
-  "file": "suimeikan.jpg",
-  "artist": "fullfen666",
-  "license": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32552308120).jpg",
-  "focus": [
-   0.5,
-   0.3
-  ]
- },
- "4": {
-  "file": "takimotokan.jpg",
-  "artist": "Jiashiang",
-  "license": "CC BY 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dai-ichi_Takimotokan.jpg",
-  "focus": [
-   0.4,
-   0.4
-  ]
- },
- "3": {
-  "file": "hojoen.jpg",
-  "artist": "Alpsdake",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen.JPG",
-  "focus": [
-   0.6,
-   0.5
-  ]
- },
- "2": {
-  "file": "suginoi.jpg",
-  "artist": "そらみみ",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:View_of_Suginoi_Hotel_20171004.jpg",
-  "focus": [
-   1.0,
-   0.45
-  ]
- },
- "1": {
-  "file": "urashima.jpg",
-  "artist": "玄史生",
-  "license": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Frontview.jpg",
-  "focus": [
-   0.45,
-   0.5
-  ]
- }
+ "5": [
+  {
+   "file": "suimeikan.jpg",
+   "artist": "fullfen666",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32552308120).jpg",
+   "focus": [
+    0.5,
+    0.3
+   ],
+   "caption": "飛騨川沿いの大きな館"
+  },
+  {
+   "file": "suimeikan_garden.jpg",
+   "artist": "fullfen666",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32933230165).jpg",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "caption": "ライトアップされた滝の庭"
+  },
+  {
+   "file": "suimeikan_lounge.jpg",
+   "artist": "fullfen666",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32118207103).jpg",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "caption": "館内のラウンジ"
+  }
+ ],
+ "4": [
+  {
+   "file": "takimotokan.jpg",
+   "artist": "Jiashiang",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dai-ichi_Takimotokan.jpg",
+   "focus": [
+    0.4,
+    0.4
+   ],
+   "caption": "正面玄関"
+  },
+  {
+   "file": "takimotokan_valley.jpg",
+   "artist": "T DMY",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Spa_Noboribetu%EF%BC%8F%E7%99%BB%E5%88%A5%E7%AC%AC%E4%B8%80%E6%BB%9D%E6%9C%AC%E9%A4%A8_-_panoramio.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ],
+   "caption": "山あいにそびえる"
+  }
+ ],
+ "3": [
+  {
+   "file": "hojoen.jpg",
+   "artist": "Alpsdake",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen.JPG",
+   "focus": [
+    0.6,
+    0.5
+   ],
+   "caption": "英虞湾を望む"
+  },
+  {
+   "file": "hojoen_grounds.jpg",
+   "artist": "Miyuki Meinaka",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen_01.jpg",
+   "focus": [
+    0.7,
+    0.5
+   ],
+   "caption": "広〜い敷地"
+  }
+ ],
+ "2": [
+  {
+   "file": "suginoi_view.jpg",
+   "artist": "大分帰省中",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Beppu_suginoi_hotel.jpg",
+   "focus": [
+    0.35,
+    0.5
+   ],
+   "caption": "高台にどーんと建つ"
+  },
+  {
+   "file": "suginoi.jpg",
+   "artist": "そらみみ",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:View_of_Suginoi_Hotel_20171004.jpg",
+   "focus": [
+    1.0,
+    0.45
+   ],
+   "caption": "近くで見るとこの迫力"
+  }
+ ],
+ "1": [
+  {
+   "file": "urashima.jpg",
+   "artist": "玄史生",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Frontview.jpg",
+   "focus": [
+    0.45,
+    0.5
+   ],
+   "caption": "海から見たホテル浦島"
+  },
+  {
+   "file": "urashima_bokido.jpg",
+   "artist": "663highland",
+   "license": "CC BY 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Bokido_of_Hotel_Urashima02s4s3960.jpg",
+   "focus": [
+    0.6,
+    0.5
+   ],
+   "caption": "海に面した洞窟風呂"
+  },
+  {
+   "file": "urashima_bokido_entrance.jpg",
+   "artist": "玄史生",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Bokido_Cave_Spring_Female_Exit.jpg",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "caption": "忘帰洞の入口"
+  }
+ ]
 }
