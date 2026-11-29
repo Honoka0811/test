@@ -49,7 +49,8 @@ SCENES = copy.deepcopy(mm.SCENES)
 for s in SCENES:
     s["say"] = SAY[s.get("rank", s["kind"])]
     if s["kind"] == "rank":
-        s["photo"] = CREDITS[str(s["rank"])]
+        ph = CREDITS[str(s["rank"])]
+        s["photos"] = ph if isinstance(ph, list) else [ph]
 
 
 def vv_post(path, data=b""):
@@ -89,31 +90,61 @@ def photo_base(path, focus):
 
 
 _mask = None
+_shadow = None
+XFADE = 0.35
 
 
-def paste_photo(img, ph, t, dur):
-    global _mask
-    base = photo_base(ph["file"], ph.get("focus", (0.5, 0.5)))
+def photo_frame(ph, lt, seg, k):
+    """1枚分のフレーム。k の偶奇でズームイン/アウトを交互に。"""
+    base = photo_base(ph["file"], tuple(ph.get("focus", (0.5, 0.5))))
     fw, fh = PX1 - PX0, PY1 - PY0
-    # ゆっくりズーム (1.12 -> 1.0 の範囲で切り出し)
-    z = 1.0 + 0.11 * (1 - min(1, t / max(dur, 0.1)))
+    p = min(1, max(0, lt / max(seg, 0.1)))
+    z = 1.0 + 0.11 * ((1 - p) if k % 2 == 0 else p)
     cw, ch = int(fw * z), int(fh * z)
     ox = (base.width - cw) // 2
     oy = (base.height - ch) // 2
-    frame = base.crop((ox, oy, ox + cw, oy + ch)).resize((fw, fh), Image.BILINEAR)
+    return base.crop((ox, oy, ox + cw, oy + ch)).resize((fw, fh), Image.BILINEAR)
+
+
+def paste_photo(img, photos, t, dur):
+    global _mask, _shadow
+    fw, fh = PX1 - PX0, PY1 - PY0
     if _mask is None:
         _mask = Image.new("L", (fw, fh), 0)
         ImageDraw.Draw(_mask).rounded_rectangle([0, 0, fw - 1, fh - 1], 36, fill=255)
+        sh = Image.new("RGBA", (fw + 40, fh + 40), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([20, 28, fw + 20, fh + 28], 40, fill=(0, 0, 0, 90))
+        _shadow = sh.filter(ImageFilter.GaussianBlur(12))
+    n = len(photos)
+    seg = dur / n
+    k = min(n - 1, int(t / seg))
+    lt = t - k * seg
+    frame = photo_frame(photos[k], lt + XFADE, seg + XFADE, k)
+    if k > 0 and lt < XFADE:
+        prev = photo_frame(photos[k - 1], seg + lt + XFADE, seg + XFADE, k - 1)
+        frame = Image.blend(prev, frame, ease_out(lt / XFADE))
     # 出現: 下からスライド + フェード
     a = ease_out(t / 0.45)
     dy = int((1 - a) * 80)
     m = _mask if a >= 1 else _mask.point(lambda v: int(v * a))
-    shadow = Image.new("RGBA", (fw + 40, fh + 40), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle([20, 28, fw + 20, fh + 28], 40, fill=(0, 0, 0, int(90 * a)))
-    img.paste(shadow.filter(ImageFilter.GaussianBlur(12)), (PX0 - 20, PY0 - 20 + dy), shadow.filter(ImageFilter.GaussianBlur(12)))
+    img.paste(_shadow, (PX0 - 20, PY0 - 20 + dy), _shadow if a >= 1 else _shadow.point(lambda v: int(v * a)))
     img.paste(frame, (PX0, PY0 + dy), m)
     d = ImageDraw.Draw(img, "RGBA")
     d.rounded_rectangle([PX0, PY0 + dy, PX1, PY1 + dy], 36, outline=(255, 255, 255, int(255 * a)), width=8)
+    ph = photos[k]
+    # 写真キャプション (左下)
+    if ph.get("caption"):
+        cf = font(40)
+        cw_ = cf.getlength(ph["caption"]) + 50
+        d.rounded_rectangle([PX0 + 22, PY1 - 125 + dy, PX0 + 22 + cw_, PY1 - 62 + dy], 30, fill=(255, 255, 255, int(225 * a)))
+        d.text((PX0 + 22 + cw_ / 2, PY1 - 93 + dy), ph["caption"], font=cf, fill=(40, 40, 60), anchor="mm")
+    # 枚数ドット (右上)
+    if n > 1:
+        for i in range(n):
+            x = PX1 - 40 - (n - 1 - i) * 34
+            r = 10 if i == k else 7
+            d.ellipse([x - r, PY0 + 40 - r + dy, x + r, PY0 + 40 + r + dy],
+                      fill=(255, 255, 255, int((255 if i == k else 140) * a)), outline=(0, 0, 0, int(90 * a)))
     # クレジット
     cred = f"Photo: {ph['artist']} / {ph['license']} (Wikimedia Commons)"
     f = font(22)
@@ -144,7 +175,7 @@ def render_scene(s, t, dur):
     d.rounded_rectangle([60, 60, W - 60, 190], 40, fill=(0, 0, 0, 90))
     text_c(d, (W / 2, 125), mm.HEADER, 52, stroke=0)
 
-    paste_photo(img, s["photo"], t, dur)
+    paste_photo(img, s["photos"], t, dur)
     d = ImageDraw.Draw(img, "RGBA")
     rank = s["rank"]
     if rank == 1:
