@@ -29,10 +29,11 @@ python3 voice.py        # 台本を VOICEVOX で合成 → output/voice.wav, out
 node capture.js         # render.html を1フレームずつ撮影 → output/video_silent.mp4
 python3 audio.py        # BGM+効果音を合成してナレーションとミックス → output/baito_ranking.mp4
 ./export_upload.sh      # upload/ に最終mp4(-14 LUFS・ステレオ)・SRT・サムネイルを書き出す
+node capture.js --thumb # サムネイル(renderThumb)だけ作り直す → output/thumbnail.png
 ```
 
 確認用: `node capture.js --stills 7.5 47` で指定秒の静止画を `output/stills/` に、ブラウザで
-`render.html` を開くとプレビュー再生(`render.html?t=12` で静止)。ローカルサーバ経由で開いてください
+`render.html` を開くとプレビュー再生(`render.html?t=12` で静止、`render.html?thumb` でサムネイル)。ローカルサーバ経由で開いてください
 (例: `python3 -m http.server` → http://localhost:8000/render.html)。
 
 | ファイル | 役割 |

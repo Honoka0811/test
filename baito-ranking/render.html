@@ -737,11 +737,103 @@ function render(t, opt = {}) {
 }
 window.render = render;
 
-// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止画)
+// ---------------------------------------------------------------- thumbnail
+// サムネイル専用の1枚(タイトル案「1位は遊びながら貯金できる!?」に合わせ、1位だけ伏せて興味を引く)
+function renderThumb() {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const th = THEMES.intro, t = 1.3;
+  drawBG(th, t, 540, 620, { raySpeed: 0.2, icons: ['2b50', '1f31f', '1f38a'] });
+  confettiRain(t, 11, 40, ['#FF3D7F', '#3A86FF', '#FFFFFF', '#8338EC', '#06D6A0']);
+  // 上のタグ
+  withT(540, 222, 1, -0.05, () => {
+    ctx.fillStyle = '#E0245E'; rr(-330, -48, 660, 96, 20); ctx.fill();
+    ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.stroke();
+    popText('楽しすぎて時間を忘れる!?', 0, 2, 50, { fam: 'Maru', fill: '#fff', stroke: null, shadow: null });
+  });
+  // タイトル
+  withT(540, 392, 1, -0.02, () =>
+    popText('やってみたくなる', 0, 0, 112, { fill: '#fff', stroke: '#4A1A00', lw: 22, maxW: 960, sdy: 12 }));
+  withT(540, 612, 1, 0.02, () => {
+    const gr = ctx.createLinearGradient(0, -110, 0, 110); gr.addColorStop(0, '#FF7AB0'); gr.addColorStop(1, '#E0004D');
+    popText('バイト', 0, 0, 250, { fill: gr, stroke: '#fff', lw: 30, outer: '#4A1A00', olw: 52, sdy: 16 });
+  });
+  withT(540, 822, 1, -0.015, () => {
+    const gr = ctx.createLinearGradient(0, -80, 0, 80); gr.addColorStop(0, '#5B6CFF'); gr.addColorStop(1, '#2A1A9E');
+    popText('ランキング', 0, 0, 170, { fill: gr, stroke: '#fff', lw: 24, outer: '#4A1A00', olw: 44, sdy: 14, maxW: 960 });
+  });
+  // 1位のなぞカード
+  withT(540, 1205, 1, -0.025, () => {
+    ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+    ctx.fillStyle = '#2C1F63'; rr(-455, -215, 910, 430, 56); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    const rg = ctx.createRadialGradient(0, -30, 10, 0, 0, 470);
+    rg.addColorStop(0, 'rgba(255,214,10,0.38)'); rg.addColorStop(1, 'rgba(255,214,10,0)');
+    ctx.fillStyle = rg; rr(-455, -215, 910, 430, 56); ctx.fill();
+    ctx.lineWidth = 12; ctx.strokeStyle = '#FFD60A'; rr(-455, -215, 910, 430, 56); ctx.stroke();
+    const gold = ctx.createLinearGradient(0, -170, 0, -90); gold.addColorStop(0, '#FFF6B0'); gold.addColorStop(1, '#F5A300');
+    popText('第1位は…', 0, -128, 80, { fill: gold, stroke: '#5A3A00', lw: 16, shadow: null });
+    popText('遊びながら', 0, -8, 112, { fill: '#fff', stroke: '#120A33', lw: 20, maxW: 820 });
+    popText('貯金できる!?', 0, 126, 126, { fill: '#FFE45C', stroke: '#E0245E', lw: 22, outer: '#120A33', olw: 42, maxW: 850 });
+  });
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + 0.4;
+    sparkle(540 + Math.cos(a) * 470, 1205 + Math.sin(a) * 250, 20 + (i % 3) * 8, 0.95, i % 2 ? '#fff' : '#FFE45C');
+  }
+  withT(118, 1012, 1, -0.28, () => {
+    ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 86, 0, 7); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.lineWidth = 7; ctx.strokeStyle = '#FFD60A'; ctx.stroke();
+    icon('1f4b0', 0, 4, 122);
+  });
+  // TOP5 メダル(カードの右上)
+  withT(942, 1000, 1, 0.18, () => {
+    ctx.save(); ctx.fillStyle = '#FFD60A'; starPath(0, 0, 128, 100, 16); ctx.fill();
+    ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+    const gr = ctx.createLinearGradient(0, -90, 0, 90); gr.addColorStop(0, '#FFF6B0'); gr.addColorStop(1, '#F59E00');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 92, 0, 7); ctx.fill();
+    ctx.lineWidth = 7; ctx.strokeStyle = '#B86E00'; ctx.stroke();
+    popText('TOP', 0, -40, 46, { fill: '#B3261E', stroke: '#fff', lw: 10, shadow: null });
+    popText('5', 0, 24, 118, { fill: '#E0245E', stroke: '#fff', lw: 16, sdy: 6 });
+  });
+  // 5位→1位のアイコン列(1位だけ「？」)
+  const row = [['r5', '1f3ac'], ['r4', '2615'], ['r3', '1f3a4'], ['r2', '1f3a2'], ['r1', null]];
+  row.forEach(([id, ic], i) => {
+    const x = 540 + (i - 2) * 192, y = 1585, rank = JOBS[id].rank;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.beginPath(); ctx.arc(x, y, 76, 0, 7);
+    if (ic) { ctx.fillStyle = '#fff'; ctx.fill(); }
+    else {
+      const g = ctx.createRadialGradient(x, y - 30, 8, x, y, 80); g.addColorStop(0, '#FFF6B0'); g.addColorStop(1, '#F5A300');
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 7; ctx.strokeStyle = ic ? '#fff' : '#fff'; ctx.stroke();
+    ctx.restore();
+    if (ic) icon(ic, x, y + 4, 100);
+    else {
+      popText('？', x, y + 4, 104, { fill: '#fff', stroke: '#B86E00', lw: 14, shadow: null });
+      withT(x + 4, y - 92, 1, 0.12, () => icon('1f451', 0, 0, 84));
+    }
+    // 順位チップ
+    const [c0, c1] = MEDAL[rank];
+    const g2 = ctx.createRadialGradient(x - 58, y - 62, 4, x - 52, y - 52, 34); g2.addColorStop(0, c0); g2.addColorStop(1, c1);
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(x - 52, y - 52, 30, 0, 7); ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    popText(String(rank), x - 52, y - 50, 34, { fill: '#fff', stroke: '#333', lw: 8, shadow: null });
+  });
+  ctx.restore();
+}
+window.renderThumb = renderThumb;
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止画、?thumb でサムネイル)
 window.ready.then(() => {
   if (navigator.webdriver) return;
   document.body.classList.add('preview');
   const q = new URLSearchParams(location.search);
+  if (q.has('thumb')) { renderThumb(); return; }
   if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
   const st = performance.now();
   (function loop() { render(((performance.now() - st) / 1000) % DURATION); requestAnimationFrame(loop); })();

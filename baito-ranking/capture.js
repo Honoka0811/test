@@ -2,7 +2,8 @@
 // 使い方:
 //   node capture.js                     … output/video_silent.mp4 を書き出す
 //   node capture.js --stills 1.5 9 20   … 指定秒のフレームを output/stills/*.png に保存(確認用)
-//   node capture.js --thumb 2.6         … 字幕なしのフレームを output/thumbnail.png に保存
+//   node capture.js --thumb             … サムネイル専用の1枚を output/thumbnail.png に保存
+//   node capture.js --thumb 2.6         … 指定秒のフレーム(字幕なし)を output/thumbnail.png に保存
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -38,13 +39,23 @@ async function frame(page, t, opt = {}) {
   await page.evaluate(() => window.ready);
   const { FPS, DURATION } = await page.evaluate(() => ({ FPS: window.FPS, DURATION: window.DURATION }));
 
-  if (args[0] === '--stills' || args[0] === '--thumb') {
-    const dir = path.join(ROOT, 'output', args[0] === '--thumb' ? '' : 'stills');
+  if (args[0] === '--thumb') {
+    // 引数なし: サムネイル専用レイアウト(renderThumb) / 秒数あり: その時刻のフレーム(字幕なし)
+    const out = path.join(ROOT, 'output', 'thumbnail.png');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const url = await page.evaluate(t => {
+      if (t === null) window.renderThumb(); else window.render(t, { noSub: true });
+      return document.getElementById('c').toDataURL('image/png');
+    }, args[1] !== undefined ? parseFloat(args[1]) : null);
+    fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+    console.log('wrote', out);
+  } else if (args[0] === '--stills') {
+    const dir = path.join(ROOT, 'output', 'stills');
     fs.mkdirSync(dir, { recursive: true });
     for (const s of args.slice(1)) {
       const t = parseFloat(s);
-      const out = args[0] === '--thumb' ? path.join(dir, 'thumbnail.png') : path.join(dir, `t${t.toFixed(2).padStart(6, '0')}.png`);
-      fs.writeFileSync(out, await frame(page, t, { noSub: args[0] === '--thumb' }));
+      const out = path.join(dir, `t${t.toFixed(2).padStart(6, '0')}.png`);
+      fs.writeFileSync(out, await frame(page, t));
       console.log('wrote', out);
     }
   } else {
