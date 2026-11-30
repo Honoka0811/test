@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Tokyo Station Ranking</title>
+<style>
+  html,body{margin:0;background:#0a0f1e;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ------------------------------------------------------------
+// 東京のデカイ駅ランキング TOP6 (9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する
+// データ: 2024年度 各社公表の乗降人員を合算(JRは乗車人員×2) 集計: kashikapedia
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"IPAPGothic","IPAGothic",sans-serif';
+const C = {
+  bg1: '#0a0f1e', bg2: '#16213f', ink: '#ffffff', ink2: '#c3cbe0', ink3: '#7f8aa8',
+  accent: '#FFD23F', gold: '#FFC53D', plate: '#f7f8fa', plateInk: '#11151f', track: 'rgba(255,255,255,0.10)'
+};
+const FPS = 30, DURATION = 42.5;
+window.FPS = FPS; window.DURATION = DURATION;
+
+// 事業者の色(ブランド色ではなく判別用。各行に名前と数値を併記)
+const OP = {
+  'JR東日本': '#34C759', 'JR東海(新幹線)': '#FF9F1C', '京急': '#FF5A5A', '東武': '#5B8CFF',
+  '東京メトロ': '#2EC4E6', 'つくばEX': '#B983FF', '東急': '#FF6FA0', '京王': '#E36BFF',
+  '小田急': '#4DA3FF', '都営地下鉄': '#FFD23F', '西武': '#FFB347'
+};
+// 1日の乗降人員(万人) 2024年度
+const STATIONS = [
+  { rank: 6, name: '品川', roman: 'Shinagawa', total: 88.6, band: '#34C759',
+    ops: [['JR東日本', 57.6], ['京急', 24.2], ['JR東海(新幹線)', 6.8]], fact: '京急で羽田空港へ直結' },
+  { rank: 5, name: '北千住', roman: 'Kita-Senju', total: 115.8, band: '#5B8CFF',
+    ops: [['東武', 41.3], ['JR東日本', 39.7], ['東京メトロ', 24.1], ['つくばEX', 10.6]], fact: '4つの鉄道会社が集まる下町の巨大駅' },
+  { rank: 4, name: '東京', roman: 'Tokyo', total: 126.8, band: '#FF9F1C',
+    ops: [['JR東日本', 86.9], ['JR東海(新幹線)', 20.0], ['東京メトロ', 19.9]], fact: '新幹線が集まる日本の玄関口' },
+  { rank: 3, name: '渋谷', roman: 'Shibuya', total: 214.6, band: '#FF6FA0',
+    ops: [['東急', 101.8], ['JR東日本', 64.9], ['京王', 28.7], ['東京メトロ', 19.2]], fact: '約半分が東急線の利用' },
+  { rank: 2, name: '池袋', roman: 'Ikebukuro', total: 236.4, band: '#FFB347',
+    ops: [['JR東日本', 99.8], ['東京メトロ', 51.8], ['西武', 42.8], ['東武', 41.9]], fact: '東武・西武 2大私鉄のターミナル' },
+  { rank: 1, name: '新宿', roman: 'Shinjuku', total: 307.3, band: '#FFC53D',
+    ops: [['JR東日本', 133.4], ['京王', 67.0], ['小田急', 45.1], ['都営地下鉄', 41.8], ['東京メトロ', 20.0]], fact: 'ギネス世界記録「世界一利用者が多い駅」' },
+];
+const MAXV = 307.3;
+// シーン(開始秒, 長さ)  narrate.py の SCRIPT と対応
+const INTRO = [0, 4];
+const RANK_SCENES = [[4, 5.5], [9.5, 5.5], [15, 5.5], [20.5, 5.5], [26, 5.5], [31.5, 6.5]];
+const OUTRO = [38, 4.5];
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeIn = t => { t = clamp(t); return t * t * t; };
+const easeBack = t => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+function text(str, x, y, { size = 48, weight = 'bold', color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, stroke = 0, strokeColor = '#000', ls = 0, shadow = 0 } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (ls) ctx.letterSpacing = ls + 'px';
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow / 3; }
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = strokeColor; ctx.strokeText(str, x, y); ctx.shadowColor = 'transparent'; }
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function measure(str, size, weight = 'bold') { ctx.save(); ctx.font = `${weight} ${size}px ${FONT}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+function rrect(x, y, w, h, r, color, alpha = 1) {
+  if (w <= 0 || h <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color;
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 背景 ----------
+function background(t, tint = null) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, C.bg2); g.addColorStop(1, C.bg1);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 流れる路線ライン(斜め)
+  const cols = ['#34C759', '#2EC4E6', '#FF6FA0', '#FFB347', '#5B8CFF', '#E36BFF'];
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.rotate(-0.42); ctx.translate(-W, -H);
+  for (let i = 0; i < 6; i++) {
+    const y = 380 + i * 520;
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle = cols[i];
+    ctx.fillRect(0, y, W * 2, 26);
+    // 走る列車の光
+    const speed = 520 + i * 90;
+    const x = ((t * speed + i * 700) % (W * 2 + 900)) - 450;
+    const lg = ctx.createLinearGradient(x - 420, 0, x, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, cols[i]);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = lg; ctx.fillRect(x - 420, y, 420, 26);
+  }
+  ctx.restore();
+  if (tint) {
+    const rg = ctx.createRadialGradient(W / 2, 640, 50, W / 2, 640, 900);
+    rg.addColorStop(0, tint); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function header(t, active) {
+  text('東京のデカイ駅ランキング', W / 2, 170, { size: 56, align: 'center', color: C.ink, stroke: 10, strokeColor: '#0a0f1e' });
+  // 6→1 の進行ピル
+  const n = 6, pw = 104, gap = 14, x0 = W / 2 - (n * pw + (n - 1) * gap) / 2;
+  for (let i = 0; i < n; i++) {
+    const r = 6 - i;
+    const on = active !== null && r >= active;
+    const cur = r === active;
+    rrect(x0 + i * (pw + gap), 205, pw, 44, 22, cur ? C.accent : (on ? 'rgba(255,210,63,0.30)' : 'rgba(255,255,255,0.10)'));
+    text(r + '位', x0 + i * (pw + gap) + pw / 2, 238, { size: 28, align: 'center', color: cur ? '#11151f' : (on ? C.ink : C.ink3) });
+  }
+}
+
+function footer(alpha = 1) {
+  text('1日の乗降人員(2024年度)各社公表値の合計・JRは乗車人員×2', W / 2, 1650, { size: 27, align: 'center', color: C.ink3, weight: 'normal', alpha });
+}
+
+// ---------- イントロ ----------
+function drawIntro(t) {
+  const [s, d] = INTRO; const lt = t - s;
+  background(t, 'rgba(255,210,63,0.10)');
+  const out = easeIn(seg(lt, d - 0.35, 0.35));
+  ctx.save(); ctx.translate(-out * W, 0);
+  const a1 = easeBack(seg(lt, 0.1, 0.5));
+  ctx.save(); ctx.translate(W / 2, 560); ctx.scale(a1, a1);
+  text('東京の', 0, 0, { size: 120, align: 'center', stroke: 16, strokeColor: '#0a0f1e', shadow: 20 });
+  ctx.restore();
+  const a2 = easeBack(seg(lt, 0.4, 0.55));
+  ctx.save(); ctx.translate(W / 2, 800); ctx.scale(a2, a2); ctx.rotate(-0.04);
+  text('デカイ駅', 0, 0, { size: 230, align: 'center', color: C.accent, stroke: 22, strokeColor: '#0a0f1e', shadow: 30 });
+  ctx.restore();
+  const a3 = easeBack(seg(lt, 0.75, 0.5));
+  ctx.save(); ctx.translate(W / 2, 1010); ctx.scale(a3, a3);
+  text('ランキング', 0, 0, { size: 150, align: 'center', stroke: 18, strokeColor: '#0a0f1e', shadow: 20 });
+  ctx.restore();
+  const a4 = easeOut(seg(lt, 1.2, 0.5));
+  rrect(W / 2 - 380, 1120 + (1 - a4) * 40, 760, 110, 55, '#ffffff', a4);
+  text('1日の乗降客数 TOP6', W / 2, 1197 + (1 - a4) * 40, { size: 64, align: 'center', color: '#11151f', alpha: a4 });
+  const a5 = easeOut(seg(lt, 1.6, 0.5));
+  text('一番デカイのはどこ?', W / 2, 1360, { size: 60, align: 'center', color: C.ink2, alpha: a5, stroke: 8, strokeColor: '#0a0f1e' });
+  ctx.restore();
+  footer(easeOut(seg(lt, 1.2, 0.5)) * (1 - out));
+}
+
+// ---------- 順位シーン ----------
+function confetti(lt, seed) {
+  const r = rng(seed);
+  const cols = ['#FFD23F', '#FF6FA0', '#34C759', '#2EC4E6', '#ffffff', '#FF9F1C'];
+  for (let i = 0; i < 90; i++) {
+    const x0 = r() * W, vy = 380 + r() * 520, sway = 30 + r() * 60, ph = r() * 6.28, sz = 10 + r() * 16, delay = r() * 0.6;
+    const tt = lt - 0.9 - delay;
+    if (tt < 0) continue;
+    const y = -40 + tt * vy;
+    if (y > H + 40) continue;
+    ctx.save(); ctx.translate(x0 + Math.sin(tt * 3 + ph) * sway, y); ctx.rotate(tt * 4 + ph);
+    ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.9;
+    ctx.fillRect(-sz / 2, -sz / 4, sz, sz / 2);
+    ctx.restore();
+  }
+}
+function rays(lt) {
+  ctx.save(); ctx.translate(W / 2, 620); ctx.rotate(lt * 0.25);
+  ctx.globalAlpha = 0.10 * easeOut(seg(lt, 0.6, 0.6));
+  ctx.fillStyle = C.gold;
+  for (let i = 0; i < 16; i++) {
+    ctx.rotate(Math.PI * 2 / 16);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1400, -110); ctx.lineTo(1400, 110); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawRank(t, idx) {
+  const st = STATIONS[idx];
+  const [s, d] = RANK_SCENES[idx]; const lt = t - s;
+  const isTop = st.rank === 1;
+  // 1位は溜め(0.9秒)を入れてから表示
+  const D = isTop ? 0.9 : 0;
+  background(t, isTop ? 'rgba(255,197,61,0.22)' : null);
+  if (isTop) {
+    rays(lt - D + 0.6);
+    if (lt < D) { // 溜め: 「第1位は…」
+      const p = easeOut(seg(lt, 0, 0.3));
+      text('第1位は…', W / 2, 820, { size: 150, align: 'center', color: C.gold, stroke: 18, strokeColor: '#0a0f1e', alpha: p, shadow: 24 });
+    }
+  }
+  header(t, st.rank);
+  const inP = easeOut(seg(lt, 0, 0.35));
+  const out = easeIn(seg(lt, d - 0.3, 0.3));
+  const dx = (1 - inP) * W * 0.6 - out * W;
+  ctx.save(); ctx.translate(dx, 0);
+  const L = lt - D;
+  if (L >= 0) {
+    // 順位バッジ
+    const b = easeBack(seg(L, 0, 0.45));
+    ctx.save(); ctx.translate(W / 2, 390); ctx.scale(b, b);
+    const bc = isTop ? C.gold : C.accent;
+    ctx.beginPath(); ctx.arc(0, 0, 112, 0, Math.PI * 2); ctx.fillStyle = bc; ctx.fill();
+    ctx.lineWidth = 10; ctx.strokeStyle = '#0a0f1e'; ctx.stroke();
+    text('第', -2, -46, { size: 34, align: 'center', color: '#11151f', base: 'middle' });
+    text(String(st.rank), -18, 20, { size: 130, align: 'center', color: '#11151f', base: 'middle' });
+    text('位', 52, 44, { size: 46, align: 'center', color: '#11151f', base: 'middle' });
+    ctx.restore();
+
+    // 駅名標風プレート
+    const p = easeBack(seg(L, 0.15, 0.5));
+    ctx.save(); ctx.translate(W / 2, 670); ctx.scale(lerp(0.6, 1, p), lerp(0.6, 1, p)); ctx.globalAlpha = clamp(p * 1.5);
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    rrect(-430, -150, 860, 300, 28, C.plate);
+    ctx.shadowColor = 'transparent';
+    rrect(-430, 96, 860, 54, 0, st.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(-430, -150, 860, 300, 28); ctx.clip(); ctx.fillStyle = st.band; ctx.fillRect(-430, 96, 860, 54); ctx.restore();
+    const ns = st.name.length >= 3 ? 170 : 190;
+    text(st.name, 0, 30, { size: ns, align: 'center', color: C.plateInk, ls: st.name.length >= 3 ? 10 : 30 });
+    text(st.roman, 0, 86, { size: 40, align: 'center', color: '#4a5063', weight: 'normal' });
+    ctx.restore();
+
+    // 人数カウントアップ
+    const cnt = easeOut(seg(L, 0.4, 1.1));
+    const v = st.total * cnt;
+    const numA = clamp(seg(L, 0.35, 0.2));
+    const big = isTop ? 170 : 150;
+    const numStr = v.toFixed(1);
+    const wPre = measure('約', 64), wNum = measure(numStr, big), wSuf = measure('万人', 76);
+    const tw = wPre + 12 + wNum + 12 + wSuf;
+    let x = W / 2 - tw / 2;
+    const ny = 990;
+    text('約', x, ny, { size: 64, color: C.ink, alpha: numA, stroke: 10, strokeColor: '#0a0f1e' }); x += wPre + 12;
+    text(numStr, x, ny, { size: big, color: isTop ? C.gold : C.accent, alpha: numA, stroke: 16, strokeColor: '#0a0f1e', shadow: 18 }); x += wNum + 12;
+    text('万人', x, ny, { size: 76, color: C.ink, alpha: numA, stroke: 10, strokeColor: '#0a0f1e' });
+    text('/日', W / 2 + tw / 2, ny + 52, { size: 36, align: 'right', color: C.ink2, alpha: numA, weight: 'normal' });
+
+    // 積み上げバー(長さ=新宿との比較)
+    const bx = 90, bw = 900, by = 1070, bh = 64;
+    const barA = clamp(seg(L, 0.5, 0.2));
+    rrect(bx, by, bw, bh, 14, C.track, barA);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.clip();
+    let acc = 0;
+    st.ops.forEach(([op, val], i) => {
+      const g = easeOut(seg(L, 0.55 + i * 0.18, 0.5));
+      const w = bw * (val / MAXV) * g;
+      ctx.fillStyle = OP[op]; ctx.globalAlpha = barA;
+      ctx.fillRect(bx + bw * acc / MAXV, by, w, bh);
+      acc += val * g;
+      if (g > 0) { ctx.fillStyle = '#0a0f1e'; ctx.fillRect(bx + bw * acc / MAXV - 2, by, 4, bh); }
+    });
+    ctx.restore();
+    if (!isTop) {
+      // 新宿の位置を示す目盛り
+      text('新宿 307万人 ▸', bx + bw, by + bh + 38, { size: 28, align: 'right', color: C.ink3, alpha: barA, weight: 'normal' });
+    }
+
+    // 内訳リスト
+    st.ops.forEach(([op, val], i) => {
+      const a = easeOut(seg(L, 0.65 + i * 0.18, 0.35));
+      const ry = 1230 + i * 56 + (1 - a) * 20;
+      rrect(150, ry - 30, 30, 30, 6, OP[op], a);
+      text(op, 200, ry, { size: 38, color: C.ink, alpha: a, weight: 'normal' });
+      text(val.toFixed(1) + '万人', 930, ry, { size: 38, align: 'right', color: C.ink, alpha: a });
+    });
+    const listEnd = 1230 + st.ops.length * 56;
+
+    // ひとことチップ
+    const fa = easeBack(seg(L, 1.6, 0.45));
+    if (fa > 0) {
+      ctx.save(); ctx.translate(W / 2, listEnd + 45); ctx.scale(fa, fa);
+      const fs = st.fact.length > 16 ? 40 : 46;
+      const fw = measure(st.fact, fs) + 80;
+      rrect(-fw / 2, -42, fw, 84, 42, isTop ? C.gold : '#ffffff');
+      text(st.fact, 0, 2, { size: fs, align: 'center', base: 'middle', color: '#11151f' });
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  footer(1 - out);
+  if (isTop && L >= 0) confetti(lt, 7);
+  // 1位登場時のフラッシュ
+  if (isTop) {
+    const f = 1 - seg(lt, D, 0.35);
+    if (lt >= D && f > 0) { ctx.fillStyle = `rgba(255,255,255,${0.7 * f})`; ctx.fillRect(0, 0, W, H); }
+  }
+}
+
+// ---------- まとめ ----------
+function drawOutro(t) {
+  const [s, d] = OUTRO; const lt = t - s;
+  background(t, 'rgba(255,210,63,0.08)');
+  const inP = easeOut(seg(lt, 0, 0.4));
+  text('まとめ', W / 2, 330, { size: 96, align: 'center', color: C.accent, stroke: 14, strokeColor: '#0a0f1e', alpha: inP });
+  const order = [...STATIONS].reverse();
+  order.forEach((st, i) => {
+    const a = easeOut(seg(lt, 0.15 + i * 0.12, 0.4));
+    const y = 450 + i * 150;
+    const x0 = 80 + (1 - a) * 80;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.beginPath(); ctx.arc(x0 + 42, y + 52, 42, 0, Math.PI * 2); ctx.fillStyle = st.rank === 1 ? C.gold : 'rgba(255,255,255,0.16)'; ctx.fill();
+    ctx.restore();
+    text(String(st.rank), x0 + 42, y + 68, { size: 48, align: 'center', color: st.rank === 1 ? '#11151f' : C.ink, alpha: a });
+    text(st.name, x0 + 112, y + 70, { size: 60, color: C.ink, alpha: a });
+    const bw = 520 * (st.total / MAXV) * easeOut(seg(lt, 0.35 + i * 0.12, 0.6));
+    rrect(x0 + 112, y + 92, bw, 18, 9, st.band, a);
+    text('約' + st.total.toFixed(1) + '万人', 1000, y + 70, { size: 46, align: 'right', color: st.rank === 1 ? C.gold : C.ink, alpha: a });
+  });
+  const ca = easeOut(seg(lt, 1.1, 0.5));
+  text('よく使う駅はランクインしてた?', W / 2, 1390, { size: 52, align: 'center', color: C.ink, alpha: ca, stroke: 8, strokeColor: '#0a0f1e' });
+  const sa = easeOut(seg(lt, 0.8, 0.5));
+  text('出典:各社公表の乗降人員(2024年度)を合算 集計 kashikapedia', W / 2, 1490, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  text('JR東日本「各駅の乗車人員 2024年度」(乗車人員×2で換算)', W / 2, 1530, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  text('ナレーション VOICEVOX:玄野武宏', W / 2, 1570, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  // 最後 0.4 秒フェードアウト
+  const fo = seg(lt, d - 0.4, 0.4);
+  if (fo > 0) { ctx.fillStyle = `rgba(10,15,30,${fo})`; ctx.fillRect(0, 0, W, H); }
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  if (t < INTRO[0] + INTRO[1]) return drawIntro(t);
+  for (let i = 0; i < RANK_SCENES.length; i++) {
+    const [s, d] = RANK_SCENES[i];
+    if (t >= s && t < s + d) return drawRank(t, i);
+  }
+  return drawOutro(t);
+}
+window.render = render;
+
+// ブラウザで開いたときはプレビュー再生
+if (!navigator.webdriver) {
+  const t0 = performance.now();
+  (function loop() { const t = ((performance.now() - t0) / 1000) % DURATION; render(t); requestAnimationFrame(loop); })();
+} else { render(0); }
+</script>
+</body>
+</html>
