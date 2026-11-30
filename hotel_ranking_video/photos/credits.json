@@ -2,143 +2,258 @@
  "5": [
   {
    "file": "suimeikan.jpg",
+   "caption": "水明館の外観（2017年）",
+   "year": 2017,
    "artist": "fullfen666",
    "license": "CC BY-SA 2.0",
    "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32552308120).jpg",
+   "commons_description": "​【日本下呂住宿】水明館",
    "focus": [
     0.5,
     0.3
-   ],
-   "caption": "飛騨川沿いの大きな館"
+   ]
   },
   {
-   "file": "suimeikan_garden.jpg",
-   "artist": "fullfen666",
-   "license": "CC BY-SA 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32933230165).jpg",
+   "file": "gero_hidagawa.jpg",
+   "caption": "下呂温泉を流れる飛騨川（2007年）",
+   "year": 2007,
+   "artist": "阪神強いな",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hidagawa-of-Gero001.JPG",
+   "commons_description": "飛騨川 投稿者自身がja:岐阜県ja:下呂市内を流れるja:飛騨川を撮影。 ja:2007年（ja:平成19年）04月20日（金）撮影 撮影機材：某メーカー製デジタルスチルカメラ 撮影者：阪神強いな",
    "focus": [
-    0.5,
-    0.5
-   ],
-   "caption": "ライトアップされた滝の庭"
+    0.45,
+    0.45
+   ]
   },
   {
-   "file": "suimeikan_lounge.jpg",
+   "file": "suimeikan_bath_sign.jpg",
+   "caption": "館内の案内板「展望大浴場」（2017年）",
+   "year": 2017,
    "artist": "fullfen666",
    "license": "CC BY-SA 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32118207103).jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32089612434).jpg",
+   "commons_description": "​【日本下呂住宿】水明館",
    "focus": [
-    0.5,
+    0.3,
     0.5
-   ],
-   "caption": "館内のラウンジ"
+   ]
+  },
+  {
+   "file": "suimeikan_map.jpg",
+   "caption": "館内案内図（中国語版・2017年）",
+   "year": 2017,
+   "artist": "fullfen666",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32089628904).jpg",
+   "commons_description": "​【日本下呂住宿】水明館",
+   "focus": [
+    0.75,
+    0.6
+   ]
+  },
+  {
+   "file": "suimeikan_corridor.jpg",
+   "caption": "どこまでも続く廊下（2017年）",
+   "year": 2017,
+   "artist": "fullfen666",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%97%A5%E6%9C%AC%E4%B8%8B%E5%91%82%E4%BD%8F%E5%AE%BF%E3%80%91%E6%B0%B4%E6%98%8E%E9%A4%A8_(32552314460).jpg",
+   "commons_description": "​【日本下呂住宿】水明館",
+   "focus": [
+    0.4,
+    0.5
+   ]
   }
  ],
  "4": [
   {
    "file": "takimotokan.jpg",
+   "caption": "正面玄関（2012年）",
+   "year": 2012,
    "artist": "Jiashiang",
    "license": "CC BY 2.0",
    "source": "https://commons.wikimedia.org/wiki/File:Dai-ichi_Takimotokan.jpg",
+   "commons_description": "第一滝本館",
    "focus": [
     0.4,
     0.4
-   ],
-   "caption": "正面玄関"
+   ]
+  },
+  {
+   "file": "noboribetsu_jigokudani.jpg",
+   "caption": "目の前に広がる地獄谷（2023年）",
+   "year": 2023,
+   "artist": "Calistemon",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Jigokudani_(Hell_Valley),_Noboribetsu_Onsen,_Hokkaido,_April_2023_01.jpg",
+   "commons_description": "Jigokudani, or Hell Valley, Noboribetsu Onsen, Hokkaido, Japan.",
+   "focus": [
+    0.6,
+    0.6
+   ]
   },
   {
    "file": "takimotokan_valley.jpg",
+   "caption": "地獄谷側から見た姿（2009年）",
+   "year": 2009,
    "artist": "T DMY",
    "license": "CC BY 3.0",
    "source": "https://commons.wikimedia.org/wiki/File:Spa_Noboribetu%EF%BC%8F%E7%99%BB%E5%88%A5%E7%AC%AC%E4%B8%80%E6%BB%9D%E6%9C%AC%E9%A4%A8_-_panoramio.jpg",
+   "commons_description": "Spa Noboribetu／登別第一滝本館",
    "focus": [
     0.6,
     0.5
-   ],
-   "caption": "山あいにそびえる"
+   ]
   }
  ],
  "3": [
   {
    "file": "hojoen.jpg",
+   "caption": "英虞湾に面した全景（2014年）",
+   "year": 2014,
    "artist": "Alpsdake",
    "license": "CC BY-SA 4.0",
    "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen.JPG",
+   "commons_description": "Kashikojima Hojoen seen from Tomoyama viewpoint, in Shima, Mie prefecture, Japan.",
    "focus": [
     0.6,
     0.5
-   ],
-   "caption": "英虞湾を望む"
+   ]
   },
   {
-   "file": "hojoen_grounds.jpg",
-   "artist": "Miyuki Meinaka",
-   "license": "CC BY-SA 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen_01.jpg",
+   "file": "agowan_yokoyama.jpg",
+   "caption": "横山展望台から見た英虞湾（2014年）",
+   "year": 2014,
+   "artist": "Alpsdake",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Shima_Kanko_Hotel_from_Yokoyama_Viewpoint.JPG",
+   "commons_description": "Shima Kanko Hotel seen from Yokoyama Viewpoint in Kashikojima, Shima, Mie prefecture, Japan.",
    "focus": [
-    0.7,
+    0.5,
     0.5
-   ],
-   "caption": "広〜い敷地"
+   ]
+  },
+  {
+   "file": "hojoen_entrance.jpg",
+   "caption": "正面玄関（2019年）",
+   "year": 2019,
+   "artist": "Miyuki Meinaka",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kashikojima_Hojoen_02.jpg",
+   "commons_description": "This is Kashikojima Hojoen, a Japanese-style hotel in Kashikojima, Agocho-Shimmei, Shima, Mie, Japan.",
+   "focus": [
+    0.75,
+    0.5
+   ]
   }
  ],
  "2": [
   {
    "file": "suginoi_view.jpg",
+   "caption": "建て替え前の姿（2010年撮影）",
+   "year": 2010,
    "artist": "大分帰省中",
    "license": "CC BY-SA 3.0",
    "source": "https://commons.wikimedia.org/wiki/File:Beppu_suginoi_hotel.jpg",
+   "commons_description": "Suginoi Hotel, Beppu City, Oita Prefecture",
    "focus": [
     0.35,
     0.5
-   ],
-   "caption": "高台にどーんと建つ"
+   ]
   },
   {
-   "file": "suginoi.jpg",
-   "artist": "そらみみ",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:View_of_Suginoi_Hotel_20171004.jpg",
+   "file": "beppu_view.jpg",
+   "caption": "高台から望む別府の街と海（2010年）",
+   "year": 2010,
+   "artist": "Wkpn",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Beppu_city_central_area01.jpg",
+   "commons_description": "別府温泉街、JR別府駅周辺。",
    "focus": [
-    1.0,
-    0.45
-   ],
-   "caption": "近くで見るとこの迫力"
+    0.4,
+    0.3
+   ]
   }
  ],
  "1": [
   {
    "file": "urashima.jpg",
+   "caption": "海から見たホテル浦島（2010年）",
+   "year": 2010,
    "artist": "玄史生",
    "license": "CC BY-SA 3.0",
    "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Frontview.jpg",
+   "commons_description": "和歌山県那智勝浦町狼煙半島のホテル浦島。",
    "focus": [
     0.45,
     0.5
-   ],
-   "caption": "海から見たホテル浦島"
+   ]
+  },
+  {
+   "file": "urashima_cliff.jpg",
+   "caption": "断崖の上にも館が（2010年）",
+   "year": 2010,
+   "artist": "663highland",
+   "license": "CC BY 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Ki-no-Matsushima_Nachikatsuura_Wakayama11bs4592.jpg",
+   "commons_description": "Hotel Urashima, Nachikatsuura, Wakayama prefecture, Japan",
+   "focus": [
+    0.45,
+    0.3
+   ]
+  },
+  {
+   "file": "urashima_escalator.jpg",
+   "caption": "エスカレーター「スペースウォーカー」（2005年）",
+   "year": 2005,
+   "artist": "663highland",
+   "license": "CC BY 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima01s1500.jpg",
+   "commons_description": "Escalator \"SPACE WALKER\" of Hotel Urashima in Nachikatsuura, Wakayama prefecture, Japan",
+   "focus": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "file": "urashima_bokido_sea.jpg",
+   "caption": "海から見た忘帰洞（2010年）",
+   "year": 2010,
+   "artist": "663highland",
+   "license": "CC BY 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Nachikatsuura-kinomatsushima27s1800.jpg",
+   "commons_description": "Nanki-Katsuura Onsen in Nachikatsuura, Wakayama",
+   "focus": [
+    0.45,
+    0.6
+   ]
   },
   {
    "file": "urashima_bokido.jpg",
+   "caption": "波が打ち寄せる洞窟風呂（2010年）",
+   "year": 2010,
    "artist": "663highland",
    "license": "CC BY 2.5",
    "source": "https://commons.wikimedia.org/wiki/File:Bokido_of_Hotel_Urashima02s4s3960.jpg",
+   "commons_description": "Rotenburo (open air bath) of Hotel Urashima in Nachikatsuura, Wakayama prefecture, Japan. Facing the Pacific Ocean, it is located inside a large natural cave that has been eroded by the sea.",
    "focus": [
     0.6,
     0.5
-   ],
-   "caption": "海に面した洞窟風呂"
+   ]
   },
   {
    "file": "urashima_bokido_entrance.jpg",
+   "caption": "忘帰洞の入口（2010年）",
+   "year": 2010,
    "artist": "玄史生",
    "license": "CC BY-SA 3.0",
    "source": "https://commons.wikimedia.org/wiki/File:Hotel_Urashima_Bokido_Cave_Spring_Female_Exit.jpg",
+   "commons_description": "ホテル浦島の大洞窟温泉忘帰洞女湯入口。",
    "focus": [
     0.5,
     0.5
-   ],
-   "caption": "忘帰洞の入口"
+   ]
   }
  ]
 }
