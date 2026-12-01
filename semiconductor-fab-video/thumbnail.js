@@ -24,7 +24,6 @@ const path = require('path'), fs = require('fs');
     glow(ctx, 880, 890, 260, C.cyan, 0.9);
     drawChip(ctx, 880, 890, 230, { t: 0.2 });
     // 手前: クリーンスーツの作業者
-    ctx.fillStyle = lg(ctx, 1100, 0, 1500, 0, ['rgba(4,11,23,0)', 'rgba(4,11,23,0.6)']); ctx.fillRect(1100, 722, 820, 358);
     glow(ctx, 1590, 760, 420, '#ffffff', 0.35);
     drawWorker(ctx, 1590, 1130, 3.1, {});
     // 文字
