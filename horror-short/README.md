@@ -49,7 +49,7 @@ node thumb.js               # サムネイル
 | `capture.js` / `still.js` | Playwright(Chromium)でフレームを書き出す |
 | `voice.py` | ナレーション原稿と VOICEVOX の設定 |
 | `sound.py` | 足音・消灯音・心音・息・シャッター・絶叫・残響などの合成とミックス |
-| `build.sh` | エンコード(H.264 + AAC、音量は約 -14 LUFS) |
+| `build.sh` | エンコード(H.264 + AAC、音量は約 -15 LUFS。`--audio-only` で音だけ差し替え) |
 
 ナレーションの文言は `voice.py` の `LINES`、字幕は `timeline.mjs` の `CAPTIONS` にあります。
 ナレーションの長さが変わったら `timeline.mjs` の `VOICE`(開始時刻)も合わせてください。

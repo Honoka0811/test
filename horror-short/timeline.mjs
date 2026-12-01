@@ -22,7 +22,7 @@ export const T = {
   slide0: 34.0, under: 34.51, slideEnd: 35.4,
   handsOut: 34.95, handsBack: 35.36, slam: 35.5,
   bangs: [36.0, 36.35, 36.85],
-  paperIn: 37.25, rise0: 37.7, rise1: 40.6,
+  paperIn: 40.95, rise0: 37.7, rise1: 40.6,
   push0: 41.2, push1: 43.6,
   stepBehind: 45.2,
   turnB0: 45.9, turnB1: 47.8,
@@ -255,7 +255,8 @@ export function lamp(i, t) {
 export function stairLamp(t) { return t < T.hook1 ? 0 : flick(t, 12, 3, 0.5) * sm(1.4, 1.7, t); }
 export function exitBulb(t) {
   let v = 0.92 + 0.08 * noise1(t * 9);
-  if (t > T.slam && t < T.paperIn + 0.1) v *= hash(Math.floor(t * 30) * 2.3) > 0.35 ? 1 : 0.4;
+  if (t > T.slam && t < 37.3) v *= hash(Math.floor(t * 30) * 2.3) > 0.35 ? 1 : 0.4;
+  if (t > 40.5 && t < T.paperIn) v *= hash(Math.floor(t * 30) * 2.9) > 0.5 ? 1 : 0.25;
   if (t > T.paperIn - 0.14 && t < T.paperIn) v = 0;                     // 一瞬の暗転のあいだに貼り紙が現れる
   if (t > 45.0 && t < T.whipB0) v *= flick(t, 21, 5, 0.5 + 0.4 * sm(48, 49.4, t));
   if (t >= T.whipB0) v = hash(Math.floor(t * 30) * 3.3) > 0.3 ? 1.5 : 0.35;
@@ -318,7 +319,7 @@ export function creature(t) {
     // シャッターの隙間から伸びてくる腕
     const out = sm(T.handsOut, T.handsOut + 0.1, t) * (1 - sm(T.handsBack, T.slam - 0.03, t));
     // 隙間の向こう、床すれすれに顔がのぞく
-    return { ...base, gapArms: out, vis: true, x: 0.15 + j(1, 0.01), y: -1.36, z: SHUTTER_Z + 0.5, face: PI, headTilt: 0.5 + j(2, 0.06), headPitch: -0.1,
+    return { ...base, gapArms: out, vis: true, x: 0.15 + j(1, 0.01), y: -1.5, z: SHUTTER_Z + 0.5, face: PI, headTilt: 0.5 + j(2, 0.06), headPitch: -0.1,
       armL: [0.3, 0.1, 0], armR: [0.3, 0.1, 0], jaw: 0.9, hair: 0.6, peek: true };
   }
   if (t >= T.whipB0 + 0.1) {
@@ -344,6 +345,7 @@ export function fx(t) {
   glitch = Math.max(glitch, 0.22 * (t > T.glance0 && t < T.glance1 ? 1 : 0));
   glitch = Math.max(glitch, 0.7 * punch(t, T.slam, 0.3));
   for (const b of T.bangs) glitch = Math.max(glitch, 0.35 * punch(t, b, 0.2));
+  glitch = Math.max(glitch, 0.3 * punch(t, T.paperIn - 0.14, 0.3));
   if (t >= T.face0 - 0.02 && t < T.black) { glitch = 0.16 + 0.84 * sm(T.black - 0.3, T.black, t); flash = hash(Math.floor(t * 30) * 5.1) > 0.8 ? 0.22 : 0; exposure = 1.25; }
   if (t >= T.black) fade = 0;
   if (t > 44.5 && t < T.whipB0) sat = 1 - 0.3 * sm(44.5, 49, t);

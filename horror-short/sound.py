@@ -162,8 +162,8 @@ for e in E('step'):
     if 13.0 < e['t'] < T['stop']:
         g = 0.14 + 0.22 * sm(13.0, 16.0, e['t'])
         put(e['t'] + 0.27, lp(step_wet(), 2600), g, pan=0.3, rev=1.3)
-put(T['extraStep'], step_wet(1.2), 0.5, pan=0.35, rev=1.6)            # 一歩、多い
-put(T['stepBehind'], step_wet(1.2), 0.6, pan=-0.45, rev=0.5)          # 背後で一歩
+put(T['extraStep'], step_wet(1.2), 1.15, pan=0.35, rev=1.4)            # 一歩、多い
+put(T['stepBehind'], step_wet(1.2), 0.95, pan=-0.45, rev=0.6)          # 背後で一歩
 # 追ってくる足音(走っている間)
 t_ = T['run0'] + 0.25
 while t_ < T['under']:
@@ -179,7 +179,7 @@ put(0.0, whoosh(0.25, 200, 1500), 0.3)
 # 灯りが消えていく
 for e in E('light_out'):
     c = float(np.clip(1 - e['dist'] / 42, 0, 1))
-    put(e['t'], clunk(c), 0.22 + 0.6 * c ** 1.5, pan=rng.uniform(-0.15, 0.15), rev=1.3 - 0.9 * c)
+    put(e['t'], clunk(c), 0.34 + 0.5 * c ** 1.5, pan=rng.uniform(-0.15, 0.15), rev=1.3 - 0.9 * c)
 for e in E('light_pop'): put(e['t'], glass_pop(), 0.5, pan=rng.uniform(-0.4, 0.4), rev=0.5)
 
 # がらがら声

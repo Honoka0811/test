@@ -183,13 +183,16 @@ export async function createFilm(out) {
     const el = new THREE.Group(); el.position.y = -0.36; sh.add(el);
     add(new THREE.CylinderGeometry(0.024, 0.018, 0.44, 8), mSkin, 0, -0.22, 0, 0, 0, 0, el);
     const hand = new THREE.Group(); hand.position.y = -0.44; el.add(hand);
-    add(new THREE.BoxGeometry(0.07, 0.085, 0.022), mSkin, 0, -0.04, 0, 0, 0, 0, hand);
+    add(new THREE.SphereGeometry(0.04, 12, 8), mSkin, 0, -0.045, 0, 0, 0, 0, hand).scale.set(0.95, 1.25, 0.34);
     const fingers = [];
     for (let f = 0; f < 5; f++) {
-      const fg = new THREE.Group(); fg.position.set((f - 2) * 0.016 * (f === 0 ? 1.6 : 1), f === 0 ? -0.03 : -0.082, 0);
-      fg.rotation.z = (f - 2) * 0.13 * side + (f === 0 ? 0.5 * side : 0);
-      const len = f === 0 ? 0.07 : 0.13 + (f === 2 ? 0.02 : 0) - (f === 4 ? 0.025 : 0);
-      add(new THREE.CylinderGeometry(0.0085, 0.004, len, 5), mSkin, 0, -len / 2, 0, 0, 0, 0, fg);
+      const fg = new THREE.Group(); fg.position.set((f - 2) * 0.017 * (f === 0 ? 1.7 : 1), f === 0 ? -0.03 : -0.085, 0);
+      fg.rotation.z = (f - 2) * 0.13 * side + (f === 0 ? 0.55 * side : 0);
+      const len = f === 0 ? 0.085 : 0.155 + (f === 2 ? 0.02 : 0) - (f === 4 ? 0.03 : 0);
+      add(new THREE.CylinderGeometry(0.0095, 0.008, len * 0.55, 8), mSkin, 0, -len * 0.275, 0, 0, 0, 0, fg);
+      const kn = new THREE.Group(); kn.position.y = -len * 0.55; kn.rotation.x = -0.4; fg.add(kn);      // 節くれだった指
+      add(new THREE.SphereGeometry(0.0095, 6, 5), mSkin, 0, 0, 0, 0, 0, 0, kn);
+      add(new THREE.CylinderGeometry(0.008, 0.0035, len * 0.5, 8), mSkin, 0, -len * 0.25, 0, 0, 0, 0, kn);
       hand.add(fg); fingers.push(fg);
     }
     sh.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -267,12 +270,14 @@ export async function createFilm(out) {
       s.arm.rotation.x = -0.05 + wob;
       s.m.position.z = s.m.userData.r + part * 0.02;
     }
+    mDress.color.setHex(c.final ? 0x5a5a5a : c.peek ? 0x707070 : 0xffffff);
     mFace.emissiveIntensity = c.final ? 0.75 : c.peek ? 0.8 : (c.jaw > 0.5 ? 0.22 : 0.05);
     if (c.jaw !== poseCreature.lastJaw || c.final) {
       TX.drawFace(faceG, 384, 480, c.jaw, c.final ? fr : 0); faceTex.needsUpdate = true; poseCreature.lastJaw = c.jaw;
     }
     // 影だけの存在: カメラには映らず、影だけ落とす
-    for (const m of allCrMeshes) { m.material.colorWrite = true; }
+    const seen = !c.shadowOnly;
+    for (const m of allCrMeshes) { m.material.colorWrite = seen; m.material.depthWrite = seen; }
   }
   // シャッターの隙間から出てくる腕
   const gapArms = [makeArm(1), makeArm(-1)];
@@ -461,7 +466,7 @@ export async function createFilm(out) {
     stairLight.intensity = 16 * sv; stairTubeMat.color.setRGB(0.02 + 4 * sv * 0.85, 0.02 + 4 * sv * 0.95, 0.02 + 4 * sv);
     entryBlue.intensity = t < T.cut2 ? 22 : 0;
     const bv = TL.exitBulb(t);
-    bulb.intensity = 11 * bv; bulbMat.color.setRGB(0.05 + 6 * bv, 0.05 + 3.6 * bv, 0.05 + 1.6 * bv); bulbGlow.material.opacity = Math.min(1, 0.7 * bv);
+    bulb.intensity = 11 * bv * (t > T.slam ? 1 + 3.0 * (1 - sm(37.3, 38.6, t)) : 1); bulbMat.color.setRGB(0.05 + 6 * bv, 0.05 + 3.6 * bv, 0.05 + 1.6 * bv); bulbGlow.material.opacity = Math.min(1, 0.7 * bv);
 
     // シャッター
     const gap = TL.shutterGap(t);
