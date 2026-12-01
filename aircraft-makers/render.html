@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>戦前日本の航空機メーカー</title>
+<style>
+  html,body{margin:0;background:#0f1115;}
+  canvas{display:block;max-height:100vh;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="output/timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// 戦前日本の航空機メーカー(9:16 縦型動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// シーン/セグメントの時刻は narrate.py が音声の長さから決めた output/timeline.js を読む。
+// ------------------------------------------------------------
+const W = 1080, H = 1920, FPS = 30;
+const TL = window.TIMELINE, DURATION = TL.duration;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const SANS = '"Noto Sans CJK JP","IPAPGothic","IPAGothic",sans-serif';
+const SERIF = '"Noto Serif CJK JP","IPAPMincho","Noto Sans CJK JP","IPAPGothic",serif';
+const C = {
+  bg: '#0f1115', panel: '#171a21', grid: '#2a2f3a',
+  ink: '#f3f4f6', ink2: '#b7bcc7', ink3: '#7d8390',
+  accent: '#F5C451', army: '#A9B866', navy: '#5B9DF0'
+};
+const FRAME = { x: 0, y: 190, w: W, h: 720 };   // 写真の表示枠
+const B = FRAME.y + FRAME.h;                     // 写真の下端(これより下の要素の基準)
+const SUB_CY = 1500;                             // 字幕の中心 y
+const XF = 0.6;                                  // 写真のクロスフェード秒数
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeInOut = t => { t = clamp(t); return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);     // s から d 秒かけて 0→1
+
+function text(str, x, y, { size = 48, weight = '400', color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, ls = 0, font = SANS, shadow = 0 } = {}) {
+  if (alpha <= 0) return 0;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = color;
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.letterSpacing = ls + 'px';
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = 2; }
+  ctx.fillText(str, x, y);
+  const w = ctx.measureText(str).width;
+  ctx.restore();
+  return w;
+}
+function measure(str, size, weight = '400', font = SANS, ls = 0) {
+  ctx.save(); ctx.font = `${weight} ${size}px ${font}`; ctx.letterSpacing = ls + 'px';
+  const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+function rrect(x, y, w, h, r, color, alpha = 1) {
+  if (w <= 0 || h <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); ctx.fill(); ctx.restore();
+}
+function line(x1, y1, x2, y2, color, width = 2, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+
+// ---------- 写真 ----------
+const IMG = {}, BACKDROP = {};
+function allPhotoIds() {
+  const ids = new Set();
+  TL.scenes.forEach(sc => sc.segs.forEach(s => { if (s.photo) ids.add(s.photo); (s.photos || []).forEach(p => ids.add(p.id)); }));
+  return [...ids];
+}
+function loadImages() {
+  return Promise.all(allPhotoIds().map(id => new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => { IMG[id] = im; res(); };
+    im.onerror = () => rej(new Error('photo load failed: ' + id));
+    im.src = 'photos/' + id + '.jpg';
+  })));
+}
+// 枠を埋める拡大率。縦横比が枠に近い写真は枠いっぱいに、横長・縦長の写真は機体が切れないよう
+// 全体を収め、余白はぼかした同じ写真で埋める
+function fitScale(im, fw, fh, cover = false) {
+  const cv = Math.max(fw / im.width, fh / im.height), contain = Math.min(fw / im.width, fh / im.height);
+  return cover || cv / contain <= 1.2 ? cv : contain * 1.08;
+}
+function backdrop(id, fw, fh) {
+  const key = id + ':' + fw + 'x' + fh;
+  if (BACKDROP[key]) return BACKDROP[key];
+  const im = IMG[id], oc = document.createElement('canvas'); oc.width = fw; oc.height = fh;
+  const o = oc.getContext('2d'), s = Math.max(fw / im.width, fh / im.height) * 1.15;
+  o.filter = 'blur(26px) brightness(0.22) saturate(0.6)';
+  o.drawImage(im, (fw - im.width * s) / 2, (fh - im.height * s) / 2, im.width * s, im.height * s);
+  return (BACKDROP[key] = oc);
+}
+// shot = {id, start, end, k}  k は通し番号(ズーム方向を交互に変える)
+function drawShot(shot, t, f, alpha, cover = false) {
+  const im = IMG[shot.id]; if (!im || alpha <= 0) return;
+  const p = (t - shot.start) / Math.max(0.1, shot.end - shot.start);
+  const z = shot.k % 2 === 0 ? lerp(1.0, 1.07, p) : lerp(1.07, 1.0, p);
+  const dx = (shot.k % 2 === 0 ? 1 : -1) * lerp(-10, 10, p);
+  const s = fitScale(im, f.w, f.h, cover) * z;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
+  ctx.drawImage(backdrop(shot.id, f.w, f.h), f.x, f.y);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, f.x + f.w / 2 - im.width * s / 2 + dx, f.y + f.h / 2 - im.height * s / 2, im.width * s, im.height * s);
+  ctx.restore();
+}
+// シーンごとのショット列(同じ写真が続くセグメントは 1 ショットにまとめる)
+let SHOT_K = 0;
+function buildShots(sc) {
+  const raw = [];
+  sc.segs.forEach(s => {
+    const list = s.photos || (s.photo ? [{ id: s.photo, label: s.label, at: 0 }] : []);
+    list.forEach(p => raw.push({ id: p.id, label: p.label, start: lerp(s.start, s.end, p.at || 0) - 0.25 }));
+  });
+  const shots = [];
+  raw.forEach(r => {
+    const last = shots[shots.length - 1];
+    if (last && last.id === r.id) { if (r.label && !last.label) last.label = r.label; return; }
+    shots.push({ ...r, k: SHOT_K++ });
+  });
+  shots.forEach((s, i) => { if (i === 0) s.start = sc.start; s.end = i < shots.length - 1 ? shots[i + 1].start : sc.end; });
+  return shots;
+}
+TL.scenes.forEach(sc => { sc.shots = buildShots(sc); });
+
+function drawPhotos(sc, t, f, withLabel = true) {
+  const shots = sc.shots; if (!shots.length) return;
+  let i = shots.findIndex(s => t < s.end); if (i < 0) i = shots.length - 1;
+  const cur = shots[i], a = i === 0 ? 1 : easeInOut(seg(t, cur.start, XF));
+  if (a < 1 && i > 0) drawShot(shots[i - 1], t, f, 1);
+  drawShot(cur, t, f, a);
+  // 下端を少し暗くしてラベルを読みやすく
+  const g = ctx.createLinearGradient(0, f.y + f.h - 170, 0, f.y + f.h);
+  g.addColorStop(0, 'rgba(15,17,21,0)'); g.addColorStop(1, 'rgba(15,17,21,0.78)');
+  ctx.fillStyle = g; ctx.fillRect(f.x, f.y + f.h - 170, f.w, 170);
+  if (!withLabel) return;
+  const lab = (sh, al) => {
+    if (!sh.label || al <= 0) return;
+    const size = 32, w = measure(sh.label, size, '500');
+    const x = f.x + 44, y = f.y + f.h - 40;
+    rrect(x - 20, y - 46, w + 52, 62, 10, 'rgba(15,17,21,0.82)', al);
+    rrect(x - 20, y - 46, 6, 62, 3, C.accent, al);
+    text(sh.label, x + 4, y - 3, { size, weight: '500', alpha: al });
+  };
+  if (a < 1 && i > 0) lab(shots[i - 1], clamp(1 - a * 2.2));      // 前のラベルを先に消してから
+  lab(cur, i === 0 ? easeOut(seg(t, cur.start + 0.3, 0.5)) : clamp(a * 2.2 - 1.2));   // 次のラベルを出す
+}
+
+// ---------- 字幕 ----------
+const NO_HEAD = '、。」)』!?・ー々っゃゅょ', NO_TAIL = '「(『';
+function wrap2(str, size, maxW) {
+  if (measure(str, size, '500') <= maxW) return Object.assign([str], { cost: -1e9 });
+  const n = str.length; let best = null;
+  for (let i = 2; i < n - 1; i++) {
+    if (NO_HEAD.includes(str[i]) || NO_TAIL.includes(str[i - 1])) continue;
+    const a = measure(str.slice(0, i), size, '500'), b = measure(str.slice(i), size, '500');
+    if (a > maxW || b > maxW) continue;
+    let cost = Math.abs(a - b);
+    const p = str[i - 1], q = str[i], kind = c => /[ぁ-ん]/.test(c) ? 'h' : /[ァ-ヶー]/.test(c) ? 'k' : /[一-龠々]/.test(c) ? 'j' : /[0-9A-Za-z\-]/.test(c) ? 'a' : 'o';
+    if ('、。'.includes(p)) cost -= 520;                              // 読点・句点の直後で折るのを最優先
+    else if ('をにがはでともへや'.includes(p) && kind(q) !== 'h') cost -= 160;   // 助詞の直後
+    else if (kind(p) === kind(q) && kind(p) !== 'o') cost += 420;     // 同じ文字種の途中(単語の途中)では折らない
+    else if (kind(p) === 'j' && kind(q) === 'h') cost += 320;          // 送りがなの前
+    else if (kind(p) === 'a' && q === '年') cost += 420;
+    if (!best || cost < best.cost) best = { i, cost };
+  }
+  return best ? Object.assign([str.slice(0, best.i), str.slice(best.i)], { cost: best.cost }) : Object.assign([str], { cost: 1e9 });
+}
+// 文字を少しずつ小さくしながら、単語の途中で折れない組み方を探す
+function layoutSub(str) {
+  let first = null;
+  for (const size of [40, 37, 34]) {
+    const lines = wrap2(str, size, 940);
+    if (!first) first = { size, lines };
+    if (lines.cost < 200) return { size, lines };
+  }
+  return first;
+}
+function subtitle(sc, t) {
+  const s = sc.segs.find(s => t >= s.start - 0.12 && t <= s.end + 0.28); if (!s) return;
+  const a = Math.min(seg(t, s.start - 0.12, 0.2), 1 - seg(t, s.end + 0.1, 0.18));
+  const { size, lines } = layoutSub(s.sub);
+  const lh = size + 18, cy = SUB_CY, top = cy - (lines.length * lh) / 2;
+  const bw = Math.max(...lines.map(l => measure(l, size, '500'))) + 72;
+  rrect(W / 2 - bw / 2, top - 16, bw, lines.length * lh + 30, 16, 'rgba(10,11,14,0.86)', a);
+  lines.forEach((l, i) => text(l, W / 2, top + i * lh + size * 0.92, { size, weight: '500', align: 'center', alpha: a }));
+}
+
+// ---------- 共通パーツ ----------
+function badge(label, x, y, size, alpha) {      // 陸軍・海軍のバッジ。幅を返す
+  const col = label === '陸軍' ? C.army : label === '海軍' ? C.navy : C.ink2;
+  const w = measure(label, size, '700') + size * 0.9, h = size * 1.5;
+  rrect(x, y - h * 0.74, w, h, h / 2, col, alpha);
+  text(label, x + w / 2, y, { size, weight: '700', color: '#0f1115', align: 'center', alpha });
+  return w;
+}
+function badges(str, x, y, size, alpha) {
+  let cx = x; str.split('・').forEach(b => { cx += badge(b, cx, y, size, alpha) + 12; }); return cx - x - 12;
+}
+const MAKERS = TL.scenes.filter(s => s.type === 'maker');
+function topBar(cur, alpha) {
+  text(TL.title, 60, 128, { size: 30, weight: '500', color: C.ink2, alpha });
+  if (cur) text(`${cur} / ${MAKERS.length}`, W - 60, 128, { size: 30, weight: '700', color: C.accent, align: 'right', alpha });
+  const n = MAKERS.length, gap = 10, bw = (W - 120 - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) rrect(60 + i * (bw + gap), 152, bw, 6, 3, cur && i < cur ? C.accent : C.grid, alpha * (cur && i === cur - 1 ? 1 : cur && i < cur ? 0.55 : 1));
+}
+
+// ---------- シーン ----------
+function sceneTitle(sc, t) {
+  const sh = sc.shots[0], f = { x: 0, y: 0, w: W, h: H };
+  drawShot({ ...sh, k: 0 }, t, f, 1, true);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(15,17,21,0.55)'); g.addColorStop(0.35, 'rgba(15,17,21,0.35)'); g.addColorStop(0.62, 'rgba(15,17,21,0.82)'); g.addColorStop(1, 'rgba(15,17,21,0.96)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const a1 = easeOut(seg(t, sc.start + 0.3, 0.8)), a2 = easeOut(seg(t, sc.start + 0.8, 0.8)), a3 = easeOut(seg(t, sc.start + 1.5, 0.8));
+  rrect(W / 2 - 60, 700 - 6, 120, 6, 3, C.accent, a1);
+  text('戦前日本の', W / 2, 840 + (1 - a1) * 24, { size: 86, weight: '700', font: SERIF, align: 'center', alpha: a1, shadow: 18 });
+  text('航空機メーカー', W / 2, 990 + (1 - a2) * 24, { size: 128, weight: '900', font: SERIF, align: 'center', alpha: a2, color: C.accent, shadow: 18 });
+  text('名機を生んだ 6 社をたどる', W / 2, 1090, { size: 44, weight: '500', align: 'center', alpha: a3, color: C.ink, shadow: 12 });
+  text('1917 ― 1945', W / 2, 1170, { size: 34, weight: '500', align: 'center', alpha: a3, color: C.ink2, ls: 6, shadow: 12 });
+}
+
+function sceneOverview(sc, t) {
+  const a = easeOut(seg(t, sc.start + 0.1, 0.6));
+  topBar(0, a);
+  text(sc.heading, 60, 300, { size: 62, weight: '700', font: SERIF, alpha: a });
+  text('主要メーカーの設立・参入年と、おもな納入先', 60, 362, { size: 32, color: C.ink2, alpha: a });
+  const n = sc.items.length, y0 = 520, step = 150, x0 = 250;
+  const tA = sc.start + 0.9, tB = sc.end - 3.6;
+  const prog = clamp((t - tA) / (tB - tA));
+  line(x0, y0 - 30, x0, lerp(y0 - 30, y0 + step * (n - 1) + 30, easeInOut(prog)), C.grid, 4, a);
+  sc.items.forEach((it, i) => {
+    const ti = lerp(tA, tB, i / (n - 1)), ai = easeOut(seg(t, ti, 0.5)), y = y0 + i * step, sl = (1 - ai) * 30;
+    if (ai <= 0) return;
+    text(it[0], x0 - 36, y + 16, { size: 50, weight: '700', color: C.accent, align: 'right', alpha: ai });
+    ctx.save(); ctx.globalAlpha = ai; ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(x0, y, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(x0, y, 10, 0, 7); ctx.fill(); ctx.restore();
+    text(it[1], x0 + 44 + sl, y + 10, { size: 54, weight: '700', font: SERIF, alpha: ai });
+    text(it[2], x0 + 46 + sl, y + 58, { size: 29, color: C.ink2, alpha: ai });
+    const bwid = it[3].split('・').reduce((w, b) => w + measure(b, 28, '700') + 28 * 0.9 + 12, -12);
+    badges(it[3], W - 60 - bwid, y + 8, 28, ai);
+  });
+}
+
+function sceneMaker(sc, t) {
+  const a = easeOut(seg(t, sc.start, 0.5));
+  topBar(sc.no, 1);
+  drawPhotos(sc, t, FRAME);
+  // 名前
+  const an = easeOut(seg(t, sc.start + 0.15, 0.6)), sl = (1 - an) * 40;
+  text(sc.en, 62 + sl, B + 66, { size: 25, weight: '500', color: C.ink3, ls: 5, alpha: an });
+  const nw = text(String(sc.no).padStart(2, '0'), 60 + sl, B + 160, { size: 88, weight: '900', font: SERIF, color: C.accent, alpha: an });
+  text(sc.name, 60 + sl + nw + 26, B + 160, { size: 88, weight: '900', font: SERIF, alpha: an });
+  rrect(60, B + 192, lerp(0, 960, easeInOut(seg(t, sc.start + 0.3, 0.9))), 3, 2, C.grid, 1);
+  // 基本情報
+  sc.facts.forEach((f, i) => {
+    const ai = easeOut(seg(t, sc.start + 0.9 + i * 0.75, 0.5)), y = B + 266 + i * 70, s2 = (1 - ai) * 24;
+    if (ai <= 0) return;
+    rrect(60, y - 36, 118, 50, 8, C.panel, ai);
+    text(f[0], 119, y, { size: 28, weight: '500', color: C.ink2, align: 'center', alpha: ai });
+    if (f[0] === '納入先') badges(f[1], 204 + s2, y, 30, ai);
+    else {
+      let size = 38; while (measure(f[1], size, '500') > 800 && size > 28) size -= 2;
+      text(f[1], 204 + s2, y + 1, { size, weight: '500', alpha: ai });
+    }
+  });
+}
+
+function sceneOthers(sc, t) {
+  topBar(0, 1);
+  drawPhotos(sc, t, FRAME);
+  const a = easeOut(seg(t, sc.start + 0.15, 0.6));
+  text(sc.heading, 60, B + 92, { size: 60, weight: '900', font: SERIF, alpha: a });
+  rrect(60, B + 120, lerp(0, 960, easeInOut(seg(t, sc.start + 0.3, 0.9))), 3, 2, C.grid, 1);
+  sc.list.forEach((it, i) => {
+    const s = sc.segs[it.seg], ti = s.start + it.delay, ai = easeOut(seg(t, ti, 0.5)), y = B + 196 + i * 66, sl = (1 - ai) * 24;
+    if (ai <= 0) return;
+    const [place, what] = it.detail.split('|');
+    rrect(60, y - 13, 10, 10, 5, C.accent, ai);
+    text(it.name, 88 + sl, y, { size: 40, weight: '700', alpha: ai });
+    text(place, 430 + sl, y, { size: 28, color: C.ink3, alpha: ai });
+    text(what, 600 + sl, y, { size: 30, color: C.ink2, alpha: ai });
+  });
+}
+
+function scenePostwar(sc, t) {
+  topBar(0, 1);
+  drawPhotos(sc, t, FRAME);
+  const a = easeOut(seg(t, sc.start + 0.15, 0.6));
+  text(sc.heading, 60, B + 92, { size: 54, weight: '900', font: SERIF, alpha: a });
+  rrect(60, B + 120, lerp(0, 960, easeInOut(seg(t, sc.start + 0.3, 0.9))), 3, 2, C.grid, 1);
+  const t0 = sc.segs[1].start - 0.3, hi = t >= sc.segs[2].start - 0.2 ? easeOut(seg(t, sc.segs[2].start - 0.2, 0.5)) : 0;
+  sc.map.forEach((m, i) => {
+    const ai = easeOut(seg(t, t0 + i * 0.38, 0.5)), y = B + 190 + i * 60;
+    if (ai <= 0) return;
+    const star = (i === 0 || i === 3) ? hi : 0;   // ナレーションで触れる 2 社を強調
+    if (star > 0) rrect(44, y - 40, 992, 54, 10, 'rgba(245,196,81,0.13)', star);
+    text(m[0], 60, y, { size: 36, color: C.ink2, alpha: ai });
+    const ap = easeOut(seg(t, t0 + i * 0.38 + 0.15, 0.5));
+    line(300, y - 13, lerp(300, 372, ap), y - 13, C.accent, 3, ai);
+    ctx.save(); ctx.globalAlpha = ai * ap; ctx.fillStyle = C.accent; ctx.beginPath();
+    ctx.moveTo(384, y - 13); ctx.lineTo(368, y - 23); ctx.lineTo(368, y - 3); ctx.closePath(); ctx.fill(); ctx.restore();
+    text(m[1], 410 + (1 - ap) * 20, y, { size: 38, weight: '700', alpha: ai * ap, color: star > 0.5 ? C.accent : C.ink });
+  });
+}
+
+function sceneCredits(sc, t) {
+  const a = Math.min(easeOut(seg(t, sc.start + 0.1, 0.6)), 1);
+  text(TL.title, W / 2, 700, { size: 64, weight: '900', font: SERIF, align: 'center', alpha: a });
+  rrect(W / 2 - 50, 740, 100, 5, 3, C.accent, a);
+  let y = 880;
+  sc.lines.forEach(l => {
+    if (l[0]) { y += 34; text(l[0], W / 2, y, { size: 27, color: C.ink3, align: 'center', alpha: a, ls: 3 }); y += 50; }
+    text(l[1], W / 2, y, { size: 33, color: C.ink2, align: 'center', alpha: a }); y += 48;
+  });
+  text('年・拠点などは各社の沿革にもとづく概要です', W / 2, y + 70, { size: 26, color: C.ink3, align: 'center', alpha: a });
+}
+
+const DRAW = { title: sceneTitle, overview: sceneOverview, maker: sceneMaker, others: sceneOthers, postwar: scenePostwar, credits: sceneCredits };
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-6);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const sc = TL.scenes.find(s => t < s.end) || TL.scenes[TL.scenes.length - 1];
+  DRAW[sc.type](sc, t);
+  if (!window.HIDE_SUB) subtitle(sc, t);
+  // シーンの切り替わりは短く暗転
+  const fin = seg(t, sc.start, 0.3), fout = 1 - seg(t, sc.end - 0.25, 0.25);
+  const last = sc === TL.scenes[TL.scenes.length - 1];
+  const dark = 1 - Math.min(fin, last ? 1 - seg(t, sc.end - 0.8, 0.8) : fout);
+  if (dark > 0) { ctx.globalAlpha = dark; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+window.wrapAll = () => TL.scenes.flatMap(sc => sc.segs.map(s => { const l = layoutSub(s.sub); return l.size + ': ' + l.lines.join(' / '); }));
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+
+// 準備(写真とフォントの読み込み)。capture.js は window.READY を待つ
+window.READY = Promise.all([loadImages(),
+  document.fonts.load(`900 80px ${SERIF}`, '戦前日本'), document.fonts.load(`700 40px ${SANS}`, '戦前日本'), document.fonts.load(`500 40px ${SANS}`, '戦前日本')
+]).then(() => { render(0); return true; });
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+if (!navigator.webdriver) {
+  const q = new URLSearchParams(location.search).get('t');
+  window.READY.then(() => {
+    if (q !== null) { render(parseFloat(q)); return; }
+    const t0 = performance.now();
+    (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+  });
+}
+</script>
+</body>
+</html>
