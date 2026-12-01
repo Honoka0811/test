@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>勝てない誘惑ランキング</title>
+<link rel="stylesheet" href="node_modules/@fontsource/dela-gothic-one/index.css">
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<style>
+  html,body{margin:0;background:#111;}
+  canvas{display:block;height:100vh;width:auto;margin:0 auto;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script src="emoji.js"></script>
+<script>
+// ------------------------------------------------------------
+// 絶対に勝てない誘惑ランキング TOP5(9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// シーンの長さはすべて BGM の小節(140BPM)に揃えてある。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const DG = '"Dela Gothic One","IPAPGothic",sans-serif';
+const MR = '"M PLUS Rounded 1c","IPAPGothic",sans-serif';
+const INK = '#2B1B3D';
+const FPS = TIMELINE.fps;
+const BEAT = 60 / TIMELINE.bpm, BAR = BEAT * 4;
+
+// シーンの開始・終了時刻を小節数から求める
+const SC = []; { let t = 0; for (const s of TIMELINE.scenes) { const dur = s.bars * BAR; SC.push({ ...s, start: t, dur, end: t + dur, reveal: (s.revealBars || 0) * BAR }); t += dur; } }
+const DURATION = SC[SC.length - 1].end;
+const ITEMS = TIMELINE.items;
+const STR = {
+  q: '?', and: 'そして…', gauge: '敗北率', over: '測定不能!!', sticker: '本日限り', note: '※ランキングは独断と偏見です',
+  out1: 'あなたの', out2: '勝てない誘惑は?', out3: 'コメントで教えてね!', credit: 'VOICEVOX:ずんだもん', champ: '優勝',
+};
+// 絵文字は SVG 画像として読み込む(data URL なので canvas を汚染しない)
+const EIMG = {};
+const emojiReady = Promise.all(Object.entries(EMOJI_SVG).map(([ch, svg]) => new Promise((res, rej) => {
+  const im = new Image(); im.onload = res; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); EIMG[ch] = im;
+})));
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const seg = (t, s, d) => clamp((t - s) / d);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeIn = t => Math.pow(clamp(t), 3);
+const easeOutBack = (t, k = 1.9) => { t = clamp(t); return 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2); };
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const pop = (t, s, d = 0.34) => t < s ? 0 : easeOutBack((t - s) / d);            // 0→1(行き過ぎて戻る)
+const slam = (t, s, d = 0.26, from = 2.6) => t < s ? 0 : lerp(from, 1, easeOutBack((t - s) / d, 1.2)); // 大→1 で叩きつける
+const beatPulse = (t, k = 6) => Math.exp(-((t / BEAT) % 1) * k);                  // 拍の頭で 1、すぐ減衰
+const shakeXY = (t, amp) => [(rnd(Math.floor(t * FPS) * 2.1) - 0.5) * 2 * amp, (rnd(Math.floor(t * FPS) * 3.7 + 9) - 0.5) * 2 * amp];
+
+function vgrad(size, stops) {
+  const g = ctx.createLinearGradient(0, -size * 0.5, 0, size * 0.45);
+  stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
+  return g;
+}
+const GOLD = ['#FFFBE0', '#FFD21F', '#FF8A00'];
+
+// 縁取りテロップ。outline は外側から順に [色, 太さ]
+function telop(str, x, y, { size = 100, font = DG, weight = 400, fill = '#fff', outline = [[INK, 0.2]], align = 'center', base = 'middle', rot = 0, scale = 1, sx = 1, sy = 1, alpha = 1, maxW = 0, drop = 0 } = {}) {
+  if (scale <= 0 || alpha <= 0) return;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale * sx, scale * sy); ctx.globalAlpha = alpha;
+  ctx.font = `${weight} ${size}px ${font}`;
+  if (maxW) { const w = ctx.measureText(str).width; if (w > maxW) { size *= maxW / w; ctx.font = `${weight} ${size}px ${font}`; } }
+  ctx.textAlign = align; ctx.textBaseline = base; ctx.lineJoin = 'round';
+  if (drop && outline.length) { ctx.strokeStyle = outline[0][0]; ctx.lineWidth = outline[0][1] * size; ctx.strokeText(str, 0, drop * size); }
+  for (const [c, w] of outline) { ctx.strokeStyle = c; ctx.lineWidth = w * size; ctx.strokeText(str, 0, 0); }
+  ctx.fillStyle = Array.isArray(fill) ? vgrad(size, fill) : fill;
+  ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+function emoji(ch, x, y, size, { rot = 0, sx = 1, sy = 1, alpha = 1 } = {}) {
+  if (size <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sx, sy); ctx.globalAlpha *= alpha;
+  ctx.drawImage(EIMG[ch], -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+function rrectPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function starPath(x, y, r, points = 4, inner = 0.4, rot = 0) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = rot + i * Math.PI / points - Math.PI / 2, rr = i % 2 ? r * inner : r;
+    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+}
+
+// ---------- 背景 ----------
+const HALF = document.createElement('canvas'); HALF.width = W; HALF.height = H;
+{ const h = HALF.getContext('2d'); h.fillStyle = '#fff';
+  for (let j = 0; j < 62; j++) for (let i = 0; i < 36; i++) {
+    const x = i * 32 + (j % 2 ? 16 : 0), y = j * 32, r = 11 * Math.pow(Math.abs(y - H / 2) / (H / 2), 1.6);
+    if (r > 0.6) { h.beginPath(); h.arc(x, y, r, 0, 7); h.fill(); }
+  } }
+function sunburst(cx, cy, c1, c2, rot, n = 14) {
+  ctx.fillStyle = c1; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = c2; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = rot + i * 2 * Math.PI / n, b = a + Math.PI / n;
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 2600, cy + Math.sin(a) * 2600); ctx.lineTo(cx + Math.cos(b) * 2600, cy + Math.sin(b) * 2600);
+  }
+  ctx.fill();
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 760);
+  g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 0.16; ctx.drawImage(HALF, 0, 0); ctx.globalAlpha = 1;
+}
+function vignette(a = 0.28) {
+  const g = ctx.createRadialGradient(W / 2, H / 2, 700, W / 2, H / 2, 1250);
+  g.addColorStop(0, 'rgba(20,5,40,0)'); g.addColorStop(1, `rgba(20,5,40,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function confetti(u, n, seed, burst = false) {
+  const cols = ['#FF4D6D', '#FFD84D', '#4DD4FF', '#7CFF6B', '#fff', '#B58CFF', '#FF9F1A'];
+  for (let i = 0; i < n; i++) {
+    const k = seed + i * 7.3, sp = 520 + rnd(k) * 700, sway = 30 + rnd(k + 1) * 60;
+    let x, y;
+    if (burst) { // 中央から噴き上がって落ちる
+      const a = -Math.PI / 2 + (rnd(k + 2) - 0.5) * 2.4, v = 900 + rnd(k + 3) * 1500;
+      x = W / 2 + Math.cos(a) * v * u * 0.8; y = 1750 + Math.sin(a) * v * 1.5 * u + 1700 * u * u;
+    } else {
+      x = rnd(k + 2) * W + Math.sin(u * 2 + k) * sway;
+      y = ((-200 - rnd(k + 3) * 2100 + sp * u) % 2300 + 2300) % 2300 - 200;
+      if (-200 - rnd(k + 3) * 2100 + sp * u < -200) continue;
+    }
+    const rot = u * (3 + rnd(k + 4) * 6) + k, flip = Math.cos(u * (5 + rnd(k + 5) * 7) + k);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, flip);
+    ctx.fillStyle = cols[Math.floor(rnd(k + 6) * cols.length)];
+    ctx.fillRect(-13, -20, 26, 40); ctx.restore();
+  }
+}
+
+// ---------- 各順位のイラスト ----------
+function kotatsu(u) {
+  // 400 幅基準で原点中心に描く
+  emoji('🐱', -205, 62, 150, { rot: -0.18 + Math.sin(u * 3) * 0.05 });
+  ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-165, -40); ctx.lineTo(165, -40); ctx.quadraticCurveTo(215, 50, 245, 140); ctx.quadraticCurveTo(250, 178, 205, 180);
+  ctx.lineTo(-205, 180); ctx.quadraticCurveTo(-250, 178, -245, 140); ctx.quadraticCurveTo(-215, 50, -165, -40); ctx.closePath();
+  ctx.fillStyle = '#E8413C'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = '#FFE9D6';
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(-250 + i * 56 + (j % 2 ? 28 : 0), -20 + j * 44, 9, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(120,10,30,0.25)'; ctx.fillRect(-260, 140, 520, 60);
+  ctx.restore();
+  ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.stroke();
+  rrectPath(-200, -92, 400, 64, 22); ctx.fillStyle = '#B8733A'; ctx.fill(); ctx.stroke();
+  rrectPath(-200, -100, 400, 50, 22); ctx.fillStyle = '#E3A565'; ctx.fill(); ctx.stroke();
+  emoji('🍊', -78, -140, 96); emoji('🍊', 4, -140, 96); emoji('🍊', -37, -205, 96);
+  emoji('🍵', 118, -138, 86);
+}
+function drawItem(rank, cx, cy, S, u) {
+  ctx.save(); ctx.translate(cx, cy);
+  if (rank === 5) {
+    emoji('🛍️', -S * 0.06, S * 0.04, S * 0.95);
+    const r = S * 0.26, x = S * 0.3, y = -S * 0.3, wob = Math.sin(u * 5) * 0.12;
+    starPath(x, y, r * (1 + 0.05 * Math.sin(u * 10)), 12, 0.8, wob);
+    ctx.fillStyle = '#FF2D2D'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = S * 0.022; ctx.lineJoin = 'round'; ctx.stroke();
+    telop('本日', x, y - r * 0.26, { size: r * 0.5, fill: '#FFF36B', outline: [], rot: -0.2 + wob });
+    telop('限り', x, y + r * 0.28, { size: r * 0.5, fill: '#fff', outline: [], rot: -0.2 + wob });
+  } else if (rank === 4) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = S * 0.035; ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) { // 湯気
+      const ph = (u * 0.9 + i * 0.37 + 5) % 1, x0 = i * S * 0.2, y0 = -S * 0.3 - ph * S * 0.28;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9; ctx.beginPath();
+      for (let k = 0; k <= 10; k++) { const yy = y0 - k * S * 0.016, xx = x0 + Math.sin(k * 0.8 + u * 4 + i) * S * 0.035; ctx[k ? 'lineTo' : 'moveTo'](xx, yy); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1; emoji('🍜', 0, S * 0.06, S * 0.98);
+  } else if (rank === 3) {
+    emoji('🌙', -S * 0.36, -S * 0.34, S * 0.36, { rot: -0.3 + Math.sin(u * 2) * 0.08 });
+    emoji('📱', 0, S * 0.02, S * 0.98, { rot: -0.12 + Math.sin(u * 2.5) * 0.04 });
+    emoji('💬', S * 0.36, -S * 0.26 + Math.sin(u * 4) * S * 0.03, S * 0.34, { rot: 0.15 });
+  } else if (rank === 2) {
+    ctx.scale(S / 440, S / 440); ctx.translate(0, 30); kotatsu(u);
+  } else {
+    emoji('🛏️', 0, S * 0.08, S * 1.0);
+    const fr = -0.2 + Math.sin(u * 2) * 0.06;
+    emoji('😴', -S * 0.17, -S * 0.07, S * 0.58, { rot: fr });
+    if (u > 0.45) { // 王冠が降ってきて頭に載る
+      const ck = seg(u, 0.45, 0.5), drop = Math.abs(Math.cos(ck * Math.PI * 1.5)) * Math.pow(1 - ck, 1.3);
+      emoji('👑', -S * 0.2, -S * 0.36 - drop * S * 1.4, S * 0.36, { rot: fr - 0.05 });
+    }
+    for (let i = 0; i < 3; i++) { const ph = (u * 0.5 + i / 3) % 1; emoji('💤', S * 0.2 + ph * S * 0.24, -S * 0.2 - ph * S * 0.3, S * (0.16 + ph * 0.2), { alpha: Math.sin(ph * Math.PI) }); }
+  }
+  ctx.restore();
+}
+function drawItemMini(rank, x, y, S) {
+  emoji({ 5: '🛍️', 4: '🍜', 3: '📱', 2: '🍊', 1: '🛏️' }[rank], x, y, S);
+}
+
+// 「第N位」:数字だけ大きく
+function rankText(n, x, y, size, { scale = 1, rot = 0, alpha = 1 } = {}) {
+  if (scale <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
+  const parts = [['第', size * 0.5], [String(n), size], ['位', size * 0.5]], gap = size * 0.05;
+  const ws = parts.map(([s, z]) => { ctx.font = `${z}px ${DG}`; return ctx.measureText(s).width; });
+  const total = ws.reduce((a, b) => a + b, 0) + gap * 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 4; pass++) {
+    let px = -total / 2;
+    parts.forEach(([s, z], i) => {
+      ctx.font = `${z}px ${DG}`;
+      if (pass === 0) { ctx.strokeStyle = INK; ctx.lineWidth = size * 0.2; ctx.strokeText(s, px, size * 0.36 + size * 0.05); }
+      else if (pass === 1) { ctx.strokeStyle = INK; ctx.lineWidth = size * 0.2; ctx.strokeText(s, px, size * 0.36); }
+      else if (pass === 2) { ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 0.09; ctx.strokeText(s, px, size * 0.36); }
+      else { const g = ctx.createLinearGradient(0, -size * 0.4, 0, size * 0.38); GOLD.forEach((c, k) => g.addColorStop(k / 2, c)); ctx.fillStyle = g; ctx.fillText(s, px, size * 0.36); }
+      px += ws[i] + gap;
+    });
+  }
+  ctx.restore();
+}
+
+// 画面上部の進行チップ(5→1)
+function chips(curRank, revealed, t) {
+  for (let i = 0; i < 5; i++) {
+    const rank = 5 - i, x = 540 + (i - 2) * 150, y = 205, it = ITEMS[rank];
+    const done = rank > curRank || (rank === curRank && revealed), cur = rank === curRank;
+    const r = 54 * (cur ? 1.12 + 0.08 * beatPulse(t) : 1);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+    ctx.fillStyle = done ? '#fff' : cur ? '#FFD21F' : 'rgba(255,255,255,0.28)'; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke();
+    if (done) drawItemMini(rank, x, y, 62);
+    else telop(String(rank), x, y + 4, { size: 62, fill: cur ? INK : 'rgba(255,255,255,0.9)', outline: [] });
+  }
+}
+
+// ---------- シーン:タイトル ----------
+function sceneIntro(s, t) {
+  const [sx, sy] = shakeXY(t, 16 * (Math.max(0, 1 - Math.abs(s - 0.42) * 7) + Math.max(0, 1 - Math.abs(s - 0.72) * 7) + Math.max(0, 1 - Math.abs(s - 1.42) * 6)));
+  ctx.save(); ctx.translate(sx, sy);
+  sunburst(540, 900, '#FFC400', '#FFDD3D', s * 0.35, 16);
+  // 周りを跳ねる絵文字
+  const E = [[5, 135, 420], [4, 945, 420], [3, 150, 1450], [2, 930, 1450], [1, 540, 262]];
+  E.forEach(([rank, x, y], i) => {
+    const p = pop(s, 1.5 + i * 0.1); if (!p) return;
+    const b = Math.abs(Math.sin((t / BEAT + i * 0.5) * Math.PI)) * 26;
+    ctx.save(); ctx.translate(x, y - b); ctx.rotate(Math.sin(s * 3 + i) * 0.14); ctx.scale(p, p);
+    ctx.beginPath(); ctx.arc(0, 0, 92, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
+    drawItemMini(rank, 0, 0, 108); ctx.restore();
+  });
+  // 「絶対に」タグ
+  const p0 = pop(s, 0.05);
+  if (p0) { ctx.save(); ctx.translate(540, 470); ctx.rotate(-0.06); ctx.scale(p0, p0);
+    rrectPath(-200, -68, 400, 136, 68); ctx.fillStyle = '#FF2D55'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 10; ctx.stroke();
+    telop('絶対に', 0, 2, { size: 92, outline: [] }); ctx.restore(); }
+  const bp = 1 + 0.03 * beatPulse(t);
+  telop('勝てない', 540, 690, { size: 215, fill: '#fff', outline: [[INK, 0.2], ['#FF2D55', 0.09]], scale: slam(s, 0.3) * bp, drop: 0.05, rot: -0.03 });
+  telop('誘惑', 540, 960, { size: 330, fill: ['#FF7AD9', '#FF2D8A', '#C4007A'], outline: [[INK, 0.17], ['#fff', 0.08]], scale: slam(s, 0.6) * bp, drop: 0.05 });
+  const k = easeOut(seg(s, 0.95, 0.3));
+  telop('ランキング', lerp(-600, 540, k), 1215, { size: 150, fill: '#fff', outline: [[INK, 0.2], ['#1F6BFF', 0.09]], drop: 0.05, maxW: 900 });
+  // TOP5 バッジ
+  const p5 = slam(s, 1.3, 0.3, 3.2);
+  if (p5) { ctx.save(); ctx.translate(540, 1440); ctx.rotate(-0.1 + Math.sin(s * 4) * 0.04); ctx.scale(p5 * (1 + 0.06 * beatPulse(t)), p5 * (1 + 0.06 * beatPulse(t)));
+    starPath(0, 0, 205, 16, 0.84, s * 0.6); ctx.fillStyle = '#FF2D2D'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.lineJoin = 'round'; ctx.stroke();
+    starPath(0, 0, 172, 16, 0.86, s * 0.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke();
+    telop('TOP', 0, -58, { size: 82, fill: '#fff', outline: [] });
+    telop('5', 0, 52, { size: 170, fill: GOLD, outline: [[INK, 0.14]] }); ctx.restore(); }
+  telop(STR.note, 540, 1795, { size: 34, font: MR, weight: 900, fill: '#fff', outline: [[INK, 0.22]], alpha: seg(s, 1.6, 0.3) });
+  vignette(0.2);
+  ctx.restore();
+}
+
+// ---------- シーン:各順位 ----------
+function sceneRank(sc, s, t) {
+  const rank = sc.rank, it = ITEMS[rank], R = sc.reveal, first = rank === 1;
+  const IY = 705, IS = first ? 450 : 420;
+  ctx.save();
+  if (s < R) {
+    // ---- 発表前:暗転+スポットライト+シルエット ----
+    const tension = s / R, callAt = first ? 1.0 : 0.08;
+    const [sx, sy] = shakeXY(t, 3 + 12 * tension * tension + 26 * Math.max(0, 1 - Math.abs(s - callAt - 0.12) * 7));
+    ctx.translate(sx, sy);
+    const z = 1 + 0.07 * tension + (first ? 0.025 * beatPulse(t, 4) : 0);
+    ctx.translate(540, 900); ctx.scale(z, z); ctx.translate(-540, -900);
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2A1668'); g.addColorStop(1, '#0D0626');
+    ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.globalAlpha = 0.07; ctx.drawImage(HALF, 0, 0); ctx.globalAlpha = 1;
+    for (let i = 0; i < 2; i++) { // 揺れるスポットライト
+      const ox = i ? W + 40 : -40, a = (i ? Math.PI - 1.02 : 1.02) + Math.sin(s * (first ? 3.2 : 4.4) + i * 2.1) * 0.3;
+      const lg = ctx.createLinearGradient(ox, -80, ox + Math.cos(a) * 1900, -80 + Math.sin(a) * 1900);
+      lg.addColorStop(0, 'rgba(255,240,170,0.5)'); lg.addColorStop(1, 'rgba(255,240,170,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(ox, -80);
+      ctx.lineTo(ox + Math.cos(a - 0.13) * 2300, -80 + Math.sin(a - 0.13) * 2300); ctx.lineTo(ox + Math.cos(a + 0.13) * 2300, -80 + Math.sin(a + 0.13) * 2300); ctx.fill();
+    }
+    chips(rank, false, t);
+    if (first) telop(STR.and, 540, 640, { size: 190, fill: '#fff', outline: [[INK, 0.2]], scale: pop(s, 0.08), alpha: 1 - seg(s, 0.9, 0.12) });
+    rankText(rank, 540, 640, first ? 430 : 400, { scale: slam(s, callAt, 0.28, 3.4) * (1 + 0.04 * Math.sin(s * 40) * tension), rot: Math.sin(s * 31) * 0.02 * tension });
+    // シルエット
+    const sp = pop(s, callAt + 0.25);
+    if (sp) {
+      const sg = ctx.createRadialGradient(540, 1190, 20, 540, 1190, 330);
+      sg.addColorStop(0, 'rgba(190,160,255,0.95)'); sg.addColorStop(1, 'rgba(190,160,255,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(540, 1190, 330, 0, 7); ctx.fill();
+      ctx.save(); ctx.filter = 'brightness(0)';
+      ctx.translate(540, 1190); ctx.rotate(Math.sin(s * 26) * 0.05 * (0.4 + tension)); ctx.scale(sp, sp);
+      drawItem(rank, 0, 0, 330, 0); ctx.restore();
+      for (let i = 0; i < 3; i++) {
+        const q = pop(s, callAt + 0.35 + i * 0.1), b = Math.abs(Math.sin((s * 5 + i * 1.1))) * 30;
+        telop(STR.q, [300, 540, 790][i], [1090, 1180, 1070][i] - b, { size: [130, 170, 130][i], fill: GOLD, outline: [[INK, 0.2], ['#fff', 0.08]], scale: q, rot: [-0.3, 0.05, 0.3][i] });
+      }
+    }
+    vignette(0.5);
+    if (first) { ctx.fillStyle = `rgba(0,0,0,${0.9 * seg(s, R - 0.32, 0.12)})`; ctx.fillRect(-60, -60, W + 120, H + 120); }
+  } else {
+    // ---- 発表後 ----
+    const u = s - R, bp = beatPulse(t);
+    const [sx, sy] = shakeXY(t, 30 * Math.max(0, 1 - u * 3.2) + (first && u > 4.25 ? 14 * Math.max(0, 1 - (u - 4.25) * 2.5) : 0));
+    ctx.translate(sx, sy);
+    const z = 1 + 0.012 * bp; ctx.translate(540, IY); ctx.scale(z, z); ctx.translate(-540, -IY);
+    sunburst(540, IY, it.colors[0], it.colors[1], u * 0.3 + rank, first ? 20 : 14);
+    if (first) confetti(u, 150, 11);
+    // 放射状の集中線
+    const lk = seg(u, 0, 0.55);
+    if (lk < 1) { ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
+      for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rnd(i) * 0.2, r0 = 260 + easeOut(lk) * 500, r1 = r0 + 180 * (1 - lk) + rnd(i + 9) * 120;
+        ctx.lineWidth = 16 * (1 - lk); ctx.beginPath(); ctx.moveTo(540 + Math.cos(a) * r0, IY + Math.sin(a) * r0); ctx.lineTo(540 + Math.cos(a) * r1, IY + Math.sin(a) * r1); ctx.stroke(); } }
+    chips(rank, true, t);
+    // 順位バッジ
+    rankText(rank, 540, 365, first ? 185 : 165, { scale: pop(u, 0, 0.3) * (1 + 0.025 * bp), rot: -0.04 });
+    // イラスト(拍に合わせて弾む)
+    const ip = pop(u, 0.02, 0.42);
+    ctx.save(); ctx.translate(540, IY + IS * 0.42); ctx.scale(ip * (1 - 0.04 * bp), ip * (1 + 0.07 * bp)); ctx.rotate(Math.sin(u * 2.2) * 0.035);
+    ctx.beginPath(); ctx.ellipse(0, IS * 0.05, IS * 0.46, IS * 0.07, 0, 0, 7); ctx.fillStyle = 'rgba(40,10,60,0.22)'; ctx.fill();
+    drawItem(rank, 0, -IS * 0.42, IS, u);
+    ctx.restore();
+    // きらめき
+    for (let i = 0; i < 14; i++) {
+      const k = seg(u, 0, 0.9), a = i / 14 * 6.283 + rnd(i + 3), d = easeOut(k) * (330 + rnd(i + 20) * 240), r = (1 - k) * (38 + rnd(i + 40) * 40);
+      if (r > 1) { starPath(540 + Math.cos(a) * d, IY + Math.sin(a) * d, r, 4, 0.32, u * 3 + i); ctx.fillStyle = i % 2 ? '#fff' : it.colors[2]; ctx.fill(); }
+    }
+    for (let i = 0; i < 6; i++) { // 漂うきらめき
+      const ph = (u * 0.7 + rnd(i + 60)) % 1, x = 140 + rnd(i + 70) * 800, y = 420 + rnd(i + 80) * 560;
+      starPath(x, y, Math.sin(ph * Math.PI) * 30, 4, 0.3, 0); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+    }
+    // 名前
+    const pk = easeOutBack(seg(u, 0.1, 0.3), 1.4);
+    telop(it.prefix, lerp(-500, 540, pk), 1010, { size: 88, fill: it.colors[2], outline: [[INK, 0.24]], maxW: 880, rot: -0.03, drop: 0.06 });
+    telop(it.name, 540, 1172, { size: 205, fill: '#fff', outline: [[INK, 0.2], [it.colors[0], 0.085]], scale: slam(u, 0.24, 0.28, 3) * (1 + 0.025 * bp), maxW: 860, drop: 0.055 });
+    // ひとことコメント
+    const cp = pop(u, 1.5);
+    if (cp) { ctx.save(); ctx.translate(540, 1338); ctx.rotate(-0.02 + Math.sin(u * 3) * 0.008); ctx.scale(cp, cp);
+      ctx.font = `900 60px ${MR}`; const tw = Math.min(820, ctx.measureText(it.comment).width), bw = tw + 90;
+      ctx.beginPath(); ctx.moveTo(-34, -52); ctx.lineTo(0, -96); ctx.lineTo(34, -52); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.stroke();
+      rrectPath(-bw / 2, -58, bw, 116, 58); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-28, -64, 56, 16);
+      telop(it.comment, 0, 2, { size: 60, font: MR, weight: 900, fill: INK, outline: [], maxW: 820 }); ctx.restore(); }
+    // 敗北率ゲージ
+    const GA = 3.0, gp = pop(u, GA - 0.25, 0.3);
+    if (gp) {
+      const fillK = easeOut(seg(u, GA, 0.9)), val = it.gauge * fillK, done = u > GA + 0.9;
+      const over = first ? easeOut(seg(u, GA + 1.0, 0.3)) : 0, bump = done ? 1 + 0.25 * Math.max(0, 1 - (u - GA - 0.9) * 5) : 1;
+      const [gx, gy] = over ? shakeXY(t + 5, 7) : [0, 0];
+      ctx.save(); ctx.translate(gx, 1512 + gy + (1 - gp) * 200);
+      telop(STR.gauge, 122, -70, { size: 60, align: 'left', fill: '#fff', outline: [[INK, 0.24]] });
+      const label = over > 0.5 ? '∞%' : Math.round(val) + '%';
+      telop(label, 912, -74, { size: 88, align: 'right', fill: GOLD, outline: [[INK, 0.22], ['#fff', 0.07]], scale: bump });
+      rrectPath(110, -22, 800, 64, 32); ctx.fillStyle = 'rgba(30,10,50,0.75)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
+      const fw = 784 * val / 100 + over * 300;
+      if (fw > 30) { const fg = ctx.createLinearGradient(118, 0, 902, 0); fg.addColorStop(0, '#FFE14D'); fg.addColorStop(0.6, '#FF8A00'); fg.addColorStop(1, '#FF2D2D');
+        rrectPath(118, -14, fw, 48, 24); ctx.fillStyle = fg; ctx.fill();
+        rrectPath(126, -9, Math.max(0, fw - 16), 14, 7); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill(); }
+      ctx.restore();
+      if (first) telop(STR.over, 560, 1512, { size: 146, fill: '#FF2D2D', outline: [[INK, 0.2], ['#fff', 0.09]], scale: slam(u, GA + 1.25, 0.26, 3.2), rot: -0.1, drop: 0.05 });
+    }
+    vignette(0.22);
+    ctx.fillStyle = `rgba(255,255,255,${1 - seg(u, 0, 0.3)})`; ctx.fillRect(-60, -60, W + 120, H + 120);   // フラッシュ
+  }
+  ctx.restore();
+}
+
+// ---------- シーン:エンディング ----------
+function sceneOutro(s, t) {
+  const hit = 2 * BAR, hk = Math.max(0, 1 - Math.abs(s - hit - 0.05) * 5);
+  const [sx, sy] = shakeXY(t, 18 * Math.max(0, 1 - Math.abs(s - 0.32) * 6) + 22 * hk);
+  ctx.save(); ctx.translate(sx, sy);
+  const z = 1 + 0.03 * hk; ctx.translate(540, 960); ctx.scale(z, z); ctx.translate(-540, -960);
+  sunburst(540, 620, '#16A6FF', '#4FC0FF', s * 0.3, 16);
+  const bp = beatPulse(t);
+  telop(STR.out1, 540, 345, { size: 120, fill: '#FFE14D', outline: [[INK, 0.22]], scale: pop(s, 0.02), rot: -0.04, drop: 0.06 });
+  telop(STR.out2, 540, 520, { size: 150, fill: '#fff', outline: [[INK, 0.2], ['#FF2D8A', 0.085]], scale: slam(s, 0.2) * (1 + 0.02 * bp), maxW: 940, drop: 0.055 });
+  // 振り返りリスト
+  for (let i = 0; i < 5; i++) {
+    const rank = i + 1, it = ITEMS[rank], k = easeOutBack(seg(s, 0.55 + i * 0.1, 0.32), 1.2), y = 720 + i * 122, x = lerp(1500, 540, k);
+    ctx.save(); ctx.translate(x, y); ctx.rotate((i % 2 ? 1 : -1) * 0.012);
+    rrectPath(-400, -52, 800, 104, 52); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-342, 0, 44, 0, 7); ctx.fillStyle = it.colors[0]; ctx.fill(); ctx.lineWidth = 7; ctx.stroke();
+    telop(String(rank), -342, 3, { size: 54, fill: '#fff', outline: [] });
+    drawItemMini(rank, -238, 0, 70 * (1 + 0.1 * beatPulse(t + i * BEAT / 2)));
+    telop(it.prefix + it.name, -182, 2, { size: 52, font: MR, weight: 900, fill: INK, outline: [], align: 'left', maxW: 540 });
+    ctx.restore();
+  }
+  // コメント誘導
+  const cp = pop(s, 1.75, 0.36);
+  if (cp) { ctx.save(); ctx.translate(540, 1425); ctx.rotate(-0.03); ctx.scale(cp * (1 + 0.035 * bp), cp * (1 + 0.035 * bp));
+    rrectPath(-455, -92, 910, 184, 92); ctx.fillStyle = '#FFE14D'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.stroke();
+    telop(STR.out3, 0, 4, { size: 92, fill: '#FF2D55', outline: [['#fff', 0.14]], maxW: 820 }); ctx.restore();
+    for (const x of [200, 540, 880]) emoji('👇', x, 1610 + Math.abs(Math.sin(t / BEAT * Math.PI)) * 34, 110, { alpha: seg(s, 2.0, 0.2) });
+  }
+  if (s > hit) confetti(s - hit, 120, 77, true);
+  telop(STR.credit, 540, 1800, { size: 32, font: MR, weight: 900, fill: '#fff', outline: [[INK, 0.24]], alpha: seg(s, 0.6, 0.3) });
+  vignette(0.2);
+  ctx.restore();
+}
+
+function drawScene(sc, s, t) {
+  ctx.save(); ctx.globalAlpha = 1; ctx.filter = 'none';
+  if (sc.id === 'intro') sceneIntro(s, t); else if (sc.id === 'rank') sceneRank(sc, s, t); else sceneOutro(s, t);
+  ctx.restore();
+}
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  const i = SC.findIndex(sc => t < sc.end), sc = SC[i], s = t - sc.start;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const TR = 0.24;
+  if (i > 0 && s < TR) {            // 前のシーンの上に円形ワイプで入る
+    const p = SC[i - 1], r = 60 + easeOut(s / TR) * 1150;
+    drawScene(p, p.dur - 1e-3, p.end - 1e-3);
+    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, 7); ctx.clip(); drawScene(sc, s, t); ctx.restore();
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 30 * (1 - s / TR); ctx.stroke();
+  } else drawScene(sc, s, t);
+}
+
+// フォントを読み込んでから描画できるようにする(capture.js は window.ready を待つ)
+const ALLTEXT = JSON.stringify(TIMELINE) + JSON.stringify(STR) + '0123456789%∞第位TOP本日限り';
+window.FPS = FPS; window.DURATION = DURATION; window.render = render;
+window.ready = Promise.all([
+  document.fonts.load(`100px ${DG}`, ALLTEXT), document.fonts.load(`900 100px ${MR}`, ALLTEXT), emojiReady,
+]).then(() => document.fonts.ready);
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+window.ready.then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>

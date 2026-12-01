@@ -1,0 +1,12 @@
+{
+  "name": "temptation-ranking",
+  "private": true,
+  "description": "「絶対に勝てない誘惑ランキング TOP5」ショート動画",
+  "scripts": {
+    "build": "./build.sh"
+  },
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^5.3.0",
+    "@fontsource/m-plus-rounded-1c": "^5.3.0"
+  }
+}
