@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>半導体工場のなかを見てみよう</title>
+<style>
+  @font-face { font-family: "MPR"; font-weight: 500; src: url("node_modules/@expo-google-fonts/m-plus-rounded-1c/MPLUSRounded1c_500Medium.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 700; src: url("node_modules/@expo-google-fonts/m-plus-rounded-1c/MPLUSRounded1c_700Bold.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 800; src: url("node_modules/@expo-google-fonts/m-plus-rounded-1c/MPLUSRounded1c_800ExtraBold.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 900; src: url("node_modules/@expo-google-fonts/m-plus-rounded-1c/MPLUSRounded1c_900Black.ttf"); }
+  @font-face { font-family: "NSJ"; font-weight: 500; src: url("node_modules/@expo-google-fonts/noto-sans-jp/NotoSansJP_500Medium.ttf"); }
+  @font-face { font-family: "NSJ"; font-weight: 700; src: url("node_modules/@expo-google-fonts/noto-sans-jp/NotoSansJP_700Bold.ttf"); }
+  html, body { margin: 0; background: #000; height: 100%; }
+  canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="timeline.js"></script>
+<script src="lib.js"></script>
+<script>const SCENES = {};</script>
+<script src="scenes/intro.js"></script>
+<script src="scenes/building.js"></script>
+<script src="scenes/clean.js"></script>
+<script src="scenes/wafer.js"></script>
+<script src="scenes/transport.js"></script>
+<script src="scenes/process.js"></script>
+<script src="scenes/repeat.js"></script>
+<script src="scenes/test.js"></script>
+<script src="scenes/outro.js"></script>
+<script>
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+window.FPS = TIMELINE.fps; window.DURATION = TIMELINE.duration;
+const FADE = 0.35;
+
+// 字幕を 2 行までに折り返す(読点・句点の直後で、なるべく均等に)
+function wrapSub(s, maxW) {
+  ctx.font = F(40, 700);
+  if (ctx.measureText(s).width <= maxW) return [s];
+  let best = null;
+  for (let i = 4; i < s.length - 3; i++) {
+    const a = s.slice(0, i), b = s.slice(i);
+    if ('、。」)'.includes(b[0])) continue;         // 行頭禁則
+    if ('「('.includes(a[a.length - 1])) continue;   // 行末禁則
+    const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
+    if (wa > maxW || wb > maxW) continue;
+    const punct = '、。'.includes(a[a.length - 1]) ? 0 : 900;
+    const score = Math.abs(wa - wb) + punct;
+    if (!best || score < best.score) best = { score, lines: [a, b] };
+  }
+  return best ? best.lines : [s];
+}
+function drawSubtitle(sc, lt) {
+  for (const ln of sc.lines) {
+    const a = Math.min(seg(lt, ln.s - 0.12, ln.s + 0.08), 1 - seg(lt, ln.e + 0.15, ln.e + 0.35));
+    if (a <= 0) continue;
+    const lines = wrapSub(ln.sub, 1500), lh = 56, cy = 978;
+    ctx.save(); ctx.globalAlpha = a;
+    let mw = 0; ctx.font = F(40, 700); lines.forEach(l => mw = Math.max(mw, ctx.measureText(l).width));
+    const bh = lines.length * lh + 34, bw = mw + 90;
+    box(ctx, W / 2 - bw / 2, cy - bh / 2, bw, bh, 22, 'rgba(3,10,20,0.78)', hexA(C.cyan, 0.25), 1.5);
+    lines.forEach((l, i) => txt(ctx, l, W / 2, cy + (i - (lines.length - 1) / 2) * lh + 2, { size: 40, w: 700, color: '#ffffff' }));
+    ctx.restore();
+  }
+}
+function drawHeader(sc, lt, idx) {
+  const S = SCENES[sc.id];
+  if (!S || !S.chapter) return;
+  const prev = idx > 0 ? SCENES[TIMELINE.scenes[idx - 1].id] : null, next = TIMELINE.scenes[idx + 1] ? SCENES[TIMELINE.scenes[idx + 1].id] : null;
+  let a = 1;
+  if (!prev || prev.chapter !== S.chapter) a = Math.min(a, seg(lt, 0.2, 0.7));
+  if (!next || next.chapter !== S.chapter) a = Math.min(a, 1 - seg(lt, sc.dur - 0.4, sc.dur - 0.1));
+  if (S.headerHide) a = Math.min(a, 1 - S.headerHide(lt, sc));
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  const [num, name] = S.chapter;
+  const wn = tw(ctx, name, 30, 800);
+  box(ctx, 48, 40, 92 + wn + 30, 58, 29, 'rgba(6,18,34,0.85)', hexA(C.cyan, 0.5), 2);
+  box(ctx, 54, 46, 70, 46, 23, C.cyan);
+  txt(ctx, num, 89, 71, { size: 28, w: 900, color: '#04121f' });
+  txt(ctx, name, 138, 71, { size: 30, w: 800, align: 'left' });
+  ctx.restore();
+}
+window.render = function (t) {
+  t = clamp(t, 0, TIMELINE.duration - 1e-4);
+  let idx = TIMELINE.scenes.findIndex(s => t >= s.start && t < s.start + s.dur);
+  if (idx < 0) idx = TIMELINE.scenes.length - 1;
+  const sc = TIMELINE.scenes[idx], lt = t - sc.start, S = SCENES[sc.id];
+  const T = {
+    t: lt, g: t, dur: sc.dur, n: sc.lines.length,
+    L: i => sc.lines[Math.min(i, sc.lines.length - 1)].s, Le: i => sc.lines[Math.min(i, sc.lines.length - 1)].e,
+    p(i, off = 0, len = 1) { return seg(lt, this.L(i) + off, this.L(i) + off + len); },
+  };
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+  if (S) { ctx.save(); S.draw(ctx, T); ctx.restore(); }
+  else { backdrop(ctx, t); txt(ctx, sc.id, W / 2, H / 2, { size: 80 }); }
+  // シーンのフェード
+  let f = 0;
+  if (!(S && S.noFadeIn)) f = Math.max(f, 1 - seg(lt, 0, FADE));
+  if (!(S && S.noFadeOut)) f = Math.max(f, seg(lt, sc.dur - FADE, sc.dur));
+  if (f > 0) { ctx.fillStyle = `rgba(4,11,23,${E.io2(f)})`; ctx.fillRect(0, 0, W, H); }
+  drawHeader(sc, lt, idx);
+  drawSubtitle(sc, lt);
+  // 全体の進行バー
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(0, 0, W, 6);
+  ctx.fillStyle = lg(ctx, 0, 0, W, 0, [C.cyan, C.teal]); ctx.fillRect(0, 0, W * t / TIMELINE.duration, 6);
+};
+
+// プレビュー再生(キャプチャ時は ?capture を付けて止める)。?t=秒 でその時刻から
+if (!location.search.includes('capture')) {
+  const q = new URLSearchParams(location.search); const base = parseFloat(q.get('t') || '0');
+  document.fonts.ready.then(() => { const t0 = performance.now(); (function loop() { render((base + (performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); });
+}
+</script>
+</body>
+</html>

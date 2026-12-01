@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+output/.parts/
+output/mix.wav
+output/fab_tour_silent.mp4
+output/*.wav

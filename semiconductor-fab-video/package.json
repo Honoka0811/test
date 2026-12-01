@@ -1,0 +1,9 @@
+{
+  "name": "semiconductor-fab-video",
+  "private": true,
+  "description": "半導体工場の内部を解説するアニメーション動画の生成一式",
+  "dependencies": {
+    "@expo-google-fonts/m-plus-rounded-1c": "^0.2.3",
+    "@expo-google-fonts/noto-sans-jp": "^0.2.3"
+  }
+}
