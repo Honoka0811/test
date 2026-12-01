@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>振り返るな — render</title>
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/japanese-500.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/japanese-700.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/japanese-800.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/latin-500.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/latin-700.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/shippori-mincho/latin-800.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/yomogi/japanese-400.css">
+<style>html,body{margin:0;background:#000}canvas{display:block;height:100vh;margin:0 auto}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as TL from './timeline.mjs';
+import { createFilm } from './scene.mjs';
+// 使う文字のフォントを先に読み込む(Canvas への描画前に必要)
+const texts = TL.CAPTIONS.map(c => c[2]).join('') + 'この地下道では絶対に振り返るな音声VOICEVOX:青山龍星小夜/SAYO防犯カメラ作動中この通路は24時間録画されています夜間のひとり歩き注意不審な人影を見たら110番出口';
+const hand = '振り返らないでくださいうしろにいます';
+await Promise.all([
+  ...[500, 700, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, texts)),
+  document.fonts.load('40px "Yomogi"', hand),
+]);
+const film = await createFilm(document.getElementById('out'));
+window.FPS = TL.FPS; window.DURATION = TL.DURATION;
+window.renderFrame = (t) => film.render(t);
+window.grab = (t, q = 0.95) => { film.render(t); return document.getElementById('out').toDataURL('image/jpeg', q); };
+window.ready = true;
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で開始位置)
+if (!navigator.webdriver) {
+  const t0 = +(new URLSearchParams(location.search).get('t') || 0); const s = performance.now();
+  const loop = () => { film.render((t0 + (performance.now() - s) / 1000) % TL.DURATION); requestAnimationFrame(loop); }; loop();
+}
+</script>
+</body>
+</html>

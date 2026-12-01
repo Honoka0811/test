@@ -1,0 +1,7 @@
+node_modules/
+frames/
+frames_half/
+__pycache__/
+output/mix.wav
+bench.html
+facetest.html
