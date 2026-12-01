@@ -25,10 +25,13 @@
 ## 作り方
 
 ```sh
-pip install numpy scipy pillow opencv-python-headless pyworld voicevox_core pyopenjtalk
+pip install numpy scipy pillow opencv-python-headless pyworld pyopenjtalk
+# voicevox_core は PyPI ではなく VOICEVOX CORE の GitHub Releases にある wheel を入れる
 python3 tts.py      # 台本 script.py を VOICEVOX で合成 → build/voice/*.wav, build/timeline.json
 python3 audio.py    # 環境音・効果音を合成してナレーションとミックス → build/mix.wav
-python3 render.py   # 全カットを描画して音声と合成 → output/hyakumonogatari.mp4
+python3 render.py   # 全カットを描画して音声と合成 → output/hyakumonogatari.mp4(約250MB・4コアで約10分)
+# 配布用に圧縮(コミットしてあるのはこちら。約38MB)
+ffmpeg -i output/hyakumonogatari.mp4 -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -c:a copy -movflags +faststart out.mp4
 python3 render.py --stills 20,99,161.6   # 指定秒の静止画だけ確認
 ```
 
