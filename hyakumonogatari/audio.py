@@ -1,12 +1,18 @@
 # -*- coding: utf-8 -*-
-"""ナレーション + 自作の環境音・効果音(すべて numpy 合成)をミックスして build/mix.wav を作る。"""
-import os, json, wave
+"""ナレーション + 自作の環境音・効果音(すべて numpy 合成)をミックスして build/<回>/mix.wav を作る。
+使い方: python3 audio.py [full|98|99|100]
+"""
+import os, sys, json, wave
 import numpy as np
 from scipy import signal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from script import paths
+EP = sys.argv[1] if len(sys.argv) > 1 else "full"
+BUILD, _ = paths(EP, HERE)
 SR = 48000
-TL = json.load(open(os.path.join(HERE, "build", "timeline.json")))
+TL = json.load(open(os.path.join(BUILD, "timeline.json")))
 MK = TL["marks"]
 TOTAL = TL["total"]
 rng = np.random.default_rng(13)
@@ -68,8 +74,10 @@ def norm(x, rms=0.1):
     return x * (rms / (np.sqrt((v ** 2).mean()) + 1e-9))
 
 def load(i):
-    ln = TL["lines"][i]
-    with wave.open(os.path.join(HERE, ln["wav"])) as w:
+    return load_wav(TL["lines"][i]["wav"])
+
+def load_wav(rel):
+    with wave.open(os.path.join(HERE, rel)) as w:
         a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         sr = w.getframerate()
     return signal.resample_poly(a, SR, sr).astype(np.float32)
@@ -200,14 +208,14 @@ def swell(d=2.0, seed=0):
 
 # ───────── 音声 ─────────
 lines = TL["lines"]
-c_idx = [l["i"] for l in lines if l["who"] == "C"]   # 子供の声: 数える / もういいかい / もういいかい / みいつけた / 98,99 / ひゃく / もういいかい
-found_wav = None
+has = lambda *names: all(n in MK for n in names)
+found_wav = norm(pitch(load_wav(TL["assets"]["found"]), 1.2), 0.1) if "found" in TL.get("assets", {}) else None
 for ln in lines:
-    x = load(ln["i"]); who = ln["who"]; t = ln["t"]
+    x = load(ln["i"]); who = ln["who"]; t = ln["t"]; tag = ln.get("tag")
     if who == "N":
         put(reverb(norm(x, 0.085), 1.3, 0.16, 3800, seed=2), t)
     elif who == "W":
-        final = t > MK["final_start"]
+        final = has("final_start") and t > MK["final_start"]
         y = norm(x, 0.075)
         put(reverb(y, 1.8, 0.22 if not final else 0.12, 3500, seed=4), t, 1.15)
     elif who == "M":
@@ -218,25 +226,23 @@ for ln in lines:
     elif who == "X":
         put(reverb(norm(whisperize(x), 0.08), 0.8, 0.15, 5000, seed=11), t, 1.2)
     elif who == "C":
-        k = c_idx.index(ln["i"])
         x = norm(pitch(x, 1.2), 0.1)
-        if k == 0:    # 廊下の奥で数える声(遠い)
+        if tag == "far":      # 廊下の奥で数える声(遠い)
             put(reverb(filt(x, hi=2600), 2.6, 0.75, 2800, seed=8), t, 0.42, -0.35)
-        elif k == 1:  # 近づく
+        elif tag == "near":   # 近づく
             put(reverb(filt(x, hi=4000), 2.2, 0.55, 3500, seed=8), t, 0.7, -0.2)
-        elif k == 2:  # 障子のすぐ向こう
+        elif tag == "shoji":  # 障子のすぐ向こう
             put(reverb(x, 1.4, 0.28, 5000, seed=8), t, 1.0, 0.25)
-        elif k == 3:  # みいつけた: 左耳のすぐそば
-            found_wav = x
+        elif tag == "found":  # みいつけた: 左耳のすぐそば
             w = norm(whisperize(x), 0.09)
             near = np.stack([x * 0.9 + w * 1.2, x * 0.12 + w * 0.15], 1)
-            put(near, t, 1.25)
+            put(near, t, 1.0)
             put(reverb(x, 2.5, 0.9, 2500, seed=9), t + 0.05, 0.2)
-        elif k == 4:  # 九十八、九十九(暗闇の遠くから)
+        elif tag == "count":  # 九十八、九十九(暗闇の遠くから)
             put(reverb(filt(x, hi=3000), 2.8, 0.7, 3000, seed=8), t, 0.5, 0.5)
-        elif k == 5:  # ひゃーく(近い)
+        elif tag == "hyaku":  # ひゃーく(近い)
             put(reverb(x, 1.8, 0.35, 4500, seed=8), t, 0.95, 0.35)
-        elif k == 6:  # もういいかい(右耳のすぐ後ろ)
+        elif tag == "ear":    # もういいかい(右耳のすぐ後ろ)
             w = norm(whisperize(x), 0.09)
             put(np.stack([x * 0.15 + w * 0.15, x * 0.95 + w * 1.1], 1), t, 1.3)
 
@@ -256,120 +262,138 @@ def scene_times(prefix):
             out.append((s["t"], sc[i + 1]["t"] if i + 1 < len(sc) else TOTAL))
     return out
 
-t_on, t_out3 = MK["drone_on"], MK["out3"]
-card = {n: scene_times(n)[0] for n in ("card98", "card99", "card100")}
+# 低い持続音: 蝋燭の間が続くあいだ鳴り、最後の一本が消えた瞬間に断ち切る。シリーズ版では次回の札でフェードアウト
+t_on = MK["drone_on"]
+t_out3 = MK.get("out3")
+nxt = scene_times("next")
+t_off = t_out3 if t_out3 is not None else nxt[0][0] + 3.0
+cards = [(n, scene_times(n)[0]) for n in ("card98", "card99", "card100") if scene_times(n)]
 g = [(t_on, 0), (t_on + 4, 1)]
-for n in ("card98", "card99", "card100"):
-    a, b = card[n]; g += [(a - 2.5, 0.75), (a, 0.12), (b - 0.5, 0.12), (b + 2.5, 1)]
-g += [(MK["drone_dip"], 1), (MK["drone_dip"] + 3.0, 0.0), (MK["found"] - 9.5, 0.0), (MK["found"] - 1.0, 0.8), (MK["found"], 0.25),
-      (MK["out1"], 0.6), (MK["out1"] + 0.3, 0.3),
-      (MK["drone_dip2"], 1), (MK["drone_dip2"] + 1.5, 0.15), (MK["ring"] + 6.0, 0.15), (MK["out2"], 0.5), (MK["out2"] + 0.3, 0.25),
-      (MK["final_start"], 0.8), (MK["heart_on"], 1.25), (t_out3 - 0.3, 1.6), (t_out3, 1.7), (t_out3 + 0.06, 0)]
+for n, (a, b) in cards:
+    g += [(a - 2.5, 0.75), (a, 0.12), (b - 0.5, 0.12), (b + 2.5, 1)]
+if has("drone_dip", "found"):
+    g += [(MK["drone_dip"], 1), (MK["drone_dip"] + 3.0, 0.0), (MK["found"] - 9.5, 0.0), (MK["found"] - 1.0, 0.8), (MK["found"], 0.25)]
+if has("out1"): g += [(MK["out1"], 0.6), (MK["out1"] + 0.3, 0.3)]
+if has("drone_dip2", "ring"):
+    g += [(MK["drone_dip2"], 1), (MK["drone_dip2"] + 1.5, 0.15), (MK["ring"] + 6.0, 0.15)]
+if has("out2"): g += [(MK["out2"], 0.5), (MK["out2"] + 0.3, 0.25)]
+if has("final_start", "heart_on"):
+    g += [(MK["final_start"], 0.8), (MK["heart_on"], 1.25), (t_out3 - 0.3, 1.6), (t_out3, 1.7), (t_out3 + 0.06, 0)]
+if nxt:
+    g += [(nxt[0][0] - 3.0, 0.45), (nxt[0][0], 0.3), (t_off, 0)]
 g.sort()
-d = drone(t_out3 - t_on + 0.2, 1)
+d = drone(t_off - t_on + 0.2, 1)
 bed(d * 0.3, t_on, g)
 
 # 緊張の高音: 廊下〜障子、監視カメラ、最終話
-for (a, b, lv) in [(scene_times("corridor:0")[0][0], scene_times("shoji:1")[0][1], 1.0),
-                   (MK["cam_on"], MK["cam_off"], 0.8), (MK["cam_on2"], MK["cam_off2"], 1.0),
-                   (MK["found"] - 6, MK["found"], 0.9), (MK["final_start"] + 20, t_out3, 1.3)]:
+spans = []
+if scene_times("corridor:0"): spans.append((scene_times("corridor:0")[0][0], scene_times("shoji:1")[0][1], 1.0, False))
+if has("cam_on"): spans += [(MK["cam_on"], MK["cam_off"], 0.8, False), (MK["cam_on2"], MK["cam_off2"], 1.0, False)]
+if has("found"): spans.append((MK["found"] - 6, MK["found"], 0.9, True))
+if has("final_start"): spans.append((MK["final_start"] + 20, t_out3, 1.3, True))
+for (a, b, lv, cut) in spans:
     e = eerie(b - a, int(a))
     k = np.arange(len(e)) / SR
-    ee = np.minimum(k / 5.0, 1) * np.clip((b - a + 0.05 - k) / 0.05, 0, 1) if b in (t_out3, MK["found"]) else np.minimum(k / 5.0, 1) * np.clip((b - a - k) / 2.0, 0, 1)
+    ee = np.minimum(k / 5.0, 1) * (np.clip((b - a + 0.05 - k) / 0.05, 0, 1) if cut else np.clip((b - a - k) / 2.0, 0, 1))
     put(e * ee[:, None].astype(np.float32), a, lv)
 
 # タイトルと各話の札
 put(reverb(bell(392, 10) + stereo(subhit(38, 10) * 0.35), 4.0, 0.5, 5000, seed=20), MK["bell"] + 0.8, 0.8)
-for n, f in (("card98", 523), ("card99", 494), ("card100", 415)):
-    a = card[n][0]
+for n, (a, b) in cards:
+    f = {"card98": 523, "card99": 494, "card100": 415}[n]
     put(reverb(clap(), 1.6, 0.35, 6000, seed=21), a + 0.5, 0.75)
     if n == "card100":
         put(reverb(clap(), 1.6, 0.35, 6000, seed=22), a + 1.1, 0.5)
     put(reverb(bell(f, 8), 3.5, 0.5, 5000, seed=23), a + 1.6, 0.5)
 
 # 第九十八話
-a, b = MK["insects_on"], MK["insects_off"]
-ins = insects(b - a); k = np.arange(len(ins)) / SR
-put(ins * (np.minimum(k / 2.5, 1) * (k < b - a - 0.02))[:, None].astype(np.float32), a)
-s0 = MK["steps"]
-for j in range(7):
-    tj = s0 + 0.2 + j * 0.78 + rng.uniform(-.05, .05)
-    put(reverb(step(j), 1.8, 0.5, 2500, seed=30 + j), tj, 0.25 + j * 0.09, -0.3)
-    if j in (1, 4, 6):
-        put(reverb(creak(rng.uniform(.5, .9), j), 1.8, 0.45, 3500, seed=40 + j), tj + 0.08, 0.05 + j * 0.012, -0.2)
-put(reverb(lay(subhit(60, 1.2) * 0.5, filt(rng.standard_normal(int(.25 * SR)).astype(np.float32), 200, 1200) * env(.25, .002, .2) * .3),
-           1.0, 0.3, 2000, seed=50), MK["thud"] - 0.25, 0.9, 0.25)
-put(swell(2.2, 5), MK["found"] - 2.2, 0.8)
-put(stereo(subhit(41, 4.0)), MK["found"], 0.5)
+if has("insects_on"):
+    a, b = MK["insects_on"], MK["insects_off"]
+    ins = insects(b - a); k = np.arange(len(ins)) / SR
+    put(ins * (np.minimum(k / 2.5, 1) * (k < b - a - 0.02))[:, None].astype(np.float32), a)
+    s0 = MK["steps"]
+    for j in range(7):
+        tj = s0 + 0.2 + j * 0.78 + rng.uniform(-.05, .05)
+        put(reverb(step(j), 1.8, 0.5, 2500, seed=30 + j), tj, 0.25 + j * 0.09, -0.3)
+        if j in (1, 4, 6):
+            put(reverb(creak(rng.uniform(.5, .9), j), 1.8, 0.45, 3500, seed=40 + j), tj + 0.08, 0.05 + j * 0.012, -0.2)
+    put(reverb(lay(subhit(60, 1.2) * 0.5, filt(rng.standard_normal(int(.25 * SR)).astype(np.float32), 200, 1200) * env(.25, .002, .2) * .3),
+               1.0, 0.3, 2000, seed=50), MK["thud"] - 0.25, 0.9, 0.25)
+    put(swell(2.2, 5), MK["found"] - 2.2, 0.8)
+    put(stereo(subhit(41, 4.0)), MK["found"], 0.5)
 
 # 蝋燭を吹き消す息(視聴者の耳元から。左→右→真後ろ)
 for name, pan, seed in (("out1", -0.75, 3), ("out2", 0.75, 4), ("out3", 0.0, 5)):
-    put(breath(0.8, seed), MK[name] - 0.12, 1.5 if name != "out3" else 1.9, pan)
+    if not has(name): continue
+    put(breath(0.8, seed), MK[name] - 0.12, 1.15 if name != "out3" else 1.5, pan)
     put(stereo(subhit(36, 3.5)), MK[name] + 0.05, 0.3)
 
 # 第九十九話
-for (a, b, up) in ((MK["cam_on"], MK["cam_off"], MK["cam_up"]), (MK["cam_on2"], MK["cam_off2"], None)):
-    h = camhiss(b - a, int(a)); k = a + np.arange(len(h)) / SR
-    gg = np.ones(len(h), np.float32) * 0.8
-    if up: gg = np.interp(k, [a, up, up + 2.0, b], [0.8, 0.8, 2.6, 2.6]).astype(np.float32)
-    put(h * gg[:, None], a)
-put(reverb(lay(filt(rng.standard_normal(int(0.6 * SR)).astype(np.float32), 500, 2500) * env(0.6, 0.1, 0.1) * 0.05,
-               np.pad(clap(0.2) * 0.15, (int(0.52 * SR), 0))), 0.6, 0.3, 2500, seed=60), MK["slide"] + 3.2, 0.9)
-r0 = MK["ring"]
-h = camhiss(6.2, 99); put(h, r0, 0.9)
-for j in range(2):
-    put(ringback(1.0), r0 + 0.6 + j * 3.0, 1.0)
-st = rng.standard_normal((int(0.9 * SR), 2)).astype(np.float32) * 0.16 * env(0.9, 0.01, 0.02)[:, None]
-put(st, r0 + 5.3)
-put(clap(0.15) * 0.4, r0 + 5.3)
+if has("cam_on"):
+    for (a, b, up) in ((MK["cam_on"], MK["cam_off"], MK["cam_up"]), (MK["cam_on2"], MK["cam_off2"], None)):
+        h = camhiss(b - a, int(a)); k = a + np.arange(len(h)) / SR
+        gg = np.ones(len(h), np.float32) * 0.8
+        if up: gg = np.interp(k, [a, up, up + 2.0, b], [0.8, 0.8, 2.6, 2.6]).astype(np.float32)
+        put(h * gg[:, None], a)
+    put(reverb(lay(filt(rng.standard_normal(int(0.6 * SR)).astype(np.float32), 500, 2500) * env(0.6, 0.1, 0.1) * 0.05,
+                   np.pad(clap(0.2) * 0.15, (int(0.52 * SR), 0))), 0.6, 0.3, 2500, seed=60), MK["slide"] + 3.2, 0.9)
+    r0 = MK["ring"]
+    h = camhiss(6.2, 99); put(h, r0, 0.9)
+    for j in range(2):
+        put(ringback(1.0), r0 + 0.6 + j * 3.0, 1.0)
+    st = rng.standard_normal((int(0.9 * SR), 2)).astype(np.float32) * 0.16 * env(0.9, 0.01, 0.02)[:, None]
+    put(st, r0 + 5.3)
+    put(clap(0.15) * 0.4, r0 + 5.3)
 
-# 第百話: 心音が速くなり、最後の一本とともに全てが止まる
-hb = heartbeat(t_out3 - MK["heart_on"])
-put(hb, MK["heart_on"], 0.55)
-mix[int((t_out3 + 0.07) * SR):int((t_out3 + 0.4) * SR)] *= 0.15
-
-# 暗転後
-m0 = MK["mirror"]; m1 = scene_times("noreply")[0][0]
-rumble = filt(rng.standard_normal((int((m1 - m0 + 6) * SR), 2)).astype(np.float32), 25, 90, 3)
-k = np.arange(len(rumble)) / SR
-put(rumble * (np.minimum(k / (m1 - m0), 1) ** 2 * np.clip((m1 - m0 + 6 - k) / 6.0, 0, 1))[:, None].astype(np.float32), m0, 0.5)
-room = filt(rng.standard_normal((int(40 * SR), 2)).astype(np.float32), 100, 1500) * 0.0018
-put(room, t_out3 + 0.1)
+if has("heart_on", "out3", "mirror"):
+    # 第百話: 心音が速くなり、最後の一本とともに全てが止まる
+    hb = heartbeat(t_out3 - MK["heart_on"])
+    put(hb, MK["heart_on"], 0.55)
+    mix[int((t_out3 + 0.07) * SR):int((t_out3 + 0.4) * SR)] *= 0.15
+    # 暗転後
+    m0 = MK["mirror"]; m1 = scene_times("noreply")[0][0]
+    rumble = filt(rng.standard_normal((int((m1 - m0 + 6) * SR), 2)).astype(np.float32), 25, 90, 3)
+    k = np.arange(len(rumble)) / SR
+    put(rumble * (np.minimum(k / (m1 - m0), 1) ** 2 * np.clip((m1 - m0 + 6 - k) / 6.0, 0, 1))[:, None].astype(np.float32), m0, 0.5)
+    room = filt(rng.standard_normal((int(40 * SR), 2)).astype(np.float32), 100, 1500) * 0.0018
+    put(room, t_out3 + 0.1)
 
 mix *= 0.8
 
-# 最後の一撃
-ts = MK["scare"]
-d = 1.0; t = tt(d)
-nz = filt(rng.standard_normal((len(t), 2)).astype(np.float32), lo=900) * (np.exp(-t / 0.5))[:, None] * 0.5
-scr = np.zeros(len(t), np.float32)
-for f in (740, 932, 1109, 1397, 1568, 2217):
-    ph = 2 * np.pi * np.cumsum(f * (1 + 0.5 * (t / d) ** 2 + 0.03 * np.sin(2 * np.pi * 31 * t))) / SR
-    scr += signal.sawtooth(ph + 3 * np.sin(ph * 0.501)).astype(np.float32)
-scr = np.tanh(filt(scr, 500, 7000) * 0.6) * np.minimum(t / 0.004, 1)
-hit = np.stack([scr, np.roll(scr, 211)], 1) * 0.5 + nz + stereo(subhit(47, 1.0)) * 0.9
-if found_wav is not None:
-    for semi, gg in ((-12, 1.0), (-5, 0.8), (7, 0.5)):
-        v = np.tanh(pitch(found_wav, semi) * 14)[:len(t)]
-        hit[:len(v)] += stereo(v) * gg * 0.3
-hit = np.tanh(hit * 1.4) * 0.97
-hit[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))[:, None]
-put(hit, ts)
-tail = reverb(hit[-int(0.25 * SR):] * 0.5, 4.0, 1.0, 1800, seed=77)
-put(tail[int(0.25 * SR):], ts + d, 0.22)
+if has("scare"):
+    # 最後の一撃
+    ts = MK["scare"]
+    d = 1.0; t = tt(d)
+    nz = filt(rng.standard_normal((len(t), 2)).astype(np.float32), lo=900) * (np.exp(-t / 0.5))[:, None] * 0.5
+    scr = np.zeros(len(t), np.float32)
+    for f in (740, 932, 1109, 1397, 1568, 2217):
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.5 * (t / d) ** 2 + 0.03 * np.sin(2 * np.pi * 31 * t))) / SR
+        scr += signal.sawtooth(ph + 3 * np.sin(ph * 0.501)).astype(np.float32)
+    scr = np.tanh(filt(scr, 500, 7000) * 0.6) * np.minimum(t / 0.004, 1)
+    hit = np.stack([scr, np.roll(scr, 211)], 1) * 0.5 + nz + stereo(subhit(47, 1.0)) * 0.9
+    if found_wav is not None:
+        for semi, gg in ((-12, 1.0), (-5, 0.8), (7, 0.5)):
+            v = np.tanh(pitch(found_wav, semi) * 14)[:len(t)]
+            hit[:len(v)] += stereo(v) * gg * 0.3
+    hit = np.tanh(hit * 1.4) * 0.97
+    hit[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))[:, None]
+    put(hit, ts)
+    tail = reverb(hit[-int(0.25 * SR):] * 0.5, 4.0, 1.0, 1800, seed=77)
+    put(tail[int(0.25 * SR):], ts + d, 0.22)
 
-# 終幕
-e0 = scene_times("end")[0][0]
-put(reverb(bell(392, 10), 4.0, 0.5, 5000, seed=20), e0 + 1.0, 0.45)
-dd = drone(10.5, 9); k = np.arange(len(dd)) / SR
-put(dd * (np.minimum(k / 3, 1) * np.clip((10.2 - k) / 4.0, 0, 1))[:, None].astype(np.float32), e0, 0.3)
+# 終幕 / 次回の札
+if has("endbell"):
+    e0 = MK["endbell"]
+    put(reverb(bell(392, 10), 4.0, 0.5, 5000, seed=20), e0 + 1.0, 0.45)
+    if not nxt:
+        dd = drone(10.5, 9); k = np.arange(len(dd)) / SR
+        put(dd * (np.minimum(k / 3, 1) * np.clip((10.2 - k) / 4.0, 0, 1))[:, None].astype(np.float32), e0, 0.3)
 
 # ───────── マスター ─────────
 mix = filt(mix, lo=22)
 pk = np.abs(mix).max()
-print("peak before limit", pk)
 mix = np.where(np.abs(mix) > 0.85, np.sign(mix) * (0.85 + np.tanh((np.abs(mix) - 0.85) / 0.15) * 0.14), mix)
 out = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
-with wave.open(os.path.join(HERE, "build", "mix.wav"), "wb") as w:
+with wave.open(os.path.join(BUILD, "mix.wav"), "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(out.tobytes())
-print("wrote mix.wav", len(out) / SR, "s")
+print(f"[{EP}] wrote mix.wav {len(out) / SR:.1f}s (peak before limit {pk:.2f})")

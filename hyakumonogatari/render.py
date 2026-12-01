@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """百物語 — 映像レンダラ。全カットを numpy / PIL / OpenCV で手続き的に描く(素材画像なし)。
-  python3 render.py                全編を build/video.mp4 に書き出して音声と合成
-  python3 render.py --stills 20,75 指定秒の静止画を build/stills/ に書き出す
+  python3 render.py [回]                  1 本ぶんを描画して音声と合成(回: full / 98 / 99 / 100。省略時 full)
+  python3 render.py [回] --stills 20,75   指定秒の静止画を build/<回>/stills/ に書き出す
+  python3 render.py [回] --thumb          サムネイルを書き出す
 """
 import os, sys, json, math, subprocess
 import numpy as np
@@ -9,9 +10,18 @@ import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from script import paths, INFO
 W, H, FPS = 1280, 720, 24
-TL = json.load(open(os.path.join(HERE, "build", "timeline.json")))
-MK, SC, LINES, TOTAL = TL["marks"], TL["scenes"], TL["lines"], TL["total"]
+EP = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "full"
+BUILD, OUTPUT = paths(EP, HERE)
+TL = json.load(open(os.path.join(BUILD, "timeline.json")))
+SC, LINES, TOTAL, META = TL["scenes"], TL["lines"], TL["total"], TL["meta"]
+
+class Marks(dict):
+    """この回に無いきっかけは「まだ来ない(はるか先)」として扱う"""
+    def __missing__(s, k): return 1e9
+MK = Marks(TL["marks"]); MK.update(META.get("pre", {}))     # pre: 前の回までに消えている蝋燭
 SERIF_B = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
 SERIF_R = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc"
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -27,6 +37,7 @@ def sn(t, seed=0.0):
     return (math.sin(t * 1.0 + seed * 12.9) + 0.5 * math.sin(t * 2.3 + seed * 7.1) + 0.25 * math.sin(t * 5.1 + seed * 3.3)) / 1.75
 
 def ss(x, a=0.0, b=1.0):
+    if b <= a: return 0.0 if x < a else 1.0
     x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 
 def arr(img):
@@ -254,7 +265,8 @@ class Texts:
         s.warn = text_layer(["※ この動画には、大きな音と恐怖表現が含まれます。", "心臓の弱い方、苦手な方はご注意ください。", "",
                              "部屋を暗くして、ヘッドホンでどうぞ。"], 30, (200, 194, 184), spacing=1.9, path=SERIF_R, tracking=3)
         s.title = vtext_layer("百物語", 150, (226, 218, 202), 1.18, glow=10)
-        s.rest = vtext_layer("残り三話", 34, (168, 34, 26), 1.5, glow=3)
+        s.rest = vtext_layer(META.get("rest", "残り三話"), 34, (168, 34, 26), 1.5, glow=3)
+        s.jikai = text_layer(["次　回"], 26, (150, 144, 134), tracking=10, path=SERIF_R)
         s.card = {"card98": (vtext_layer("第九十八話", 72, glow=6), vtext_layer("もういいかい", 40, (190, 180, 165), 1.35, glow=3)),
                   "card99": (vtext_layer("第九十九話", 72, glow=6), vtext_layer("押し入れ", 40, (190, 180, 165), 1.35, glow=3)),
                   "card100": (vtext_layer("第百話", 84, (172, 26, 20), glow=8), None)}
@@ -286,6 +298,16 @@ class Texts:
                 paste(f, small, W / 2 - 60, H / 2 + 40, a * ss(lt, 1.6, 2.8))
             cv2.line(f, (W // 2 + 150, 160), (W // 2 + 150, 560), (0.30 * a, 0.03 * a, 0.02 * a), 1)
             f = zoom(f, 1 + 0.008 * lt)
+        elif name.startswith("next"):                    # シリーズ版の次回予告
+            big, small = s.card["card" + name.split(":")[1]]
+            a = ss(lt, 0.4, 1.6) * (1 - ss(lt, dur - 1.6, dur - 0.2))
+            paste(f, s.jikai, W / 2, 84, a * ss(lt, 0.4, 1.4))
+            if small:
+                paste(f, big, W / 2 + 70, H / 2 + 20, a * ss(lt, 1.0, 2.2))
+                paste(f, small, W / 2 - 60, H / 2 + 70, a * ss(lt, 2.2, 3.4))
+            else:
+                paste(f, big, W / 2 + sn(lt * 31, 1) * 1.5, H / 2 + 20, a * ss(lt, 1.0, 2.2) * (0.75 + 0.25 * sn(lt * 23, 3)))
+            paste(f, s.cred, W / 2, H - 46, a * ss(lt, 2.5, 4.0))
         elif name == "noreply":
             ta = MK["answer"]
             if t < ta + 0.25:
@@ -691,7 +713,7 @@ def get(name):
 
 FADE = {"candles": (0.7, 0.5), "corridor:0": (1.2, 0), "shoji:0": (0.5, 0), "shoji:1": (0, 0.5)}
 
-def frame_at(t, n=0):
+def frame_at(t, n=0, subs=True):
     i = max(k for k, c in enumerate(SC) if c["t"] <= t + 1e-6)
     name = SC[i]["name"]; t0 = SC[i]["t"]; t1 = SC[i + 1]["t"] if i + 1 < len(SC) else TOTAL
     lt, dur = t - t0, t1 - t0
@@ -712,37 +734,57 @@ def frame_at(t, n=0):
     if vg: f = f * (1 - vg + vg * VIG)
     if gr: f = f + GRAIN[n % 8] * gr * (0.35 + np.sqrt(np.clip(f.mean(axis=2, keepdims=True), 0, 1)))
     f = np.clip(f, 0, 1)
-    subtitle(f, t)
-    return (np.clip(f, 0, 1) ** (1 / 1.0) * 255 + 0.5).astype(np.uint8)
+    if subs: subtitle(f, t)
+    return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
 def render_part(args):
     k, a, b = args
-    out = os.path.join(HERE, "build", f"part_{k}.mp4")
+    out = os.path.join(BUILD, f"part_{k}.mp4")
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-                          "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+                          "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     for n in range(a, b):
         p.stdin.write(frame_at(n / FPS, n).tobytes())
-        if k == 0 and (n - a) % 240 == 0: print(f"  {n - a}/{b - a}", flush=True)
+        if k == 0 and (n - a) % 240 == 0: print(f"  [{EP}] {n - a}/{b - a}", flush=True)
     p.stdin.close(); p.wait()
     return out
 
 
+def thumbnail():
+    """その回の見せ場のコマに題字を載せる"""
+    st = {c["name"]: c["t"] for c in SC}
+    if "shoji:1" in st: t, tag = st["shoji:1"] + 2.3, "返事を、してはいけない。"
+    elif "cctv:4" in st and EP != "full": t, tag = st["cctv:4"] + 4.2, "午前二時、押し入れの前で。"
+    else: t, tag = MK["heart_on"] + 9.0, "語ってはならない、百話目。"
+    f = arr(Image.fromarray(frame_at(t, 0, subs=False)))
+    f = np.clip(f * (1.9 if "cctv:4" in st and EP == "99" else 1.35), 0, 1) * (0.45 + 0.55 * VIG)
+    f = f.copy()
+    paste(f, vtext_layer("百物語", 170, (236, 228, 212), 1.14, glow=10), 250, 350, 1.0, shadow=0.8)
+    paste(f, vtext_layer(META["no"] or META["rest"], 46, (206, 40, 30), 1.3, glow=3), 96, 400, 1.0, shadow=0.8)
+    paste(f, text_layer([tag], 44, (236, 230, 218), tracking=8, glow=3), 800, 640, 1.0, shadow=0.9)
+    out = OUTPUT.replace(".mp4", "_thumb.jpg") if EP != "full" else os.path.join(os.path.dirname(OUTPUT), "thumbnail.jpg")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    Image.fromarray((np.clip(f, 0, 1) * 255).astype(np.uint8)).save(out, quality=92)
+    print("wrote", out)
+
+
 if __name__ == "__main__":
-    os.makedirs(os.path.join(HERE, "build", "stills"), exist_ok=True)
-    if len(sys.argv) > 2 and sys.argv[1] == "--stills":
-        for x in sys.argv[2].split(","):
+    if "--stills" in sys.argv:
+        os.makedirs(os.path.join(BUILD, "stills"), exist_ok=True)
+        for x in sys.argv[sys.argv.index("--stills") + 1].split(","):
             t = float(x)
-            Image.fromarray(frame_at(t, int(t * FPS))).save(os.path.join(HERE, "build", "stills", f"{t:07.2f}.png"))
+            Image.fromarray(frame_at(t, int(t * FPS))).save(os.path.join(BUILD, "stills", f"{t:07.2f}.png"))
         sys.exit()
+    if "--thumb" in sys.argv:
+        thumbnail(); sys.exit()
     from multiprocessing import Pool
     NF = int(TOTAL * FPS); P = 4
     cuts = [NF * i // P for i in range(P + 1)]
     with Pool(P) as pool:
         parts = pool.map(render_part, [(i, cuts[i], cuts[i + 1]) for i in range(P)])
-    lst = os.path.join(HERE, "build", "parts.txt")
+    lst = os.path.join(BUILD, "parts.txt")
     open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
-    out = os.path.join(HERE, "output", "hyakumonogatari.mp4"); os.makedirs(os.path.dirname(out), exist_ok=True)
-    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-i", os.path.join(HERE, "build", "mix.wav"),
-                           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out])
-    print("wrote", out)
+    os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-i", os.path.join(BUILD, "mix.wav"),
+                           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", OUTPUT])
+    print("wrote", OUTPUT)

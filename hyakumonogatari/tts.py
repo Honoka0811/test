@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
-"""台本(script.py)を VOICEVOX で合成し、build/voice/*.wav と build/timeline.json を作る。
+"""台本(script.py)を VOICEVOX で合成し、build/<回>/voice/*.wav と build/<回>/timeline.json を作る。
+使い方: python3 tts.py [full|98|99|100 ...]   (省略時は full)
 環境変数: VOICEVOX_ORT(libvoicevox_onnxruntime.so) / VOICEVOX_VVMS(*.vvm のディレクトリ)
 """
-import os, io, glob, json, wave
-import numpy as np
-from script import E
+import os, sys, io, glob, json, wave
+from script import build, paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "build", "voice")
-os.makedirs(OUT, exist_ok=True)
 
 # 話者 → (スタイルID, 話速, 音高, 抑揚, 音量)
 VOICES = {
@@ -35,10 +33,26 @@ def engine():
     return synth
 
 
-def main():
-    synth = engine()
+def synth_one(synth, who, read):
+    v = VOICES[who]
+    if read.startswith("@"):
+        q = synth.create_audio_query_from_kana(read[1:], v["style"])
+    else:
+        q = synth.create_audio_query(read, v["style"])
+    q.speed_scale = v["speed"]; q.pitch_scale = v["pitch"]; q.intonation_scale = v["into"]
+    q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.05
+    wav = synth.synthesis(q, v["style"])
+    with wave.open(io.BytesIO(wav)) as w:
+        dur = w.getnframes() / w.getframerate()
+    return wav, dur, q.kana
+
+
+def run(synth, ep):
+    E, meta = build(ep)
+    bdir, _ = paths(ep, HERE)
+    out = os.path.join(bdir, "voice"); os.makedirs(out, exist_ok=True)
     t = 0.0
-    tl = dict(scenes=[], marks={}, lines=[])
+    tl = dict(meta=meta, scenes=[], marks={}, lines=[], assets={})
     n = 0
     for ev in E:
         k = ev[0]
@@ -48,30 +62,26 @@ def main():
             t += ev[1]
         elif k == "mark":
             tl["marks"][ev[1]] = round(t, 3)
+        elif k == "asset":
+            _, name, who, read = ev
+            wav, dur, kana = synth_one(synth, who, read)
+            path = os.path.join(out, f"asset_{name}.wav"); open(path, "wb").write(wav)
+            tl["assets"][name] = os.path.relpath(path, HERE)
         elif k == "say":
-            _, who, text, read, after = ev
-            v = VOICES[who]
-            if read and read.startswith("@"):
-                q = synth.create_audio_query_from_kana(read[1:], v["style"])
-            else:
-                q = synth.create_audio_query(read or text, v["style"])
-            q.speed_scale = v["speed"]; q.pitch_scale = v["pitch"]; q.intonation_scale = v["into"]
-            q.pre_phoneme_length = 0.05; q.post_phoneme_length = 0.05
-            wav = synth.synthesis(q, v["style"])
-            with wave.open(io.BytesIO(wav)) as w:
-                sr = w.getframerate(); nf = w.getnframes()
-            path = os.path.join(OUT, f"{n:03d}_{who}.wav")
-            open(path, "wb").write(wav)
-            dur = nf / sr
-            tl["lines"].append(dict(i=n, who=who, text=text, t=round(t, 3), dur=round(dur, 3),
-                                    wav=os.path.relpath(path, HERE), kana=q.kana))
-            print(f"{t:7.2f} {dur:5.2f} {who} {text}\n              {q.kana}")
+            _, who, text, read, after, tag = ev
+            wav, dur, kana = synth_one(synth, who, read or text)
+            path = os.path.join(out, f"{n:03d}_{who}.wav"); open(path, "wb").write(wav)
+            tl["lines"].append(dict(i=n, who=who, tag=tag, text=text, t=round(t, 3), dur=round(dur, 3),
+                                    wav=os.path.relpath(path, HERE), kana=kana))
+            print(f"{t:7.2f} {dur:5.2f} {who} {text}\n              {kana}")
             t += dur + after
             n += 1
     tl["total"] = round(t, 3)
-    json.dump(tl, open(os.path.join(HERE, "build", "timeline.json"), "w"), ensure_ascii=False, indent=1)
-    print("total", t)
+    json.dump(tl, open(os.path.join(bdir, "timeline.json"), "w"), ensure_ascii=False, indent=1)
+    print(f"[{ep}] total {t:.1f}s")
 
 
 if __name__ == "__main__":
-    main()
+    synth = engine()
+    for ep in (sys.argv[1:] or ["full"]):
+        run(synth, ep)
