@@ -42,7 +42,8 @@ const STATIONS = [
   { rank: 4, name: '東京', roman: 'Tokyo', total: 126.8, band: '#FF9F1C',
     ops: [['JR東日本', 86.9], ['JR東海(新幹線)', 20.0], ['東京メトロ', 19.9]], fact: '新幹線が集まる日本の玄関口' },
   { rank: 3, name: '渋谷', roman: 'Shibuya', total: 214.6, band: '#FF6FA0',
-    ops: [['東急', 101.8], ['JR東日本', 64.9], ['京王', 28.7], ['東京メトロ', 19.2]], fact: '約半分が東急線の利用' },
+    ops: [['東急', 101.8], ['JR東日本', 64.9], ['京王', 28.7], ['東京メトロ', 19.2]], fact: '東急 東横線・田園都市線の起点',
+    note: '※東急の値は他社線との乗換・直通運転の通過人員を含む' },
   { rank: 2, name: '池袋', roman: 'Ikebukuro', total: 236.4, band: '#FFB347',
     ops: [['JR東日本', 99.8], ['東京メトロ', 51.8], ['西武', 42.8], ['東武', 41.9]], fact: '東武・西武 2大私鉄のターミナル' },
   { rank: 1, name: '新宿', roman: 'Shinjuku', total: 307.3, band: '#FFC53D',
@@ -127,7 +128,8 @@ function header(t, active) {
 }
 
 function footer(alpha = 1) {
-  text('1日の乗降人員(2024年度)各社公表値の合計・JRは乗車人員×2', W / 2, 1650, { size: 27, align: 'center', color: C.ink3, weight: 'normal', alpha });
+  text('1日の乗降人員(2024年度)各社公表値の単純合計', W / 2, 1650, { size: 27, align: 'center', color: C.ink3, weight: 'normal', alpha });
+  text('乗換客は各社で重複して計上・JRは乗車人員×2で換算', W / 2, 1688, { size: 27, align: 'center', color: C.ink3, weight: 'normal', alpha });
 }
 
 // ---------- イントロ ----------
@@ -284,6 +286,10 @@ function drawRank(t, idx) {
       text(st.fact, 0, 2, { size: fs, align: 'center', base: 'middle', color: '#11151f' });
       ctx.restore();
     }
+    if (st.note) {
+      const na = easeOut(seg(L, 1.9, 0.4));
+      text(st.note, W / 2, listEnd + 145, { size: 28, align: 'center', color: C.ink2, weight: 'normal', alpha: na });
+    }
   }
   ctx.restore();
   footer(1 - out);
@@ -318,9 +324,10 @@ function drawOutro(t) {
   const ca = easeOut(seg(lt, 1.1, 0.5));
   text('よく使う駅はランクインしてた?', W / 2, 1390, { size: 52, align: 'center', color: C.ink, alpha: ca, stroke: 8, strokeColor: '#0a0f1e' });
   const sa = easeOut(seg(lt, 0.8, 0.5));
-  text('出典:各社公表の乗降人員(2024年度)を合算 集計 kashikapedia', W / 2, 1490, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  text('出典:各社公表の乗降人員(2024年度)を単純合算 集計 kashikapedia', W / 2, 1490, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
   text('JR東日本「各駅の乗車人員 2024年度」(乗車人員×2で換算)', W / 2, 1530, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
-  text('ナレーション VOICEVOX:玄野武宏', W / 2, 1570, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  text('乗換客は各社で重複して計上・東急は直通の通過人員を含む', W / 2, 1570, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
+  text('ナレーション VOICEVOX:玄野武宏', W / 2, 1610, { size: 26, align: 'center', color: C.ink3, weight: 'normal', alpha: sa });
   // 最後 0.4 秒フェードアウト
   const fo = seg(lt, d - 0.4, 0.4);
   if (fo > 0) { ctx.fillStyle = `rgba(10,15,30,${fo})`; ctx.fillRect(0, 0, W, H); }
