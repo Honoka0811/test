@@ -2,8 +2,11 @@
 """百物語 — 台本とタイムライン定義。
 
 build(ep) で 1 本ぶんのイベント列を返す。ep は
-  "full"  三話を通しで語る総集編
-  "98" / "99" / "100"  一話ずつのシリーズ版(短い導入と次回予告つき)
+  "1", "2", ...   第一話から順に語るシリーズ(百本の蝋燭が一話ごとに一本ずつ消える)
+  "100"           最終回(語ってはならない百話目)
+  "full"          最初に作った総集編「残り三話」(三話通し)
+
+新しい話を足すには: build() の中に story_xxx() を書いて STORIES に番号と題を登録する。
 
 イベントは上から順に時間が進む:
   ("scene", 名前)            ここから映像シーンを切り替える
@@ -14,12 +17,41 @@ build(ep) で 1 本ぶんのイベント列を返す。ep は
 話者: N=語り(青山龍星 しっとり) / W=語りの囁き / C=子供の声 / M=録画の中の男 / X=誰かの返事(字幕なし)
 """
 
-EPISODES = ["98", "99", "100"]
-INFO = {
-    "98": dict(no="第九十八話", title="もういいかい", rest="残り三話", slug="098"),
-    "99": dict(no="第九十九話", title="押し入れ", rest="残り二話", slug="099"),
-    "100": dict(no="第百話", title="", rest="残り一話", slug="100"),
+# 話数 → (題, 台本の関数名)。ここに足していく
+STORIES = {
+    1: ("もういいかい", "mouiikai"),
+    2: ("押し入れ", "oshiire"),
 }
+
+_D = "〇一二三四五六七八九"
+def kanji(n):
+    """1〜100 の漢数字"""
+    if n == 100: return "百"
+    t, o = divmod(n, 10)
+    return ("" if t == 0 else ("十" if t == 1 else _D[t] + "十")) + (_D[o] if o else "")
+
+_TSU = ["", "ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ", "むっつ", "ななつ", "やっつ", "ここのつ"]
+_TSU_K = ["", "一つ", "二つ", "三つ", "四つ", "五つ", "六つ", "七つ", "八つ", "九つ"]
+_TALLY = ["", "いーーち。", "にーーい。", "さーーん。", "しーーい。", "ごーーお。", "ろーーく。", "しーーち。", "はーーち。", "きゅーーう。", "じゅーーう。"]
+
+def candle_order():
+    """百本の蝋燭(10 段 × 10 列。段 0 が手前)が消えていく順番。第 n 話で order[n-1] が消える"""
+    import random
+    cells = [(r, c) for r in range(10) for c in range(10)]
+    first = [(0, 3), (0, 7), (1, 1), (0, 5), (2, 8), (1, 6), (0, 1), (2, 3)]   # 序盤は、よく見える手前から
+    last = (0, 4)                                                              # 最後まで残る一本
+    rest = [x for x in cells if x not in first and x != last]
+    random.Random(100).shuffle(rest)
+    return first + rest + [last]
+
+def info(ep):
+    """題字・札に出す文字など"""
+    if ep == "full": return dict(no="", title="", rest="残り三話", slug="full", hall=False)
+    n = int(ep)
+    if n == 100: return dict(no="第百話", title="", rest="残り一話", slug="100", hall=False)
+    nxt = n + 1
+    return dict(no=f"第{kanji(n)}話", title=STORIES[n][0], rest=f"第{kanji(n)}話", slug=f"{n:03d}", hall=True, n=n,
+                next_no=f"第{kanji(nxt)}話", next_title=STORIES.get(nxt, ("",))[0])
 
 
 def build(ep="full"):
@@ -36,10 +68,11 @@ def build(ep="full"):
     RULE2 = ("百本目が消えたとき、本物の怪異が現れる。", "百本目が消えたとき、本物の怪異が、あらわれる。")
 
     def opening(told, told_read, left, left_read):
+        """総集編・最終回の導入"""
         scene("warning"); wait(5.5 if not series else 4.5)
         scene("title"); mark("bell"); wait(7.0)
         scene("candles"); mark("drone_on"); wait(2.5)
-        if ep in ("full", "98"):
+        if ep == "full":
             say("N", "百物語を、ご存じでしょうか。", "ひゃくものがたりを、ご存じでしょうか。", 0.9)
         else:
             say("N", "百物語。", "ひゃくものがたり。", 1.0)
@@ -49,21 +82,43 @@ def build(ep="full"):
         say("N", f"{pre}{told}の話が語られました。", f"{'今夜、' if not series else ''}すでに、{told_read}の話が語られました。", 0.7)
         if left:
             say("N", f"残る蝋燭は、{left}。", f"残るろうそくは、{left_read}。", 1.0)
-        if ep in ("full", "98"):
+        if ep == "full":
             say("N", "どうぞ、最後まで、お付き合いください。", None, 2.0)
         else:
             wait(1.0)
 
-    def closing(lines, nxt):
-        """シリーズ版の締め: 残りの蝋燭を告げて、次回の札"""
-        wait(3.5)
-        for a in lines: say(*a)
-        scene("next:" + nxt); mark("endbell"); wait(8.5)
+    def episode(n):
+        """第 n 話: 導入 → 一話 → 蝋燭が一本消える → 次回の札"""
+        left = 101 - n                                   # この回の始まりに灯っている本数
+        scene("warning"); wait(4.5)
+        scene("title"); mark("bell"); wait(7.0)
+        scene("candles"); mark("drone_on"); wait(2.5)
+        if n == 1:
+            say("N", "百物語を、ご存じでしょうか。", "ひゃくものがたりを、ご存じでしょうか。", 0.9)
+            say("N", RULE1[0], RULE1[1], 0.8)
+            say("N", RULE2[0], RULE2[1], 1.1)
+            say("N", "今夜から、その百話を、一話ずつ、語ってまいります。", None, 0.8)
+            say("N", "蝋燭は、百本。", "ろうそくは、百本。", 1.0)
+            say("N", "どうぞ、最後の一本まで、お付き合いください。", None, 2.0)
+        else:
+            say("N", "百物語。", "ひゃくものがたり。", 1.0)
+            say("N", RULE1[0], RULE1[1], 0.8)
+            say("N", RULE2[0], RULE2[1], 1.1)
+            told = n - 1
+            say("N", f"すでに、{_TSU_K[told] if told < 10 else kanji(told)}の話が語られました。",
+                f"すでに、{_TSU[told] if told < 10 else kanji(told)}の話が語られました。", 0.7)
+            say("N", f"残る蝋燭は、{kanji(left)}本。", f"残るろうそくは、{kanji(left)}本。", 1.6)
+        scene("card"); mark("clap"); wait(6.0)
+        {"mouiikai": story_mouiikai, "oshiire": story_oshiire}[STORIES[n][1]]()
+        mark("out"); wait(2.6)
+        say("C", "", _TALLY[n] if n < len(_TALLY) else kanji(n) + "。", 1.4, "tally")   # 暗がりで、誰かが話数を数えている(字幕なし)
+        say("N", f"残る蝋燭は、{kanji(left - 1)}本。", f"残るろうそくは、{kanji(left - 1)}本。", 1.2)
+        say("N", "続きは、また、次の夜に。", None, 2.2)
+        scene("next"); mark("endbell"); wait(8.5)
         scene("black4"); wait(1.2)
 
-    # ───────── 第九十八話 ─────────
-    def story98():
-        scene("card98"); mark("clap"); wait(6.0)
+    # ───────── もういいかい ─────────
+    def story_mouiikai():
         scene("candles"); wait(1.2)
         say("N", "小学生の夏、祖母の家に泊まった夜のことです。", "小学生の夏、祖母の家に泊まった、夜のことです。", 0.9)
         scene("corridor:0"); mark("insects_on"); wait(1.6)
@@ -98,11 +153,9 @@ def build(ep="full"):
         scene("shoji:2"); mark("found")
         say("C", "みいつけた。", "みーいつけた。", 2.2, "found")
         scene("candles"); wait(2.0)
-        mark("out1"); wait(4.5 if not series else 1.0)
 
-    # ───────── 第九十九話 ─────────
-    def story99():
-        scene("card99"); mark("clap"); wait(6.0)
+    # ───────── 押し入れ ─────────
+    def story_oshiire():
         scene("candles"); wait(1.2)
         say("N", "これは、一人暮らしの男性から聞いた話です。", None, 0.8)
         say("N", "彼の部屋の押し入れは、毎朝、少しだけ開いているのだそうです。",
@@ -136,7 +189,6 @@ def build(ep="full"):
         say("N", "今日、彼に、電話はつながりません。", "きょう、彼に、電話はつながりません。", 1.2)
         scene("cctv:4"); mark("ring"); wait(6.2)
         scene("candles"); wait(2.2)
-        mark("out2"); wait(4.5 if not series else 1.0)
 
     # ───────── 第百話 ─────────
     def story100():
@@ -173,30 +225,21 @@ def build(ep="full"):
         scene("end"); mark("endbell"); wait(9.0)
         scene("black4"); wait(1.5)
 
-    pre = {}                       # この回が始まる前に、もう消えている蝋燭
+    pre = {}                       # この回が始まる前に、もう消えている蝋燭(総集編・最終回の三本の間)
     if ep == "full":
         opening("九十七", "きゅうじゅうなな", "三本", "さんぼん")
-        story98(); story99(); story100()
-    elif ep == "98":
-        opening("九十七", "きゅうじゅうなな", "三本", "さんぼん")
-        story98()
-        closing([("N", "残る蝋燭は、二本。", "残るろうそくは、二本。", 1.2),
-                 ("N", "続きは、また、次の夜に。", None, 2.2)], "99")
-    elif ep == "99":
-        pre = {"out1": -99.0}
-        opening("九十八", "九十八", "二本", "二本")
-        story99()
-        closing([("N", "残る蝋燭は、一本。", "残るろうそくは、いっぽん。", 1.2),
-                 ("N", "次が、百話目。", "次が、ひゃくわめ。", 1.4),
-                 ("W", "……語ってはならない、話です。", "語ってはならない、話です。", 2.4)], "100")
+        scene("card98"); mark("clap"); wait(6.0); story_mouiikai(); mark("out1"); wait(4.5)
+        scene("card99"); mark("clap"); wait(6.0); story_oshiire(); mark("out2"); wait(4.5)
+        story100()
     elif ep == "100":
         pre = {"out1": -99.0, "out2": -99.0}
         opening("九十九", "きゅうじゅうきゅう", None, None)
         story100()
+    elif ep.isdigit() and int(ep) in STORIES:
+        episode(int(ep))
     else:
         raise SystemExit(f"unknown episode: {ep}")
-    meta = dict(ep=ep, pre=pre, **(INFO[ep] if series else dict(no="", title="", rest="残り三話", slug="full")))
-    return E, meta
+    return E, dict(ep=ep, pre=pre, **info(ep))
 
 
 def paths(ep, here):
@@ -204,5 +247,5 @@ def paths(ep, here):
     import os
     b = os.path.join(here, "build", ep)
     if ep == "full":
-        return b, os.path.join(here, "output", "hyakumonogatari.mp4")
-    return b, os.path.join(here, "output", "series", f"hyakumonogatari_{INFO[ep]['slug']}.mp4")
+        return b, os.path.join(here, "output", "nokori-sanwa", "hyakumonogatari_omnibus.mp4")
+    return b, os.path.join(here, "output", "series", f"hyakumonogatari_{info(ep)['slug']}.mp4")

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from script import paths, INFO
+from script import paths, candle_order
 W, H, FPS = 1280, 720, 24
 EP = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "full"
 BUILD, OUTPUT = paths(EP, HERE)
@@ -110,7 +110,7 @@ def wrap(s, n=25):
 
 def subtitle(frame, t):
     for i, ln in enumerate(LINES):
-        if ln["who"] == "X": continue
+        if ln["who"] == "X" or not ln["text"]: continue
         a, b = ln["t"] - 0.12, ln["t"] + ln["dur"] + 0.45
         if i + 1 < len(LINES): b = min(b, LINES[i + 1]["t"] - 0.14)
         if a <= t <= b:
@@ -259,6 +259,130 @@ class Candles:
         return f, 0.020, 1.0
 
 
+# ───────── 百本の蝋燭の間(第一話からのシリーズ) ─────────
+class Hall:
+    """10 段 × 10 列の蝋燭が座敷に並ぶ。前の回までに消えたぶんは消えたまま、この回の一本は "out" で吹き消される"""
+    VP = (640.0, 40.0); YN = 606.0; FFAR = 0.50; WB = 292; NG = 6
+
+    def __init__(s):
+        im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im); WB = s.WB
+        d.rectangle([0, 0, W, WB], fill=(198, 184, 156))
+        for x in range(0, W + 1, 64): d.line([(x, 0), (x, 216)], fill=(38, 27, 18), width=3)
+        for y in (64, 140, 216): d.line([(0, y), (W, y)], fill=(38, 27, 18), width=3)
+        d.rectangle([0, 216, W, 280], fill=(64, 44, 28))
+        for x in range(0, W + 1, 320): d.rectangle([x - 10, 0, x + 10, 284], fill=(26, 17, 10))
+        d.rectangle([0, 278, W, WB + 2], fill=(20, 13, 8))
+        d.rectangle([0, WB + 2, W, H], fill=(112, 106, 66))
+        k0 = (WB - s.VP[1]) / (H - s.VP[1])
+        for xb in (-1500, -430, 640 - 110, 640 + 110, 1710, 2780):       # 畳の縁
+            d.line([(640 + (xb - 640) * k0, WB + 2), (xb, H)], fill=(18, 20, 14), width=7)
+        al = arr(im); r = np.random.default_rng(1)
+        al[:WB] *= 1 + 0.06 * cv2.resize(r.standard_normal((30, 128)).astype(np.float32), (W, WB))[..., None]
+        al[WB + 2:] *= (1 + 0.10 * r.standard_normal((H - WB - 2, 1, 1)).astype(np.float32))
+        s.albedo = np.clip(al, 0, 1)
+
+        n = META["n"]; order = candle_order()
+        gone = set(order[:n - 1]); s.target = order[n - 1]
+        s.cells = []                                   # 奥から手前へ: (段, 列, x, y, 大きさ, 状態)  状態: 0=消えている 1=灯っている 2=この回に消える
+        for rr in range(9, -1, -1):
+            f = 1.0 / (1 + rr / 9 * (1 / s.FFAR - 1)); y = s.VP[1] + (s.YN - s.VP[1]) * f
+            for c in range(10):
+                xn = 120 + c * 115.6 + (28.9 if rr % 2 else -28.9)
+                st = 0 if (rr, c) in gone else (2 if (rr, c) == s.target else 1)
+                s.cells.append((rr, c, 640 + (xn - 640) * f, y, f, st))
+        # 光: 灯っている蝋燭をゆらぎの組ごとにまとめておき、毎フレームは数枚の足し算で済ませる
+        s.G = [np.zeros((H, W), np.float32) for _ in range(s.NG)]
+        s.Lt = np.zeros((H, W), np.float32); tot = np.zeros((H, W), np.float32)
+        hw, hh = W // 2, H // 2; xs = XX[::2, ::2]; ys = YY[::2, ::2]
+        for i, (rr, c, x, y, f, st) in enumerate(s.cells):
+            fy = y - 104 * f
+            wall = (0.45 + 0.55 * rr / 9) / (1 + ((xs - x) / 230) ** 2) * np.exp(-((ys - s.WB) / 420) ** 2)
+            dfl = np.sqrt((xs - x) ** 2 + ((ys - y) * 2.3) ** 2 + (26 * f) ** 2)
+            L = np.where(ys < s.WB, wall, 2.2 / (1 + (dfl / (95 * f)) ** 2.0)).astype(np.float32)
+            L = cv2.resize(L, (W, H), interpolation=cv2.INTER_LINEAR)
+            tot += L
+            if st == 1: s.G[(rr * 3 + c * 5) % s.NG] += L
+            elif st == 2: s.Lt = L
+        lit = sum(1 for x in s.cells if x[5])
+        s.expo = 2.9 / float(np.percentile(tot, 99.5)) * (100.0 / lit) ** 0.6        # 本数が減るほど部屋は暗くなる
+        s.spr = {}; s.halo = {}
+        for rr in range(10):
+            f = 1.0 / (1 + rr / 9 * (1 / s.FFAR - 1))
+            s.spr[rr] = s._candle(f)
+            R = int(120 * f); g = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32); d2 = np.sqrt(g[0] ** 2 + g[1] ** 2)
+            s.halo[rr] = (np.exp(-(d2 / (13 * f)) ** 2) * 0.50 + np.exp(-(d2 / (44 * f)) ** 2) * 0.10)[..., None] * np.float32([1.0, 0.55, 0.2])
+        s.fl = Candles._flame
+        tc = [x for x in s.cells if x[5] == 2][0]; s.tx, s.ty, s.tf = tc[2], tc[3], tc[4]
+
+    def _candle(s, k):
+        S = 4; w, h = int(64 * k), int(112 * k)
+        im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        u = k * S; cx = w * S / 2; by = h * S - 5 * u
+        iron = (30, 26, 22, 255)
+        d.ellipse([cx - 19 * u, by - 7 * u, cx + 19 * u, by + 3 * u], fill=iron)
+        d.rectangle([cx - 2.5 * u, by - 26 * u, cx + 2.5 * u, by - 2 * u], fill=iron)
+        d.ellipse([cx - 15 * u, by - 31 * u, cx + 15 * u, by - 23 * u], fill=(44, 38, 32, 255))
+        ty = by - 92 * u; dy = by - 28 * u
+        d.polygon([(cx - 6.5 * u, dy), (cx + 6.5 * u, dy), (cx + 10 * u, ty), (cx - 10 * u, ty)], fill=(226, 214, 186, 255))
+        d.ellipse([cx - 10 * u, ty - 3 * u, cx + 10 * u, ty + 3 * u], fill=(246, 236, 206, 255))
+        d.line([(cx, ty), (cx, ty - 8 * u)], fill=(26, 18, 12, 255), width=max(2, int(2.6 * u)))
+        a = arr(im.resize((w, h), Image.LANCZOS)); rgb, al = a[..., :3].copy(), a[..., 3:]
+        xs = np.linspace(-1, 1, w, dtype=np.float32)[None, :, None]
+        ys = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
+        rgb *= (1 - 0.45 * np.abs(xs)) * (0.25 + 0.75 * np.clip(1 - (ys - 0.15) / 0.6, 0.12, 1))
+        return rgb, al
+
+    def __call__(s, t, lt, dur):
+        To = MK["out"]
+        gk = [1 + 0.05 * sn(t * 6.1, k) + 0.03 * sn(t * 13.3, k + 7) for k in range(s.NG)]
+        # この回に消える一本
+        It, swt, hst, off = 1 + 0.07 * sn(t * 7.3, 50) + 0.05 * sn(t * 15.1, 55), 0.10 * sn(t * 2.1, 59), 1 + 0.07 * sn(t * 4.3, 52), -1.0
+        if t > To - 0.22:
+            p = (t - (To - 0.22)) / 0.36
+            if p >= 1: It, swt, hst, off = 0.0, 0.0, 0.0, t - To
+            else: It *= (1 - p) ** 1.5; swt += 2.6 * math.sin(p * math.pi * 0.5) * (1 if s.tx < 640 else -1); hst *= 1 - 0.7 * p
+        lum = s.Lt * It
+        for k in range(s.NG): lum = lum + s.G[k] * gk[k]
+        lum = 1 - np.exp(-(lum * s.expo + 0.004))
+        f = s.albedo * lum[..., None] * np.float32([1.0, 0.60, 0.29])
+        for i, (rr, c, x, y, k, st) in enumerate(s.cells):
+            rgb, al = s.spr[rr]; h, w = al.shape[:2]
+            x0, y0 = int(x - w / 2), int(y - h + 5 * k)
+            I = 0.0 if st == 0 else (It if st == 2 else gk[(rr * 3 + c * 5) % s.NG] * (1 + 0.06 * sn(t * 9.1, i)))
+            reg = f[y0:y0 + h, x0:x0 + w]
+            reg[:] = reg * (1 - al) + rgb * al * (0.30 + 0.65 * I) * np.float32([1.0, 0.72, 0.42])
+            wy = y - 100 * k                                  # 芯の先
+            if I > 0:
+                sw = swt if st == 2 else 0.10 * sn(t * 2.1, i + 9) + 0.06 * sn(t * 6.7, i + 3)
+                hs = hst if st == 2 else 1 + 0.07 * sn(t * 4.3, i + 2)
+                fl = s.fl(None, k * 0.62, min(I, 1.3), sw, hs); fh, fw = fl.shape[:2]
+                fx0, fy0 = int(x - fw / 2), int(wy + 7 * k - fh)
+                if fy0 >= 0: f[fy0:fy0 + fh, fx0:fx0 + fw] += fl
+                hl = s.halo[rr]; R = hl.shape[0] // 2; cy = int(wy - 16 * k); cx = int(x)
+                ya, yb, xa, xb = max(0, cy - R), min(H, cy + R + 1), max(0, cx - R), min(W, cx + R + 1)
+                f[ya:yb, xa:xb] += hl[ya - cy + R:yb - cy + R, xa - cx + R:xb - cx + R] * I * 0.8
+            elif st == 2 and off >= 0:
+                e = math.exp(-off / 0.9)
+                cv2.circle(f, (int(x), int(wy)), max(1, int(2 * k)), (0.9 * e, 0.16 * e, 0.02 * e), -1, cv2.LINE_AA)
+                if off < 6:
+                    sm = np.zeros((220, 120), np.float32); rise = min(205, off * 80)
+                    pts = [(60 + (8 * math.sin(yy / 26 + off * 1.6) + 5 * math.sin(yy / 10 - off * 2.2)) * (yy / 90) + yy * 0.05, 218 - yy)
+                           for yy in np.arange(0, rise, 5)]
+                    for a, b in zip(pts[:-1], pts[1:]):
+                        yy = 218 - a[1]
+                        cv2.line(sm, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), float(1 - yy / 215), int(2 + yy / 45), cv2.LINE_AA)
+                    sm = blur(sm, 3) * (1 - off / 6) * 0.30
+                    ya = int(wy) - 218
+                    if ya >= 0: f[ya:ya + 220, int(x) - 60:int(x) + 60] += sm[..., None] * np.float32([1.0, 0.75, 0.5])
+        # ふだんはゆっくり漂い、消える前には、その一本へ寄っていく
+        z = 1.03 + 0.012 * sn(t * 0.21, 3) + 0.42 * ss(t, To - 2.0, To - 0.25)
+        a = ss(t, To - 2.0, To - 0.25)
+        cx, cy = 640 + (s.tx - 640) * a, 380 + (s.ty - 70 * s.tf - 380) * a
+        dx = sn(t * 0.33, 1) * 4 * (1 - a) + (640 - cx) * 0.55 * a          # 寄りながら、その一本を画面の中ほどへ
+        dy = sn(t * 0.27, 2) * 3 * (1 - a) + (390 - cy) * 0.55 * a
+        return zoom(f, z, cx, cy, dx, dy), 0.020, 0.9
+
+
 # ───────── 題字・札 ─────────
 class Texts:
     def __init__(s):
@@ -270,6 +394,10 @@ class Texts:
         s.card = {"card98": (vtext_layer("第九十八話", 72, glow=6), vtext_layer("もういいかい", 40, (190, 180, 165), 1.35, glow=3)),
                   "card99": (vtext_layer("第九十九話", 72, glow=6), vtext_layer("押し入れ", 40, (190, 180, 165), 1.35, glow=3)),
                   "card100": (vtext_layer("第百話", 84, (172, 26, 20), glow=8), None)}
+        if META.get("hall"):                               # 第一話からのシリーズ: この回と次回の札
+            s.card["card"] = (vtext_layer(META["no"], 72, glow=6), vtext_layer(META["title"], 40, (190, 180, 165), 1.35, glow=3) if META["title"] else None)
+            s.card["next"] = (vtext_layer(META["next_no"], 72, glow=6),
+                              vtext_layer(META["next_title"], 40, (190, 180, 165), 1.35, glow=3) if META["next_title"] else None)
         s.noreply = text_layer(["返事は、しないでください。"], 44, (224, 216, 204), tracking=14, glow=4)
         s.answer = text_layer(["もう、いいよ"], 60, (190, 24, 18), tracking=20, glow=6)
         s.end1 = vtext_layer("百物語", 64, (150, 144, 134), 1.2, glow=4)
@@ -290,7 +418,7 @@ class Texts:
         elif name.startswith("card"):
             big, small = s.card[name]
             a = ss(lt, 0.4, 1.4) * (1 - ss(lt, dur - 1.2, dur - 0.1))
-            if name == "card100":
+            if small is None:
                 a *= 0.75 + 0.25 * sn(lt * 23, 3)
                 paste(f, big, W / 2 + sn(lt * 31, 1) * 1.5, H / 2, a)
             else:
@@ -299,14 +427,14 @@ class Texts:
             cv2.line(f, (W // 2 + 150, 160), (W // 2 + 150, 560), (0.30 * a, 0.03 * a, 0.02 * a), 1)
             f = zoom(f, 1 + 0.008 * lt)
         elif name.startswith("next"):                    # シリーズ版の次回予告
-            big, small = s.card["card" + name.split(":")[1]]
+            big, small = s.card["card" + name.split(":")[1]] if ":" in name else s.card["next"]
             a = ss(lt, 0.4, 1.6) * (1 - ss(lt, dur - 1.6, dur - 0.2))
             paste(f, s.jikai, W / 2, 84, a * ss(lt, 0.4, 1.4))
             if small:
                 paste(f, big, W / 2 + 70, H / 2 + 20, a * ss(lt, 1.0, 2.2))
                 paste(f, small, W / 2 - 60, H / 2 + 70, a * ss(lt, 2.2, 3.4))
             else:
-                paste(f, big, W / 2 + sn(lt * 31, 1) * 1.5, H / 2 + 20, a * ss(lt, 1.0, 2.2) * (0.75 + 0.25 * sn(lt * 23, 3)))
+                paste(f, big, W / 2 + sn(lt * 31, 1) * 1.5, H / 2 + 20, a * ss(lt, 1.0, 2.2) * ((0.75 + 0.25 * sn(lt * 23, 3)) if ":" in name else 1.0))
             paste(f, s.cred, W / 2, H - 46, a * ss(lt, 2.5, 4.0))
         elif name == "noreply":
             ta = MK["answer"]
@@ -708,7 +836,7 @@ class Face:
 _sc = {}
 def get(name):
     if name not in _sc:
-        _sc[name] = {"candles": Candles, "texts": Texts, "corridor": Corridor, "shoji": Shoji, "cctv": Cctv, "mirror": Mirror, "face": Face}[name]()
+        _sc[name] = {"candles": Candles, "hall": Hall, "texts": Texts, "corridor": Corridor, "shoji": Shoji, "cctv": Cctv, "mirror": Mirror, "face": Face}[name]()
     return _sc[name]
 
 FADE = {"candles": (0.7, 0.5), "corridor:0": (1.2, 0), "shoji:0": (0.5, 0), "shoji:1": (0, 0.5)}
@@ -718,7 +846,7 @@ def frame_at(t, n=0, subs=True):
     name = SC[i]["name"]; t0 = SC[i]["t"]; t1 = SC[i + 1]["t"] if i + 1 < len(SC) else TOTAL
     lt, dur = t - t0, t1 - t0
     base, _, var = name.partition(":")
-    if base == "candles": f, gr, vg = get("candles")(t, lt, dur)
+    if base == "candles": f, gr, vg = get("hall" if META.get("hall") else "candles")(t, lt, dur)
     elif base in ("corridor", "shoji", "cctv"): f, gr, vg = get(base)(int(var), t, lt, dur)
     elif base == "mirror": f, gr, vg = get("mirror")(t, lt, dur)
     elif base == "face": f, gr, vg = get("face")(t, lt, dur)
@@ -762,7 +890,7 @@ def thumbnail():
     paste(f, vtext_layer("百物語", 170, (236, 228, 212), 1.14, glow=10), 250, 350, 1.0, shadow=0.8)
     paste(f, vtext_layer(META["no"] or META["rest"], 46, (206, 40, 30), 1.3, glow=3), 96, 400, 1.0, shadow=0.8)
     paste(f, text_layer([tag], 44, (236, 230, 218), tracking=8, glow=3), 800, 640, 1.0, shadow=0.9)
-    out = OUTPUT.replace(".mp4", "_thumb.jpg") if EP != "full" else os.path.join(os.path.dirname(OUTPUT), "thumbnail.jpg")
+    out = OUTPUT.replace(".mp4", "_thumb.jpg")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     Image.fromarray((np.clip(f, 0, 1) * 255).astype(np.uint8)).save(out, quality=92)
     print("wrote", out)

@@ -8,7 +8,7 @@ from scipy import signal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from script import paths
+from script import paths, candle_order
 EP = sys.argv[1] if len(sys.argv) > 1 else "full"
 BUILD, _ = paths(EP, HERE)
 SR = 48000
@@ -238,6 +238,8 @@ for ln in lines:
             near = np.stack([x * 0.9 + w * 1.2, x * 0.12 + w * 0.15], 1)
             put(near, t, 1.0)
             put(reverb(x, 2.5, 0.9, 2500, seed=9), t + 0.05, 0.2)
+        elif tag == "tally":  # 蝋燭が消えたあと、遠くで話数を数える声
+            put(reverb(filt(x, hi=2800), 2.8, 0.75, 2800, seed=8), t, 0.5, -0.3)
         elif tag == "count":  # 九十八、九十九(暗闇の遠くから)
             put(reverb(filt(x, hi=3000), 2.8, 0.7, 3000, seed=8), t, 0.5, 0.5)
         elif tag == "hyaku":  # ひゃーく(近い)
@@ -267,13 +269,14 @@ t_on = MK["drone_on"]
 t_out3 = MK.get("out3")
 nxt = scene_times("next")
 t_off = t_out3 if t_out3 is not None else nxt[0][0] + 3.0
-cards = [(n, scene_times(n)[0]) for n in ("card98", "card99", "card100") if scene_times(n)]
+cards = [(c["name"], (c["t"], sc[i + 1]["t"])) for i, c in enumerate(sc) if c["name"].startswith("card")]
 g = [(t_on, 0), (t_on + 4, 1)]
 for n, (a, b) in cards:
     g += [(a - 2.5, 0.75), (a, 0.12), (b - 0.5, 0.12), (b + 2.5, 1)]
 if has("drone_dip", "found"):
     g += [(MK["drone_dip"], 1), (MK["drone_dip"] + 3.0, 0.0), (MK["found"] - 9.5, 0.0), (MK["found"] - 1.0, 0.8), (MK["found"], 0.25)]
 if has("out1"): g += [(MK["out1"], 0.6), (MK["out1"] + 0.3, 0.3)]
+if has("out"): g += [(MK["out"], 0.6), (MK["out"] + 0.3, 0.3)]
 if has("drone_dip2", "ring"):
     g += [(MK["drone_dip2"], 1), (MK["drone_dip2"] + 1.5, 0.15), (MK["ring"] + 6.0, 0.15)]
 if has("out2"): g += [(MK["out2"], 0.5), (MK["out2"] + 0.3, 0.25)]
@@ -300,7 +303,7 @@ for (a, b, lv, cut) in spans:
 # タイトルと各話の札
 put(reverb(bell(392, 10) + stereo(subhit(38, 10) * 0.35), 4.0, 0.5, 5000, seed=20), MK["bell"] + 0.8, 0.8)
 for n, (a, b) in cards:
-    f = {"card98": 523, "card99": 494, "card100": 415}[n]
+    f = {"card99": 494, "card100": 415}.get(n, 523)
     put(reverb(clap(), 1.6, 0.35, 6000, seed=21), a + 0.5, 0.75)
     if n == "card100":
         put(reverb(clap(), 1.6, 0.35, 6000, seed=22), a + 1.1, 0.5)
@@ -323,7 +326,9 @@ if has("insects_on"):
     put(stereo(subhit(41, 4.0)), MK["found"], 0.5)
 
 # 蝋燭を吹き消す息(視聴者の耳元から。左→右→真後ろ)
-for name, pan, seed in (("out1", -0.75, 3), ("out2", 0.75, 4), ("out3", 0.0, 5)):
+n_ep = TL["meta"].get("n")
+hall_pan = (candle_order()[n_ep - 1][1] - 4.5) / 4.5 * 0.8 if n_ep else 0.0     # 消える蝋燭の側の耳元で
+for name, pan, seed in (("out1", -0.75, 3), ("out2", 0.75, 4), ("out3", 0.0, 5), ("out", hall_pan, 3 + (n_ep or 0))):
     if not has(name): continue
     put(breath(0.8, seed), MK[name] - 0.12, 1.15 if name != "out3" else 1.5, pan)
     put(stereo(subhit(36, 3.5)), MK[name] + 0.05, 0.3)
