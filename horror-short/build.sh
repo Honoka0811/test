@@ -11,7 +11,9 @@ for i in $(seq 0 $((JOBS-1))); do
 done
 wait
 python3 audio.py "$WORK/soundtrack.wav"
-ffmpeg -y -loglevel error -framerate 30 -i "$WORK/frames/%05d.jpg" -i "$WORK/soundtrack.wav" \
+# 小さな音を持ち上げて約 -14 LUFS に揃える (スマホでも序盤の足音が聞こえるように)
+ffmpeg -y -loglevel error -i "$WORK/soundtrack.wav" -af "acompressor=threshold=-22dB:ratio=3:attack=15:release=350:knee=6,volume=8.8dB,alimiter=limit=0.6:attack=2:release=60:level=disabled" -ar 48000 "$WORK/master.wav"
+ffmpeg -y -loglevel error -framerate 30 -i "$WORK/frames/%05d.jpg" -i "$WORK/master.wav" \
   -vf "scale=1080:1920:flags=lanczos,format=yuv420p" -c:v libx264 -preset slow -crf 22 -maxrate 9M -bufsize 18M -profile:v high \
   -c:a aac -b:a 256k -movflags +faststart -shortest horror_short_404.mp4
 echo "done: horror_short_404.mp4"
