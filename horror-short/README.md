@@ -4,7 +4,8 @@
 一人称視点の縦型ホラーショート(1080×1920 / 30fps / 58秒)。ナレーション・字幕・効果音つき。
 
 - **完成動画: `output/furikaeruna.mp4`**
-- サムネイル: `output/thumbnail.jpg`
+- サムネイル3案: `output/thumbnail_A.jpg` `_B` `_C`(`thumbnail.jpg` は A と同じ)
+- タイトル案・説明文案・タグ: `output/metadata.md`
 - 字幕ファイル: `output/subtitles_ja.srt`(動画にも焼き込み済み)
 
 映像は three.js で組んだ 3D の地下道をフレーム単位で描画したもので、画像・動画・音の素材は一切使っていません
