@@ -1,6 +1,7 @@
 // render.html を 1 フレームずつ撮影し、ffmpeg で mp4 にエンコードする
 // 使い方: node capture.js [出力mp4]            … 全フレームを書き出す(無音)
 //         node capture.js --shots 1.2,5.0 dir  … 指定秒の静止画だけを書き出す(確認用)
+//         node capture.js --thumb out.png      … サムネイル専用の1枚を書き出す
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -19,6 +20,12 @@ const fs = require('fs');
     return Buffer.from(dataUrl.split(',')[1], 'base64');
   };
 
+  if (args[0] === '--thumb') {
+    const dataUrl = await page.evaluate(() => { window.renderThumb(); return document.getElementById('c').toDataURL('image/png'); });
+    fs.mkdirSync(path.dirname(path.resolve(args[1])), { recursive: true });
+    fs.writeFileSync(args[1], Buffer.from(dataUrl.split(',')[1], 'base64')); console.log('wrote', args[1]);
+    await browser.close(); return;
+  }
   if (args[0] === '--shots') {
     const dir = args[2] || path.join(__dirname, 'output', 'shots');
     fs.mkdirSync(dir, { recursive: true });

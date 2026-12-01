@@ -35,6 +35,7 @@ const DURATION = SC[SC.length - 1].end;
 const ITEMS = TIMELINE.items;
 const STR = {
   q: '?', and: 'そして…', gauge: '敗北率', over: '測定不能!!', sticker: '本日限り', note: '※ランキングは独断と偏見です',
+  hook1: '1位は', hook2: '全人類が負けてる',
   out1: 'あなたの', out2: '勝てない誘惑は?', out3: 'コメントで教えてね!', credit: 'VOICEVOX:ずんだもん', champ: '優勝',
 };
 // 絵文字は SVG 画像として読み込む(data URL なので canvas を汚染しない)
@@ -432,6 +433,23 @@ function render(t) {
     ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 30 * (1 - s / TR); ctx.stroke();
   } else drawScene(sc, s, t);
 }
+
+// サムネイル専用の1枚:タイトル画面をもとに、1位を「?」で隠して引きの一言を足す
+function renderThumb() {
+  const t = 3.2 + BEAT * 0.5;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); drawScene(SC[0], 3.2, t);
+  ctx.save(); ctx.translate(540, 262);
+  ctx.beginPath(); ctx.arc(0, 0, 118, 0, 7); ctx.fillStyle = '#2A1668'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 126, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
+  telop(STR.q, 0, 8, { size: 170, fill: GOLD, outline: [[INK, 0.16]] });
+  ctx.restore();
+  ctx.save(); ctx.translate(540, 1752); ctx.rotate(-0.03);
+  rrectPath(-475, -98, 950, 196, 40); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 10; ctx.stroke();
+  telop(STR.hook1, -430, 6, { size: 92, align: 'left', fill: GOLD, outline: [] });
+  telop(STR.hook2, 440, 6, { size: 92, align: 'right', fill: '#fff', outline: [], maxW: 590 });
+  ctx.restore();
+}
+window.renderThumb = renderThumb;
 
 // フォントを読み込んでから描画できるようにする(capture.js は window.ready を待つ)
 const ALLTEXT = JSON.stringify(TIMELINE) + JSON.stringify(STR) + '0123456789%∞第位TOP本日限り';

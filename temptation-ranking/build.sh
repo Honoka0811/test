@@ -18,8 +18,8 @@ ffmpeg -y -hide_banner -loglevel error -i output/video_silent.mp4 -i output/mix.
   -ac 2 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "upload/$NAME.mp4"
 
 cp output/subtitles_ja.srt upload/subtitles_ja.srt
-node capture.js --shots 3.2 output/thumb >/dev/null
-ffmpeg -y -hide_banner -loglevel error -i output/thumb/t03.20.png -q:v 2 upload/thumbnail.jpg
+node capture.js --thumb output/thumbnail.png >/dev/null
+ffmpeg -y -hide_banner -loglevel error -i output/thumbnail.png -q:v 3 upload/thumbnail.jpg
 
 echo "wrote upload/$NAME.mp4"
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels,sample_rate:format=duration,size -of default=nw=1 "upload/$NAME.mp4"
