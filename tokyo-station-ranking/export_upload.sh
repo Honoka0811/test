@@ -15,7 +15,8 @@ ffmpeg -y -hide_banner -loglevel error -i "$SRC" -c:v copy \
   -ac 2 -ar 48000 -c:a aac -b:a 192k -movflags +faststart "$OUT/tokyo_station_ranking_final.mp4"
 
 cp output/subtitles_ja.srt "$OUT/subtitles_ja.srt"
-ffmpeg -y -hide_banner -loglevel error -ss 35.8 -i output/video_silent.mp4 -frames:v 1 -q:v 2 "$OUT/thumbnail.jpg"
+node shoot_thumb.js "$OUT"
+for f in vertical horizontal; do ffmpeg -y -hide_banner -loglevel error -i "$OUT/thumbnail_$f.png" -q:v 2 "$OUT/thumbnail_$f.jpg" && rm "$OUT/thumbnail_$f.png"; done
 echo "wrote $OUT/"
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels,sample_rate:format=duration,size -of default=nw=1 "$OUT/tokyo_station_ranking_final.mp4"
 ffmpeg -hide_banner -i "$OUT/tokyo_station_ranking_final.mp4" -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|LRA|Peak):" | tr -s ' '

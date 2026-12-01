@@ -11,7 +11,8 @@
 - **アップロード用一式: `upload/`**
   - `tokyo_station_ranking_final.mp4`: 最終版。音量を-14 LUFSに正規化し、ステレオAACで書き出し
   - `subtitles_ja.srt`: 字幕
-  - `thumbnail.jpg`: サムネイル
+  - `thumbnail_vertical.jpg`: 縦型サムネイル（1080×1920、ショート用）
+  - `thumbnail_horizontal.jpg`: 横型サムネイル（1280×720、通常動画やSNS告知用）。どちらも `thumbnail.html` から `node shoot_thumb.js` で書き出し
   - `metadata.md`: タイトル・説明文・タグ
 - `output/`: 途中の生成物（無音版の動画、ナレーション音声、ミックス音声）
 

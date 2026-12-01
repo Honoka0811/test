@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Station Ranking Thumbnail</title>
+<style>html,body{margin:0;background:#0a0f1e;}canvas{display:block;}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// サムネイル。?v=v で縦(1080x1920 / Shorts)、?v=h で横(1280x720)
+const V = new URLSearchParams(location.search).get('v') || 'v';
+const W = V === 'h' ? 1280 : 1080, H = V === 'h' ? 720 : 1920;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+const FONT = '"IPAPGothic","IPAGothic",sans-serif';
+const NAVY = '#0a0f1e', GOLD = '#FFC53D', YEL = '#FFD23F';
+// 2〜6位は公開、1位は伏せる(長さだけ見せて「?」で引く)
+const ROWS = [
+  { r: 1, name: '？？？', v: 307.3, c: GOLD },
+  { r: 2, name: '池袋', v: 236.4, c: '#FFB347' },
+  { r: 3, name: '渋谷', v: 214.6, c: '#FF6FA0' },
+  { r: 4, name: '東京', v: 126.8, c: '#FF9F1C' },
+  { r: 5, name: '北千住', v: 115.8, c: '#5B8CFF' },
+  { r: 6, name: '品川', v: 88.6, c: '#34C759' },
+];
+
+function t(str, x, y, { size, color = '#fff', align = 'center', stroke = 0, sc = NAVY, rot = 0, shadow = 0, weight = 'bold' }) {
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow / 3; }
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = sc; ctx.strokeText(str, 0, 0); ctx.shadowColor = 'transparent'; }
+  ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
+}
+function rr(x, y, w, h, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+
+function bg(cx, cy) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b2750'); g.addColorStop(1, NAVY);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(cx, cy); ctx.globalAlpha = 0.10; ctx.fillStyle = GOLD;
+  for (let i = 0; i < 18; i++) { ctx.rotate(Math.PI * 2 / 18); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(2200, -150); ctx.lineTo(2200, 150); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  const rg = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(W, H) * 0.6);
+  rg.addColorStop(0, 'rgba(255,197,61,0.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+}
+
+function bars(x, y, w, rowH, nameSize, barMax) {
+  ROWS.forEach((d, i) => {
+    const yy = y + i * rowH, top = d.r === 1;
+    ctx.beginPath(); ctx.arc(x + nameSize * 0.55, yy, nameSize * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = top ? GOLD : 'rgba(255,255,255,.18)'; ctx.fill();
+    t(String(d.r), x + nameSize * 0.55, yy + nameSize * 0.27, { size: nameSize * 0.75, color: top ? '#11151f' : '#fff' });
+    const nx = x + nameSize * 1.4;
+    t(d.name, nx, yy + nameSize * 0.36, { size: top ? nameSize * 1.1 : nameSize, align: 'left', color: top ? GOLD : '#fff', stroke: nameSize * 0.16 });
+    const bx = nx + nameSize * 3.3;
+    rr(bx, yy - nameSize * 0.28, barMax * (d.v / 307.3), nameSize * 0.56, nameSize * 0.28, d.c);
+  });
+}
+
+if (V === 'v') {
+  bg(W / 2, 560);
+  t('東京の', W / 2, 300, { size: 130, stroke: 18, shadow: 20 });
+  t('デカイ駅', W / 2, 545, { size: 250, color: YEL, stroke: 26, rot: -0.04, shadow: 30 });
+  t('ランキング', W / 2, 745, { size: 160, stroke: 20, shadow: 20 });
+  rr(W / 2 - 360, 800, 720, 104, 52, '#fff');
+  t('1日の乗降客数 TOP6', W / 2, 873, { size: 60, color: '#11151f' });
+  bars(90, 1020, 900, 92, 58, 470);
+  // 1位のあおり
+  ctx.save(); ctx.translate(W / 2, 1640); ctx.rotate(-0.05);
+  rr(-440, -82, 880, 150, 30, '#E8343B');
+  t('1位は300万人超え!?', 0, 26, { size: 84, color: '#fff' });
+  ctx.restore();
+} else {
+  bg(330, 330);
+  t('東京の', 330, 150, { size: 84, stroke: 12, shadow: 14 });
+  t('デカイ駅', 330, 320, { size: 170, color: YEL, stroke: 18, rot: -0.04, shadow: 20 });
+  t('ランキング', 330, 450, { size: 104, stroke: 14, shadow: 14 });
+  ctx.save(); ctx.translate(330, 590); ctx.rotate(-0.04);
+  rr(-290, -62, 580, 110, 24, '#E8343B');
+  t('1位は300万人超え!?', 0, 16, { size: 58, color: '#fff' });
+  ctx.restore();
+  rr(680, 60, 560, 600, 36, 'rgba(10,15,30,0.72)');
+  t('1日の乗降客数 TOP6', 960, 128, { size: 40, color: YEL });
+  bars(710, 210, 500, 82, 46, 250);
+}
+window.ready = true;
+</script>
+</body>
+</html>
