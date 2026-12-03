@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Drug Harm Top 10</title>
+<style>
+  html,body{margin:0;background:#101216;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// ヤバい薬物 TOP10(9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// 各演出の時刻は timeline.js(ナレーションの実測値)から取る。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Noto Sans JP","IPAPGothic","IPAGothic",sans-serif';
+const C = {
+  bg: '#101216', panel: '#191c23', panel2: '#22262f', grid: '#2a2f3a',
+  ink: '#f3f4f6', ink2: '#b7bcc7', ink3: '#7d8390',
+  accent: '#eb6263',            // いま紹介している順位
+  mute: '#565c69',              // 紹介済みの棒(背景化)
+  self: '#338ced', others: '#e76624',   // 内訳: 本人への害 / 他者への害
+};
+const FPS = TIMELINE.fps, DURATION = TIMELINE.duration;
+const CUE = Object.fromEntries(TIMELINE.cues.map(c => [c.id, c]));
+
+// ---------- データ ----------
+// Nutt, King & Phillips, "Drug harms in the UK: a multicriteria decision analysis", Lancet 2010; 376: 1558–65
+// 総合スコア = 本人への害 + 他者への害(100点満点)
+const RANKS = [
+  { r: 10, name: 'ベンゾジアゼピン', score: 15, l1: '睡眠薬・抗不安薬の成分', l2: '依存/酒との併用は致死的', foot: '※ケタミンも同点' },
+  { r: 9, name: 'GHB', score: 19, l1: '適量と致死量が紙一重', l2: '昏睡・呼吸停止' },
+  { r: 8, name: '大麻', score: 20, l1: '依存', l2: '若いほど精神疾患リスク' },
+  { r: 7, name: 'アンフェタミン', score: 23, l1: '覚醒剤の一種', l2: '依存・心臓への負担' },
+  { r: 6, name: 'タバコ', score: 26, legal: true, l1: 'がん・心疾患', l2: '長期の死者数は最大級' },
+  { r: 5, name: 'コカイン', score: 27, l1: '心筋梗塞・脳卒中', l2: '強い依存' },
+  { r: 4, name: 'メタンフェタミン', score: 33, l1: '日本で主流の覚醒剤', l2: '強い依存・幻覚・妄想' },
+  { r: 3, name: 'クラック・コカイン', score: 54, l1: '依存がとにかく早い', l2: '心臓発作・精神症状' },
+  { r: 2, name: 'ヘロイン', score: 55, l1: '強烈な依存', l2: '呼吸が止まり過量死' },
+  { r: 1, name: 'アルコール', score: 72, legal: true, l1: '依存・肝障害', l2: '事故・暴力など周囲への害' },
+];
+const BY_RANK = Object.fromEntries(RANKS.map(d => [d.r, d]));
+const ALC = { self: 26, others: 46 };
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+
+function setFont(size, weight) { ctx.font = `${weight} ${size}px ${FONT}`; }
+function text(str, x, y, { size = 48, weight = 500, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, ls = 0, maxW = 0 } = {}) {
+  if (alpha <= 0) return 0;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.fillStyle = color;
+  if (ls) ctx.letterSpacing = ls + 'px';
+  setFont(size, weight);
+  if (maxW) { const w = ctx.measureText(str).width; if (w > maxW) { size = Math.floor(size * maxW / w); setFont(size, weight); } }
+  ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.fillText(str, x, y);
+  const w = ctx.measureText(str).width;
+  ctx.restore();
+  return w;
+}
+function measure(str, size, weight) { ctx.save(); setFont(size, weight); const w = ctx.measureText(str).width; ctx.restore(); return w; }
+function rrect(x, y, w, h, r, color, alpha = 1, stroke = null) {
+  if (w <= 0 || h <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = clamp(alpha);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
+  if (stroke) { ctx.strokeStyle = color; ctx.lineWidth = stroke; ctx.stroke(); } else { ctx.fillStyle = color; ctx.fill(); }
+  ctx.restore();
+}
+
+function background(t) {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, 420, 60, W / 2, 420, 1100);
+  g.addColorStop(0, 'rgba(235,98,99,0.10)'); g.addColorStop(1, 'rgba(235,98,99,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- 字幕 ----------
+function captions(t) {
+  const c = TIMELINE.cues.find(c => t >= c.start - 0.05 && t <= c.end + 0.22);
+  if (!c) return;
+  const a = Math.min(seg(t, c.start - 0.05, 0.12), 1 - seg(t, c.end + 0.1, 0.12));
+  const lines = c.sub.split('\n');
+  const size = 40, lh = 58, h = lines.length * lh + 44, y0 = 1502 - h / 2;
+  rrect(70, y0, W - 140, h, 20, '#000000', 0.55 * a);
+  lines.forEach((s, i) => text(s, W / 2, y0 + 22 + lh * i + 42, { size, weight: 700, align: 'center', alpha: a, maxW: W - 200 }));
+}
+
+// ---------- タイトル ----------
+function sceneIntro(t, a) {
+  const t2 = t - CUE.intro2.start;
+  rrect(W / 2 - 190, 560, 380, 70, 35, C.accent, a * easeOut(t / 0.4));
+  text('専門家が採点', W / 2, 610, { size: 40, weight: 900, color: '#16181d', align: 'center', alpha: a * easeOut(t / 0.4) });
+  const p = easeOut(t / 0.5);
+  text('ヤバい薬物', W / 2, 820 + 30 * (1 - p), { size: 172, weight: 900, align: 'center', alpha: a * p, ls: 4 });
+  const p2 = easeOut((t - 0.35) / 0.5);
+  text('TOP 10', W / 2, 1050 + 30 * (1 - p2), { size: 230, weight: 900, color: C.accent, align: 'center', alpha: a * p2, ls: 6 });
+  const p3 = easeOut(t2 / 0.5);
+  rrect(110, 1150, 860, 190, 24, C.panel, a * p3);
+  text('本人への害 + 周囲への害', W / 2, 1222, { size: 48, weight: 700, align: 'center', alpha: a * p3 });
+  text('16項目を100点満点で評価|英国・Lancet 2010', W / 2, 1296, { size: 32, color: C.ink2, align: 'center', alpha: a * easeOut((t2 - 0.5) / 0.5) });
+}
+
+// ---------- ランキング画面 ----------
+function header(a) {
+  text('ヤバい薬物', 70, 200, { size: 62, weight: 900, alpha: a });
+  text('TOP10', 70 + measure('ヤバい薬物', 62, 900) + 22, 200, { size: 62, weight: 900, color: C.accent, alpha: a });
+  text('害の総合スコア(100点満点)|英国の専門家による評価', 70, 252, { size: 29, color: C.ink2, alpha: a });
+}
+
+const CARD = { x: 60, y: 300, w: 960, h: 470 };
+function card(a) { rrect(CARD.x, CARD.y, CARD.w, CARD.h, 28, C.panel, a); }
+function badge(str, color, a, x = CARD.x + 40, y = CARD.y + 38, ink = '#16181d') {
+  const w = measure(str, 44, 900) + 56;
+  rrect(x, y, w, 76, 14, color, a);
+  text(str, x + w / 2, y + 54, { size: 44, weight: 900, color: ink, align: 'center', alpha: a });
+  return w;
+}
+
+function spotRank(d, tl, a, hidden) {
+  // tl: この順位が表示されてからの秒数
+  const p = easeOut(tl / 0.35), dy = 24 * (1 - p), al = a * p;
+  const bw = badge(`第${d.r}位`, C.accent, al);
+  if (hidden) {
+    const pulse = 0.55 + 0.45 * Math.sin(tl * 14);
+    text('?', W / 2, CARD.y + 370, { size: 300, weight: 900, color: C.ink, align: 'center', alpha: a * pulse });
+    return;
+  }
+  if (d.legal) {
+    const x = CARD.x + 40 + bw + 18;
+    rrect(x, CARD.y + 40, 150, 72, 14, C.ink2, al, 3);
+    text('合法', x + 75, CARD.y + 92, { size: 40, weight: 700, color: C.ink, align: 'center', alpha: al });
+  }
+  if (d.foot) text(d.foot, CARD.x + CARD.w - 40, CARD.y + 90, { size: 28, color: C.ink3, align: 'right', alpha: al });
+  text(d.name, CARD.x + 40, CARD.y + 236 + dy, { size: 100, weight: 900, alpha: al, maxW: CARD.w - 80 });
+  const n = Math.round(d.score * easeOut(tl / 0.7));
+  const nw = text(String(n), CARD.x + 40, CARD.y + 410, { size: 168, weight: 900, alpha: al });
+  text('点', CARD.x + 40 + Math.max(nw, measure(String(d.score), 168, 900)) + 12, CARD.y + 410, { size: 52, weight: 700, color: C.ink2, alpha: al });
+  const lx = CARD.x + 400, la = a * easeOut((tl - 0.5) / 0.4);
+  rrect(lx - 28, CARD.y + 296, 6, 124, 3, C.accent, la);
+  text(d.l1, lx, CARD.y + 340, { size: 42, weight: 700, alpha: la, maxW: CARD.w - 440 });
+  text(d.l2, lx, CARD.y + 404, { size: 42, weight: 700, alpha: a * easeOut((tl - 0.8) / 0.4), maxW: CARD.w - 440 });
+}
+
+function spotBreakdown(tl, a) {
+  const p = easeOut(tl / 0.4), al = a * p;
+  const bw0 = badge('第1位', C.accent, al);
+  text('アルコール 72点の内訳', CARD.x + 40 + bw0 + 24, CARD.y + 93, { size: 44, weight: 900, alpha: al });
+  // 積み上げ棒: 本人 26 + 他者 46(棒の間は 2px の隙間)
+  const x0 = CARD.x + 40, bw = CARD.w - 80, y = CARD.y + 180, h = 86;
+  const g = easeOut((tl - 0.15) / 0.8);
+  const w1 = bw * ALC.self / 72, w2 = bw * ALC.others / 72;
+  rrect(x0, y, w1 * clamp(g * 72 / ALC.self), h, 4, C.self, al);
+  const g2 = clamp((g * 72 - ALC.self) / ALC.others);
+  rrect(x0 + w1 + 2, y, (w2 - 2) * g2, h, 4, C.others, al);
+  const la = a * easeOut((tl - 0.6) / 0.4);
+  text('本人への害', x0, y + h + 62, { size: 38, weight: 700, color: C.ink2, alpha: la });
+  text('26点', x0, y + h + 132, { size: 64, weight: 900, alpha: la });
+  text('周囲・社会への害', x0 + w1 + 2, y + h + 62, { size: 38, weight: 700, color: C.ink2, alpha: la });
+  text('46点', x0 + w1 + 2, y + h + 132, { size: 64, weight: 900, alpha: la });
+  text('← 全薬物で最大', x0 + w1 + 2 + measure('46点', 64, 900) + 20, y + h + 126, { size: 36, weight: 700, color: C.ink, alpha: a * easeOut((tl - 1.2) / 0.4) });
+}
+
+function spotFentanyl(tl, a) {
+  const p = easeOut(tl / 0.4), al = a * p;
+  badge('当時はランク外', C.ink2, al);
+  text('フェンタニル', CARD.x + 40, CARD.y + 236 + 24 * (1 - p), { size: 100, weight: 900, alpha: al });
+  const la = a * easeOut((tl - 1.6) / 0.4), lb = a * easeOut((tl - 3.2) / 0.4);
+  rrect(CARD.x + 40, CARD.y + 290, 6, 140, 3, C.accent, la);
+  text('現在、米国の薬物過量死で最大の原因', CARD.x + 68, CARD.y + 338, { size: 42, weight: 700, alpha: la, maxW: CARD.w - 110 });
+  text('ヘロインの約50倍の強さ', CARD.x + 68, CARD.y + 410, { size: 42, weight: 700, alpha: lb });
+}
+
+function spotOutro(tl, a) {
+  const p = easeOut(tl / 0.4), al = a * p;
+  text('合法かどうか', W / 2, CARD.y + 104, { size: 70, weight: 900, align: 'center', alpha: al });
+  text('≠', W / 2, CARD.y + 186, { size: 72, weight: 900, color: C.accent, align: 'center', alpha: a * easeOut((tl - 0.5) / 0.3) });
+  text('害の大きさ', W / 2, CARD.y + 266, { size: 70, weight: 900, align: 'center', alpha: a * easeOut((tl - 0.8) / 0.4) });
+  const lc = a * easeOut((tl - 2.2) / 0.5);
+  text('出典: Nutt, King & Phillips, Lancet 2010; 376: 1558–65(英国での評価)', W / 2, CARD.y + 340, { size: 27, color: C.ink2, align: 'center', alpha: lc, maxW: CARD.w - 60 });
+  text('ナレーション: VOICEVOX:四国めたん', W / 2, CARD.y + 392, { size: 34, weight: 700, color: C.ink, align: 'center', alpha: lc });
+  text('お酒・薬物の悩みは各地の精神保健福祉センターへ', W / 2, CARD.y + 440, { size: 28, color: C.ink2, align: 'center', alpha: lc });
+}
+
+// 下段: ランキングの棒グラフ(下の順位から順に埋まっていく)
+const LAD = { y: 812, row: 60, xRank: 118, xName: 140, x0: 430, pxPerPt: 440 / 72 };
+function ladder(t, a, emph) {
+  RANKS.forEach(d => {
+    const yc = LAD.y + (d.r - 1) * LAD.row + LAD.row / 2;
+    const s = CUE['r' + d.r].start;
+    const shown = t >= s;
+    const on = emph(d);
+    if (on) rrect(60, yc - LAD.row / 2 + 3, 960, LAD.row - 6, 10, C.panel2, a);
+    text(String(d.r), LAD.xRank, yc + 12, { size: 32, weight: 900, color: on ? C.ink : C.ink3, align: 'right', alpha: a });
+    if (!shown) { text('???', LAD.xName, yc + 11, { size: 30, weight: 700, color: C.grid, alpha: a, ls: 4 }); return; }
+    const g = easeOut((t - s) / 0.7);
+    text(d.name, LAD.xName, yc + 11, { size: 30, weight: on ? 900 : 500, color: on ? C.ink : C.ink2, alpha: a * easeOut((t - s) / 0.3), maxW: LAD.x0 - LAD.xName - 16 });
+    const w = d.score * LAD.pxPerPt * g;
+    rrect(LAD.x0, yc - 15, w, 30, 4, on ? C.accent : C.mute, a);
+    text(String(Math.round(d.score * g)), LAD.x0 + w + 12, yc + 12, { size: 32, weight: 900, color: on ? C.ink : C.ink2, alpha: a });
+    if (d.legal && t >= CUE.outro.start) {
+      const la = a * easeOut((t - CUE.outro.start - 0.3) / 0.4), x = LAD.x0 + w + 62;
+      rrect(x, yc - 20, 76, 40, 8, C.ink2, la, 2);
+      text('合法', x + 38, yc + 10, { size: 26, weight: 700, color: C.ink, align: 'center', alpha: la });
+    }
+  });
+}
+
+function sceneRanking(t, a) {
+  header(a);
+  card(a);
+  // いま有効なセリフ(開始済みで最も新しいもの)
+  let cur = null;
+  for (const c of TIMELINE.cues) if (t >= c.start) cur = c;
+  const id = cur ? cur.id : 'r10', tl = cur ? t - cur.start : 0;
+  let emph = d => false;
+  if (/^r\d+$/.test(id)) {
+    const d = BY_RANK[+id.slice(1)];
+    spotRank(d, tl, a); emph = x => x.r === d.r;
+  } else if (id === 'drum') {
+    spotRank(BY_RANK[1], tl, a, true);
+  } else if (id === 'r1b') {
+    spotBreakdown(tl, a); emph = x => x.r === 1;
+  } else if (id === 'fent') {
+    spotFentanyl(tl, a); emph = x => x.r === 1;
+  } else if (id === 'outro') {
+    spotOutro(tl, a); emph = x => !!x.legal;
+  } else {
+    // ランキング画面へ切り替わった直後(第10位の発表前)
+    text('カウントダウン', W / 2, CARD.y + 260, { size: 72, weight: 900, color: C.ink3, align: 'center', alpha: a });
+  }
+  ladder(t, a, emph);
+  // 1位発表のフラッシュ
+  const f = t - CUE.r1.start;
+  if (f >= 0 && f < 0.5) { ctx.save(); ctx.globalAlpha = 0.7 * (1 - f / 0.5); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+}
+
+function render(t) {
+  background(t);
+  const sw = CUE.r10.start - 0.3;      // タイトル → ランキングの切り替え
+  if (t < sw + 0.15) sceneIntro(t, 1 - seg(t, sw - 0.1, 0.25));
+  if (t >= sw) sceneRanking(t, seg(t, sw + 0.05, 0.25));
+  captions(t);
+  // 進行バー
+  ctx.fillStyle = C.grid; ctx.fillRect(0, H - 8, W, 8);
+  ctx.fillStyle = C.accent; ctx.fillRect(0, H - 8, W * clamp(t / DURATION), 8);
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+
+// ブラウザで直接開いたときはリアルタイムでプレビュー再生(?t=秒 で静止)
+const q = new URLSearchParams(location.search);
+document.fonts.load(`900 40px ${FONT}`).then(() => document.fonts.ready).then(() => {
+  if (q.has('t')) { render(+q.get('t')); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>
