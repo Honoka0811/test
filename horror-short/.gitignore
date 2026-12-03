@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# 試作レンダリングの出力(再生成できる中間物)
+lookdev/out/
+*.parts/
