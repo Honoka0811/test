@@ -37,23 +37,28 @@ ENTITY = dict(style='sora_whisper', speed=1.0, intonation=0.8, pause_scale=0.3)
 SCRIPT = [
     dict(kind='answer', id='A1', sentences=[
         dict(say='はい。ひとりです。', chunks=['はい。', 'ひとりです。'], lines=[[0, 1]])]),
-    dict(kind='listen', id='Q2', say='ねてる？', speed=1.05, label='近くの声を聞き取り中',
+    dict(kind='listen', id='Q2', say='ねてる？', speed=1.05, label='遠くの声を聞き取り中',
          az=-145, dist=5.0, gain_db=-38, lp=2000, wet=0.9, near=0.15,
          stages=[(0.0, '・'), (0.4, '・・'), (0.8, '・・・'), (1.15, '……？')]),
     dict(kind='answer', id='A2', sentences=[
-        dict(say='いいえ。まだ、起きています。', chunks=['いいえ。', 'まだ、', '起きています。'], lines=[[0], [1, 2]]),
+        # 辞書任せだと「起きて」が オキ'テ になる。標準語の オ'キテ に直す
+        dict(say='いいえ。まだ、起きています。', kana="イイエ'、マ'ダ、オ'キテ/イマ'_ス",
+             chunks=['いいえ。', 'まだ、', '起きています。'], lines=[[0], [1, 2]]),
         dict(say='この画面を、見ています。', chunks=['この画面を、', '見ています。'], lines=[[0], [1]], gap=0.30)]),
     dict(kind='listen', id='Q4', say='こっちみてる？', speed=1.05, label='近くの声を聞き取り中',
          az=-160, dist=3.0, gain_db=-32, lp=3000, wet=0.7, near=0.3,
          stages=[(0.0, '・'), (0.3, '・・'), (0.6, '……み…'), (1.1, '……みて…？')]),
     dict(kind='answer', id='A4', sentences=[
-        dict(say='いいえ。うしろは、見ていません。', chunks=['いいえ。', 'うしろは、', '見ていません。'], lines=[[0, 1], [2]])]),
+        # 画面の表記は状態表示「後ろの声を聞き取り中」に合わせて漢字にする(読み上げは同じ)
+        dict(say='いいえ。うしろは、見ていません。', chunks=['いいえ。', '後ろは、', '見ていません。'], lines=[[0, 1], [2]])]),
     dict(kind='listen', id='Q5', say='きこえてる？', label='後ろの声を聞き取り中',
          az=180, dist=2.0, gain_db=-26, lp=4500, wet=0.5, near=0.45,
          stages=[(0.0, '・'), (0.25, 'き…'), (0.6, 'き…こ…'), (1.1, 'き…こ…え……？')]),
     dict(kind='answer', id='A5', sentences=[
         dict(say='いいえ。この人には、聞こえていません。', chunks=['いいえ。', 'この人には、', '聞こえていません。'], lines=[[0, 1], [2]]),
-        dict(say='ただ、いまは、耳を澄ませています。', chunks=['ただ、', 'いまは、', '耳を澄ませています。'], lines=[[0, 1], [2]], gap=0.42)]),
+        # 辞書任せだと「澄ませて」が ス'マセテ になる。標準語の スマ'セテ に直す
+        dict(say='ただ、いまは、耳を澄ませています。', kana="タ'ダ、イ'マワ、ミミ'オ/スマ'セテ/イマ'_ス",
+             chunks=['ただ、', 'いまは、', '耳を澄ませています。'], lines=[[0, 1], [2]], gap=0.42)]),
     dict(kind='listen', id='Q6', say='どうしたらきこえる？', speed=0.95, label='すぐ後ろの声を聞き取り中',
          az=165, dist=1.2, gain_db=-20, lp=7500, wet=0.22, near=0.6,
          stages=[(0.0, '・'), (0.2, 'どう…'), (0.5, 'どうしたら…'), (1.05, 'どうしたら　きこえる？')]),
@@ -71,7 +76,7 @@ SCRIPT = [
         dict(say='かしこまりました。お知らせしません。', chunks=['かしこまりました。', 'お知らせしません。'], lines=[[0], [1]])]),
     dict(kind='standby', id='S1', dur=2.1),
     dict(kind='listen', id='Q1', say='いま、ひとり？', label='耳元の声を聞き取り中', final=True,
-         az=100, dist=0.085, gain_db=-7, lp=None, wet=0.0, near=1.0,
+         az=100, dist=0.085, gain_db=-5, lp=None, wet=0.0, near=1.0,
          stages=[(0.0, '・'), (0.3, 'いま…'), (1.0, 'いま、ひとり？')]),
 ]
 
@@ -84,11 +89,15 @@ TICK_DB = -31.0                    # UI 音のピーク
 
 
 # ------------------------------------------------------------------ 合成の補助
-def synth_timed(text, style, speed, intonation, pause_scale=1.0):
-    """合成して (波形, 読点・句点で区切った各かたまりの開始時刻[秒]) を返す。"""
+def synth_timed(text, style, speed, intonation, pause_scale=1.0, kana=None):
+    """合成して (波形, 読点・句点で区切った各かたまりの開始時刻[秒]) を返す。
+
+    kana を渡すと、文字ではなくその読み(アクセント記号つきのカナ)から合成する。辞書任せのアクセントが
+    標準語と違う語を直すために使う(' の直前の拍でアクセントが下がる。/ はアクセント句の切れ目、、は間)。
+    """
     box = {}
-    x = tts.synth(text, style, speed=speed, intonation=intonation, pause_scale=pause_scale,
-                  tweak=lambda q: box.setdefault('q', q), trim=False)
+    x = tts.synth(kana or text, style, speed=speed, intonation=intonation, pause_scale=pause_scale,
+                  tweak=lambda q: box.setdefault('q', q), trim=False, kana=bool(kana))
     q = box['q']
     g = lambda o, k: o[k] if isinstance(o, dict) else getattr(o, k)
     onsets, t = [0.0], 0.0
@@ -249,7 +258,7 @@ def build(check=False):
                 kw = dict(ASSIST)
                 if turn.get('hush'):
                     kw['speed'] = 1.0
-                x, on, err = synth_timed(s['say'], **kw)
+                x, on, err = synth_timed(s['say'], kana=s.get('kana'), **kw)
                 if len(on) != len(s['chunks']):
                     print(f'  ! chunk mismatch {s["say"]}: {len(on)} onsets vs {len(s["chunks"])} chunks -> proportional')
                     tot = sum(len(c) for c in s['chunks'])

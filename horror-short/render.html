@@ -58,13 +58,16 @@
   // `dimDelay` after the answer starts, and stays up to `hold` seconds (never past the end of the answer).
   const HEARD = { baseline: 470, size: 46, weight: 500, bracketAlpha: 0.70, xfade: 0.080, keep: 0.85, dimDelay: 0.40, dimDur: 0.25,
                   hold: 2.0, out: 0.35 };
-  const LABEL = { baseline: 1040, size: 34, weight: 500, tracking: 0.06, alpha: 0.62, alphaNew: 0.95, hold: 0.50, relax: 0.70,
-                  fadeIn: 0.20, hushText: TL.hushLabel || '小声で応答中', hushAlpha: 0.50, hushAlphaNew: 0.85, gap: 13,
+  // The state label carries the story for viewers with the sound off (遠く -> 近く -> 後ろ -> すぐ後ろ -> 耳元):
+  // it is sized to stay readable when the frame is only 360 px wide.
+  const LABEL = { baseline: 1040, size: 38, weight: 500, tracking: 0.06, alpha: 0.72, alphaNew: 0.95, hold: 0.50, relax: 0.70,
+                  fadeIn: 0.20, hushText: TL.hushLabel || '小声で応答中', hushAlpha: 0.58, hushAlphaNew: 0.85, gap: 14,
                   swapOut: 0.150, swapDelay: 0.100 };
   const CARD = {
     normal: { size: 80, weight: 700, lh: 112, one: 1270, two: 1215, alpha: 1.0 },
     hushed: { size: 58, weight: 500, lh: 84, one: 1262, two: 1220, alpha: 0.62 },   // same optical centre as the normal card
     maxW: 780, lineIn: 0.140, settle: 10, out: 0.150, dim: 0.32, dimDur: 0.250,
+    hushOut: 0.200,                                // a card leaves this fast when the assistant changes its voice (normal <-> hushed)
   };
   const DUR = { shape: 0.220, hush: 0.300, sleep: 0.500, sleepFade: 0.400, labelOut: 0.350 };
   // Standby: one dim dot. While the ring collapses into it (or opens out of it) its elements thin down to thinW
@@ -208,9 +211,8 @@
     return L;
   }
   // Draws glyphs [from, to) of a laid-out line, centred on cx. edgeAlpha (optional) is the relative alpha of the
-  // first and last glyph of the line (the brackets of the heard transcript). revealX (optional, canvas x): only
-  // glyphs to the left of it are shown (a glyph straddling it is proportionally dimmer).
-  function drawLine(L, cx, baseline, alpha, scale, edgeAlpha, from, to, revealX) {
+  // first and last glyph of the line (the brackets of the heard transcript).
+  function drawLine(L, cx, baseline, alpha, scale, edgeAlpha, from, to) {
     if (alpha <= 0.002) return;
     const s = scale || 1;
     ctx.save();
@@ -223,12 +225,7 @@
     const i1 = to === undefined ? last : to - 1;
     for (let i = from || 0; i <= i1; i++) {
       const g = L.glyphs[i];
-      let a = (edgeAlpha !== undefined && (i === 0 || i === last)) ? alpha * edgeAlpha : alpha;
-      if (revealX !== undefined) {
-        const x0 = cx + (g.x - L.mid) * s, adv = ((i < last ? L.glyphs[i + 1].x : g.x + L.size) - g.x) * s;
-        a *= clamp01((revealX - x0) / adv);
-        if (a <= 0.002) continue;
-      }
+      const a = (edgeAlpha !== undefined && (i === 0 || i === last)) ? alpha * edgeAlpha : alpha;
       ctx.fillStyle = ink(a);
       ctx.fillText(g.ch, g.x - L.mid, 0);
     }
@@ -421,10 +418,13 @@
     const level = spec.isNew ? lerp(LABEL.alphaNew, LABEL.alpha, prog(dt - LABEL.fadeIn - LABEL.hold, LABEL.relax)) : LABEL.alpha;
     return level * fin;
   }
-  const MIC = { w: 20.6, h: 30 };
-  function drawMic(x, cy, alpha) {                   // x = left edge of the glyph, cy = its vertical centre; 30 px high
-    const cx = x + MIC.w / 2, top = cy - 15;
+  const MIC_K = 34 / 30;                             // the glyph is designed on a 20.6 x 30 grid and drawn 34 px high
+  const MIC = { w: 20.6 * MIC_K, h: 30 * MIC_K };
+  function drawMic(x, cy, alpha) {                   // x = left edge of the glyph, cy = its vertical centre
     ctx.save();
+    ctx.translate(x, cy);
+    ctx.scale(MIC_K, MIC_K);
+    const cx = 10.3, top = -15;
     ctx.fillStyle = ink(alpha);
     ctx.strokeStyle = ink(alpha);
     ctx.lineWidth = 2.6;
@@ -483,9 +483,17 @@
     // glyphs only ever show to the left of it (the line grows behind its bracket; nothing overlaps).
     const xa = (A.glyphs[na - 1].x - A.mid) * sc, xb = (B.glyphs[nb - 1].x - B.mid) * sc;
     const xc = CX + lerp(xa, xb, p);
+    // The swap is sequenced, not overlapped: the old tail goes out in the first half, the new tail comes in during
+    // the second half, and both are clipped at the bracket, so no two glyphs are ever legible on top of each other.
+    const u = clamp01((ts - st[i].t) / HEARD.xfade);
     drawLine(A, CX + slide * p, HEARD.baseline, base, sc, HEARD.bracketAlpha, 0, k);
-    drawLine(A, CX + slide * p, HEARD.baseline, base * (1 - p), sc, HEARD.bracketAlpha, k, na - 1, xc);
-    drawLine(B, CX - slide * (1 - p), HEARD.baseline, base * p, sc, HEARD.bracketAlpha, k, nb - 1, xc);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, xc, H);
+    ctx.clip();
+    drawLine(A, CX + slide * p, HEARD.baseline, base * (1 - clamp01(2 * u)), sc, HEARD.bracketAlpha, k, na - 1);
+    drawLine(B, CX - slide * (1 - p), HEARD.baseline, base * clamp01(2 * u - 1), sc, HEARD.bracketAlpha, k, nb - 1);
+    ctx.restore();
     drawLine(B, xc - xb, HEARD.baseline, base, sc, HEARD.bracketAlpha, nb - 1, nb);
   }
   const heardLayout = (text) => layoutLine('「' + text + '」', HEARD.size, HEARD.weight, 0);
@@ -514,6 +522,7 @@
         if (s0 < rep.t0 - 1e-6 || s0 >= end.t || tt < s0) continue;
         if (s.kind === 'listen') a = lerp(a, Math.min(a, CARD.dim), prog(tt - s0, CARD.dimDur));   // step back for the transcript
         else if (s.kind === 'standby') a *= 1 - prog(tt - s0, DUR.sleepFade);
+        else if (s.kind === 'answer' && !!s.hush !== !!rep.hush) a *= 1 - prog(tt - s0, CARD.hushOut);   // the voice changed: clear the old card
       }
     }
     return end.sleep ? a : a * (1 - prog(tt - (rep.t1 - CARD.out), CARD.out));
@@ -533,9 +542,10 @@
     const span = (lines.length - 1) * style.lh / 2;
     const first = (first0 + span - OPTICAL * style.size) + (OPTICAL * style.size - span) * scale;
     for (let i = 0; i < lines.length; i++) {
-      const lt = lines[i].t;
-      // A line due at or before t = 0 is simply there on the first frame (the hook); otherwise 140 ms fade + settle.
-      const p = (lt <= 0 && tt >= 0) ? 1 : prog(tt - lt, CARD.lineIn);
+      // A line due at or before t = 0 is fully there on the very first frame (the hook). When the film loops it
+      // eases in like every other line, during the last 140 ms before the seam, and is complete exactly at t = 0.
+      const lt = lines[i].t <= 0 ? -CARD.lineIn : lines[i].t;
+      const p = prog(tt - lt, CARD.lineIn);
       if (tt < lt || p <= 0) continue;
       drawLine(layouts[i], CX, first + i * style.lh * scale + CARD.settle * (1 - p), alpha * p, scale);
     }
@@ -596,6 +606,7 @@
     for (const rep of REPLIES) {
       drawCard(rep, t);
       if (cardEnd(rep).t > D) drawCard(rep, t + D);
+      if (t >= D - CARD.lineIn && rep.lines && rep.lines.some((l) => l.t <= 0)) drawCard(rep, t - D);   // pre-roll across the seam
     }
 
     if (DEBUG) drawDebug(t, cur, prv, pShape);
