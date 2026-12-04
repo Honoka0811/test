@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サムネイル</title>
+<style>
+  :root { --bg:#0f1115; --ink:#f3f4f6; --accent:#F5C451; }
+  html,body { margin:0; background:var(--bg); }
+  body { font-family:"Noto Sans CJK JP","IPAPGothic",sans-serif; color:var(--ink); }
+  .serif { font-family:"Noto Serif CJK JP","Noto Sans CJK JP",serif; font-weight:900; }
+  .t { position:relative; overflow:hidden; background:var(--bg); }
+  .photo { position:absolute; background-repeat:no-repeat; filter:contrast(1.12) brightness(1.05); }
+  .shade { position:absolute; inset:0; }
+  .kicker { display:inline-block; background:var(--accent); color:#0f1115; font-weight:900; letter-spacing:.04em; border-radius:10px; }
+  .main { text-shadow:0 4px 0 rgba(0,0,0,.55), 0 0 34px rgba(0,0,0,.9); line-height:1.08; }
+  .gold { color:var(--accent); }
+  .chips { display:flex; }
+  .chip { border:3px solid rgba(243,244,246,.85); border-radius:12px; font-weight:900; background:rgba(15,17,21,.72); text-align:center; }
+  .names { font-weight:700; text-shadow:0 2px 14px rgba(0,0,0,.95); }
+
+  /* 縦型 1080×1920(ショート / リール / TikTok) */
+  #v { width:1080px; height:1920px; }
+  #v .photo { left:0; top:370px; width:1080px; height:1180px; background-image:url(photos/a6m_akagi.jpg); background-size:auto 1180px; background-position:52% 50%; }
+  #v .shade { background:linear-gradient(180deg, var(--bg) 0, var(--bg) 560px, rgba(15,17,21,.78) 700px, rgba(15,17,21,0) 960px, rgba(15,17,21,0) 1290px, rgba(15,17,21,.9) 1440px, var(--bg) 1550px); }
+  #v .txt { position:absolute; left:64px; right:64px; top:150px; }
+  #v .kicker { font-size:46px; padding:12px 26px 14px; }
+  #v .l1 { font-size:158px; margin-top:34px; letter-spacing:-.01em; }
+  #v .l2 { font-size:340px; line-height:.98; margin-top:-6px; }
+  #v .l2 small { font-size:150px; color:var(--ink); margin-left:14px; }
+  #v .names { position:absolute; left:64px; top:1392px; font-size:50px; }
+  #v .chips { position:absolute; left:64px; right:64px; top:1490px; gap:14px; }
+  #v .chip { flex:1; font-size:50px; padding:12px 0 16px; }
+
+  /* 横型 1280×720(通常の YouTube 動画用) */
+  #w { width:1280px; height:720px; }
+  #w .photo { right:0; top:0; width:860px; height:720px; background-image:url(photos/a6m_akagi.jpg); background-size:auto 820px; background-position:50% 58%; }
+  #w .shade { background:linear-gradient(90deg, var(--bg) 0, var(--bg) 400px, rgba(15,17,21,.55) 600px, rgba(15,17,21,0) 800px), linear-gradient(180deg, rgba(15,17,21,0) 480px, rgba(15,17,21,.92) 640px); }
+  #w .txt { position:absolute; left:48px; top:44px; }
+  #w .kicker { font-size:31px; padding:8px 18px 10px; }
+  #w .l1 { font-size:104px; margin-top:22px; }
+  #w .l2 { font-size:250px; line-height:.98; margin-top:-8px; }
+  #w .l2 small { font-size:104px; color:var(--ink); margin-left:10px; }
+  #w .names { position:absolute; left:50px; top:556px; font-size:32px; }
+  #w .chips { position:absolute; left:48px; right:48px; top:612px; gap:12px; }
+  #w .chip { flex:1; font-size:38px; padding:8px 0 11px; }
+</style>
+</head>
+<body>
+<!-- 表示するのは ?v=v(縦)/ ?v=w(横)。make_thumbnail.js が両方を撮影する -->
+<div class="t" id="v">
+  <div class="photo"></div><div class="shade"></div>
+  <div class="txt">
+    <span class="kicker">戦前日本の航空機メーカー</span>
+    <div class="main serif l1">名機を生んだ</div>
+    <div class="main serif l2 gold">6<small>社</small></div>
+  </div>
+  <div class="names">零戦・隼・紫電改を作ったのは?</div>
+  <div class="chips"><div class="chip">中島</div><div class="chip">三菱</div><div class="chip">川崎</div><div class="chip">川西</div><div class="chip">愛知</div><div class="chip">立川</div></div>
+</div>
+<div class="t" id="w">
+  <div class="photo"></div><div class="shade"></div>
+  <div class="txt">
+    <span class="kicker">戦前日本の航空機メーカー</span>
+    <div class="main serif l1">名機を生んだ</div>
+    <div class="main serif l2 gold">6<small>社</small></div>
+  </div>
+  <div class="names">零戦・隼・紫電改を作ったのは?</div>
+  <div class="chips"><div class="chip">中島</div><div class="chip">三菱</div><div class="chip">川崎</div><div class="chip">川西</div><div class="chip">愛知</div><div class="chip">立川</div></div>
+</div>
+</body>
+</html>

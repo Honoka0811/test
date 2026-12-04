@@ -49,6 +49,7 @@ node capture.js --stills 5,30 output/stills   # 指定秒の静止画で見た�
 - `content.json` … シーン構成・字幕(`sub`)・読み上げ原稿(`read`、読み間違いを避けるため一部かな書き)・写真の割り当て
 - `narrate.py` … VOICEVOX でセグメントごとに合成し(読み間違える固有名詞は `USER_DICT` に登録)、タイムライン・字幕 SRT・BGM 入りミックスを出力。BGM は `../pacific-war-analysis/bgm.py` を共用(自作・権利フリー)
 - `render.html` … Canvas 2D で `render(t)` が時刻 t 秒のフレームを決定論的に描画(写真はゆっくりズーム、クロスフェード)。ブラウザで開くとプレビュー再生
+- `thumbnail.html` / `make_thumbnail.js` … サムネイル(縦 1080×1920 と横 1280×720)。文言は `thumbnail.html` を直接編集し、`node make_thumbnail.js` で書き出し
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg(libx264)でエンコード(4 並列)
 - 必要なもの: Node.js + `playwright`、`ffmpeg`、Python 3 + `numpy` + `Pillow`、フォント Noto Sans/Serif CJK JP(`apt-get install fonts-noto-cjk`)、VOICEVOX CORE
 

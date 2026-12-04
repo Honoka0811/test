@@ -19,8 +19,7 @@ ffmpeg -y -hide_banner -loglevel error -i "$OUT/${NAME}_silent.mp4" -i "$OUT/mix
   -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(g input_i):measured_TP=$(g input_tp):measured_LRA=$(g input_lra):measured_thresh=$(g input_thresh):offset=$(g target_offset):linear=true,volume=1.5dB" \
   -ac 2 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "$UP/${NAME}_final.mp4"
 
-NOSUB=1 node capture.js --stills 6.5 "$OUT/stills" >/dev/null
-ffmpeg -y -hide_banner -loglevel error -i "$OUT/stills/t0006.5.png" -q:v 2 "$UP/thumbnail.jpg"
+node make_thumbnail.js                   # upload/thumbnail.jpg(縦)と thumbnail_16x9.jpg(横)
 cp "$OUT/subtitles_ja.srt" "$UP/subtitles_ja.srt"
 
 echo "wrote $UP/"
