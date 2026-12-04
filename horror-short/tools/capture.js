@@ -6,7 +6,7 @@
 //   window.ready (任意)                     … 素材読み込み完了を表す Promise
 //
 // 使い方:
-//   node tools/capture.js <page.html> <out.mp4> [--workers 3] [--from 0] [--to 12.5] [--crf 14] [--preset slow]
+//   node tools/capture.js <page.html> <out.mp4> [--workers 3] [--from 0] [--to 12.5] [--crf 14] [--preset slow] [--tune grain|none|...]
 //   node tools/capture.js <page.html> --stills 1.0,2.5,7 --outdir stills/   (PNG 静止画だけ書き出す。確認用)
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
@@ -65,6 +65,7 @@ const GRAB = async (t) => {
   const workers = parseInt(args.workers || '3', 10);
   const crf = args.crf || '14';
   const preset = args.preset || 'slow';
+  const tune = (args.tune || 'grain') === 'none' ? [] : ['-tune', args.tune || 'grain'];   // --tune none で指定なし
 
   const probe = await chromium.launch();
   const p0 = await openPage(probe, html, query);
@@ -88,7 +89,7 @@ const GRAB = async (t) => {
     const page = await openPage(browser, html, query);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
       '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
-      '-c:v', 'libx264', '-crf', String(crf), '-preset', preset, '-tune', 'grain',
+      '-c:v', 'libx264', '-crf', String(crf), '-preset', preset, ...tune,
       '-x264-params', 'keyint=30:min-keyint=30:scenecut=0:open-gop=0',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-video_track_timescale', '15360', seg]);

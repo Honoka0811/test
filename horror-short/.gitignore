@@ -1,5 +1,5 @@
 __pycache__/
 *.pyc
-# 試作レンダリングの出力(再生成できる中間物)
-lookdev/out/
+# 書き出しの中間物(make_video.sh で再生成できる)
+output/
 *.parts/

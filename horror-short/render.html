@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>render</title>
+<style>
+  @font-face {
+    font-family: "HS Noto Sans JP";
+    src: url("assets/fonts/NotoSansJP-VF.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; width: 1080px; height: 1920px; background: #000; }
+  body.fit canvas { width: auto; height: 100vh; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+'use strict';
+/*
+ * 「はい。ひとりです。」 picture renderer.
+ *
+ * Contract (tools/capture.js): window.FPS, window.DURATION, window.render(t), window.ready.
+ * render(t) is a PURE function of t: every value on screen is derived from window.TIMELINE and t alone.
+ * (The only things kept between calls are caches of text measurements, which do not depend on t.)
+ *
+ *   ?debug=1  safe-zone guides + current state name
+ *   ?play=1   real-time preview in a browser (not used by the capture tool)
+ */
+(function () {
+  const TL = window.TIMELINE;
+  const D = TL.duration;
+  const SEG = TL.segments;
+  const REPLIES = TL.replies;
+  const QUERY = new URLSearchParams(location.search);
+  const DEBUG = QUERY.get('debug') === '1';
+
+  window.FPS = TL.fps || 30;
+  window.DURATION = D;
+  document.title = TL.title || 'render';
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const W = canvas.width, H = canvas.height;
+
+  // ------------------------------------------------------------------ design constants (from the visual spec)
+  const FONT = '"HS Noto Sans JP"';
+  const INK = [241, 246, 244];                    // #F1F6F4, the only colour
+  const CX = 540;                                 // everything is centred on this axis
+  const SAFE = { x0: 140, x1: 940, y0: 240, y1: 1480 };
+
+  const RING = { cy: 790, R: 170, dots: 72, dotR: 2.6, dotA: 0.38, hushScale: 0.74, hushDotMul: 0.75 };
+  // The answered question stays bright long enough to be read without sound: it steps back to `keep` only
+  // `dimDelay` after the answer starts, and stays up to `hold` seconds (never past the end of the answer).
+  const HEARD = { baseline: 470, size: 46, weight: 500, bracketAlpha: 0.70, xfade: 0.080, keep: 0.85, dimDelay: 0.40, dimDur: 0.25,
+                  hold: 2.0, out: 0.35 };
+  const LABEL = { baseline: 1040, size: 34, weight: 500, tracking: 0.06, alpha: 0.62, alphaNew: 0.95, hold: 0.50, relax: 0.70,
+                  fadeIn: 0.20, hushText: TL.hushLabel || '小声で応答中', hushAlpha: 0.50, hushAlphaNew: 0.85, gap: 13,
+                  swapOut: 0.150, swapDelay: 0.100 };
+  const CARD = {
+    normal: { size: 80, weight: 700, lh: 112, one: 1270, two: 1215, alpha: 1.0 },
+    hushed: { size: 58, weight: 500, lh: 84, one: 1262, two: 1220, alpha: 0.62 },   // same optical centre as the normal card
+    maxW: 780, lineIn: 0.140, settle: 10, out: 0.150, dim: 0.32, dimDur: 0.250,
+  };
+  const DUR = { shape: 0.220, hush: 0.300, sleep: 0.500, sleepFade: 0.400, labelOut: 0.350 };
+  // Standby: one dim dot. While the ring collapses into it (or opens out of it) its elements thin down to thinW
+  // (beads never wider than their pitch), so the picture never passes through a heavy donut.
+  // The breath hairline swells out of the dot.
+  const SLEEP = { dotR: 6, dotA: 0.30, thinW: 3, breathW: 2.5, breathA: 0.32, breathR0: 5, breathR1: 50 };
+  const TIGHT = { '、': 0.55, '。': 0.55 };        // full-width marks whose glyph box is half empty
+  const TIGHT_MID = { '。': 0.80 };                // a full stop INSIDE a line keeps a visible sentence break
+  const OPTICAL = 0.37;                           // height of the optical centre of a line above its baseline, in em
+
+  // ------------------------------------------------------------------ small maths
+  const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const easeOut = (p) => { p = clamp01(p); const q = 1 - p; return 1 - q * q * q; };
+  const prog = (dt, dur) => easeOut(dur > 0 ? dt / dur : (dt >= 0 ? 1 : 0));   // eased 0..1 progress of a transition
+  const wrapT = (t) => ((t % D) + D) % D;
+  const ink = (a) => `rgba(${INK[0]},${INK[1]},${INK[2]},${clamp01(a).toFixed(4)})`;
+  const inkSolid = (a) => { a = clamp01(a); return `rgb(${(INK[0] * a).toFixed(2)},${(INK[1] * a).toFixed(2)},${(INK[2] * a).toFixed(2)})`; };
+  function erf(x) {
+    const s = x < 0 ? -1 : 1; x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
+  }
+
+  // ------------------------------------------------------------------ envelopes (linear interpolation, wrap-around)
+  const ENV_RATE = TL.envRate || 60;
+  function smoothCircular(src, sigma) {            // gentle gaussian smoothing so dot motion never jitters frame to frame
+    const n = src.length, rad = Math.ceil(sigma * 3), k = [];
+    let sum = 0;
+    for (let i = -rad; i <= rad; i++) { const v = Math.exp(-(i * i) / (2 * sigma * sigma)); k.push(v); sum += v; }
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let acc = 0;
+      for (let j = -rad; j <= rad; j++) acc += src[(((i + j) % n) + n) % n] * k[j + rad];
+      out[i] = acc / sum;
+    }
+    return out;
+  }
+  function softAttack(src, tau) {                  // rises take about tau seconds, falls follow the source exactly
+    const n = src.length, out = Float32Array.from(src);
+    if (!n) return out;
+    const k = 1 - Math.exp(-1 / (tau * ENV_RATE));
+    let start = 0, lo = Infinity;                    // begin at the quietest sample; two laps so the loop seam is exact
+    for (let i = 0; i < n; i++) if (src[i] < lo) { lo = src[i]; start = i; }
+    let y = src[start];
+    for (let i = 1; i <= 2 * n; i++) {
+      const j = (start + i) % n, x = src[j];
+      y = x <= y ? x : y + (x - y) * k;
+      out[j] = y;
+    }
+    return out;
+  }
+  // The whisper is quiet most of the time: a perceptual (square-root) curve lets the ripple be seen during the
+  // whole voiced span, not only on its peaks. 0 stays 0 (with a soft knee, so silence stays perfectly still).
+  function perceptual(src) {
+    const out = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i++) { const e = Math.max(0, src[i]); out[i] = Math.min(1, e / Math.sqrt(e + 0.01) * Math.sqrt(1.01)); }
+    return out;
+  }
+  const ENV = {
+    assistant: softAttack(TL.env.assistant, 0.045),
+    entity: perceptual(smoothCircular(TL.env.entity, 1.5)),
+    breath: Float32Array.from(TL.env.breath),
+  };
+  function envAt(arr, t) {
+    const n = arr.length;
+    if (!n) return 0;
+    let x = (t * ENV_RATE) % n; if (x < 0) x += n;
+    const i = Math.floor(x), f = x - i;
+    return arr[i % n] * (1 - f) + arr[(i + 1) % n] * f;
+  }
+  // Cumulative breath: for every run of breath > 0 (runs may cross the loop seam), the fraction 0..1 already exhaled.
+  const BREATH_CUM = (function () {
+    const b = ENV.breath, n = b.length, out = new Float32Array(n), EPS = 0.004;
+    if (!n) return out;
+    let start = 0;                                   // begin scanning at a silent sample so runs are never split
+    for (let i = 0; i < n; i++) if (b[i] <= EPS) { start = i; break; }
+    let i = 0;
+    while (i < n) {
+      const a = (start + i) % n;
+      if (b[a] <= EPS) { i++; continue; }
+      let len = 0, total = 0;
+      while (len < n - i && b[(a + len) % n] > EPS) { total += b[(a + len) % n]; len++; }
+      let acc = 0;
+      for (let j = 0; j < len; j++) { acc += b[(a + j) % n]; out[(a + j) % n] = acc / total; }
+      i += len;
+    }
+    return out;
+  })();
+  function breathAge(t) {                            // seconds since the breath sounding at t began (0 if none)
+    const b = ENV.breath, n = b.length;
+    if (!n) return 0;
+    const x = (((t * ENV_RATE) % n) + n) % n;
+    let i = Math.floor(x), age = x - i, k = 0;
+    if (b[i] <= 0.004) return 0;
+    while (k < n && b[i] > 0.004) { i = (i - 1 + n) % n; age += 1; k++; }
+    return age / ENV_RATE;
+  }
+
+  // ------------------------------------------------------------------ timeline helpers
+  function segIndexAt(t) {
+    let idx = 0;
+    for (let i = 0; i < SEG.length; i++) if (SEG[i].t0 <= t) idx = i;
+    return idx;
+  }
+  const prevIndex = (i) => (i - 1 + SEG.length) % SEG.length;
+  function prevListen(i) {                           // the listen segment before segment i, wrapping around the loop
+    for (let k = 1; k < SEG.length; k++) {
+      const s = SEG[(i - k + SEG.length * 2) % SEG.length];
+      if (s.kind === 'listen') return s;
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------ text layout (per glyph, punctuation tightening, optical centring)
+  const layoutCache = new Map();
+  function layoutLine(text, size, weight, tracking) {
+    const key = size + '|' + weight + '|' + (tracking || 0) + '|' + text;
+    let L = layoutCache.get(key);
+    if (L) return L;
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const glyphs = [];
+    let pen = 0, inkL = Infinity, inkR = -Infinity;
+    const chars = Array.from(text);
+    for (let ci = 0; ci < chars.length; ci++) {
+      const ch = chars[ci], next = chars[ci + 1];
+      const m = ctx.measureText(ch);
+      const tight = (next !== undefined && next !== '」' && TIGHT_MID[ch] !== undefined) ? TIGHT_MID[ch] : TIGHT[ch];
+      const adv = (tight !== undefined ? tight * size : m.width) + (tracking || 0) * size;
+      const l = pen - m.actualBoundingBoxLeft, r = pen + m.actualBoundingBoxRight;
+      if (r - l > 0.01) { inkL = Math.min(inkL, l); inkR = Math.max(inkR, r); }
+      glyphs.push({ ch, x: pen });
+      pen += adv;
+    }
+    if (!isFinite(inkL)) { inkL = 0; inkR = pen; }
+    // Centre on the INK, not on the advance boxes: brackets and trailing 。 carry empty space that would push the line off axis.
+    L = { glyphs, size, inkL, inkR, inkW: inkR - inkL, mid: (inkL + inkR) / 2, font: `${weight} ${size}px ${FONT}` };
+    layoutCache.set(key, L);
+    return L;
+  }
+  // Draws glyphs [from, to) of a laid-out line, centred on cx. edgeAlpha (optional) is the relative alpha of the
+  // first and last glyph of the line (the brackets of the heard transcript). revealX (optional, canvas x): only
+  // glyphs to the left of it are shown (a glyph straddling it is proportionally dimmer).
+  function drawLine(L, cx, baseline, alpha, scale, edgeAlpha, from, to, revealX) {
+    if (alpha <= 0.002) return;
+    const s = scale || 1;
+    ctx.save();
+    ctx.translate(cx, baseline);
+    if (s !== 1) ctx.scale(s, s);
+    ctx.font = L.font;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const last = L.glyphs.length - 1;
+    const i1 = to === undefined ? last : to - 1;
+    for (let i = from || 0; i <= i1; i++) {
+      const g = L.glyphs[i];
+      let a = (edgeAlpha !== undefined && (i === 0 || i === last)) ? alpha * edgeAlpha : alpha;
+      if (revealX !== undefined) {
+        const x0 = cx + (g.x - L.mid) * s, adv = ((i < last ? L.glyphs[i + 1].x : g.x + L.size) - g.x) * s;
+        a *= clamp01((revealX - x0) / adv);
+        if (a <= 0.002) continue;
+      }
+      ctx.fillStyle = ink(a);
+      ctx.fillText(g.ch, g.x - L.mid, 0);
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------------ ring: per-segment state, as 72 elements
+  // Every ring state is described the same way so any two states can be blended: element i sits at angle i*5deg
+  // (clockwise from the top) at distance r[i], is w[i] thick, has alpha a[i]; `join` = 1 means the elements are
+  // stretched along the circle until they touch (a solid line), 0 means they are round dots.
+  // A solid circle of radius 0 and thickness 10 is a 5 px dot: that is the standby state.
+  const N = RING.dots, STEP = 360 / N;
+  function newRing() { return { r: new Float32Array(N), w: new Float32Array(N), a: new Float32Array(N), join: 0, glow: 0, halo: 0 }; }
+  const angDist = (a, b) => { const d = Math.abs((((a - b) % 360) + 540) % 360 - 180); return d; };
+
+  function ringState(seg, ts, out) {                 // ts = time on this segment's own clock (may run past the loop end)
+    if (seg.kind === 'answer') {
+      const a = envAt(ENV.assistant, ts);
+      const r = RING.R * (seg.hush ? RING.hushScale : 1) * (1 + 0.035 * a);
+      const w = seg.hush ? 3 + 1.5 * a : 5 + 3 * a;
+      const al = seg.hush ? 0.45 + 0.15 * a : 0.85 + 0.15 * a;
+      out.r.fill(r); out.w.fill(w); out.a.fill(al);
+      out.join = 1;
+      out.glow = (0.30 + 0.35 * a) * (seg.hush ? 0.4 : 1);
+      out.halo = (0.08 + 0.14 * a) * (seg.hush ? 0.4 : 1);
+    } else if (seg.kind === 'listen') {
+      const near = seg.near || 0, angle = seg.angle || 0;
+      const spread = 16 + 20 * near;
+      const base = RING.R * (seg.hush ? RING.hushScale : 1);   // hushed: a smaller circle of the same dots
+      const mul = seg.hush ? RING.hushDotMul : 1;
+      const push = 16 * (0.5 + 0.5 * near);
+      const breathe = 0.92 + 0.08 * Math.sin((ts - seg.t0) / 1.6 * Math.PI * 2);   // +-8 % of the arc, period 1.6 s
+      for (let i = 0; i < N; i++) {
+        const d = angDist(i * STEP, angle);
+        const wgt = Math.exp(-(d / spread) * (d / spread));
+        const dr = Math.sqrt(d * d + 196) - 14;       // same distance with the kink at the source rounded off (no pointed crest)
+        const local = envAt(ENV.entity, ts - dr / 400) * Math.exp(-dr / 70);        // ripple travelling both ways round
+        const r = base + push * local;
+        out.r[i] = r;
+        // dot diameter; never more than 92 % of the dot pitch, so neighbouring dots stay separate beads
+        out.w[i] = Math.min(2 * (RING.dotR + (2.2 + 2.5 * near) * wgt), 0.92 * r * STEP * Math.PI / 180);
+        out.a[i] = mul * Math.min(1, RING.dotA + 0.62 * wgt * breathe + 0.45 * local);
+      }
+      out.join = 0; out.glow = 0; out.halo = 0;
+    } else {                                         // standby: one dim dot
+      out.r.fill(0); out.w.fill(2 * SLEEP.dotR); out.a.fill(SLEEP.dotA);
+      out.join = 1; out.glow = 0; out.halo = 0;
+    }
+    return out;
+  }
+  // The awake ring O collapsing into / opening out of the standby dot. q = 1 fully awake .. 0 asleep.
+  // Purely geometric: the circle shrinks at its own (capped) thickness until its outer edge is the dot's edge,
+  // then the hole closes. A thin circle collapses to a point; it never fattens into a donut on the way.
+  function blendSleep(O, q) {
+    const o = ringMix, pitch = STEP * Math.PI / 180;
+    for (let i = 0; i < N; i++) {
+      const rb = O.r[i] * q;
+      const w = Math.min(O.w[i], Math.max(SLEEP.thinW, 0.92 * rb * pitch));
+      const outer = Math.max(SLEEP.dotR, rb + w / 2), inner = Math.max(0, rb - w / 2);
+      o.r[i] = (outer + inner) / 2;
+      o.w[i] = outer - inner;
+      o.a[i] = lerp(SLEEP.dotA, O.a[i], q);
+    }
+    o.join = lerp(1, O.join, q);
+    o.glow = O.glow * q;
+    o.halo = O.halo * q;
+    return o;
+  }
+
+  const ringA = newRing(), ringB = newRing(), ringMix = newRing();
+  function blendRing(P, C, pShape, pSize) {
+    const o = ringMix;
+    for (let i = 0; i < N; i++) {
+      o.r[i] = lerp(P.r[i], C.r[i], pSize);
+      o.a[i] = lerp(P.a[i], C.a[i], pSize);
+      o.w[i] = lerp(P.w[i], C.w[i], pShape);
+    }
+    o.join = lerp(P.join, C.join, pShape);
+    o.glow = lerp(P.glow, C.glow, pShape);
+    o.halo = lerp(P.halo, C.halo, pShape);
+    return o;
+  }
+
+  function glowBand(r0, w, sigma, alpha) {           // the stroke (radius r0, width w) gaussian-blurred by sigma, added on top
+    if (alpha < 0.004) return;
+    const ext = 3.2 * sigma + w / 2;
+    const ri = Math.max(0, r0 - ext), ro = r0 + ext;
+    const g = ctx.createRadialGradient(CX, RING.cy, ri, CX, RING.cy, ro);
+    const K = 36, q = sigma * Math.SQRT2;
+    for (let k = 0; k <= K; k++) {
+      const d = ri + (ro - ri) * k / K - r0;
+      const v = k === K ? 0 : 0.5 * (erf((d + w / 2) / q) - erf((d - w / 2) / q));
+      g.addColorStop(k / K, ink(alpha * v));
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(CX, RING.cy, ro, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRing(S) {
+    const cy = RING.cy;
+    ctx.save();
+    // 'lighten' on the opaque black canvas: overlapping elements never add up, so a line that is breaking into
+    // dots (or dots closing into a line) keeps an even tone.
+    ctx.globalCompositeOperation = 'lighten';
+    if (S.join >= 0.999) {
+      const r = S.r[0], w = S.w[0];
+      ctx.beginPath();
+      if (r <= w / 2) {                              // the circle has closed up: a disc
+        ctx.arc(CX, cy, r + w / 2, 0, Math.PI * 2);
+        ctx.fillStyle = inkSolid(S.a[0]);
+        ctx.fill();
+      } else {
+        ctx.arc(CX, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = w;
+        ctx.strokeStyle = inkSolid(S.a[0]);
+        ctx.stroke();
+      }
+    } else {
+      const half = (STEP / 2) * S.join * Math.PI / 180;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < N; i++) {
+        const th = (i * STEP - 90) * Math.PI / 180;  // canvas angle (0 = +x); ours is clockwise from the top
+        const r = S.r[i], w = S.w[i];
+        ctx.beginPath();
+        if (half * r < 0.05) {
+          ctx.arc(CX + r * Math.cos(th), cy + r * Math.sin(th), w / 2, 0, Math.PI * 2);
+          ctx.fillStyle = inkSolid(S.a[i]);
+          ctx.fill();
+        } else {
+          ctx.arc(CX, cy, r, th - half, th + half);
+          ctx.lineWidth = w;
+          ctx.strokeStyle = inkSolid(S.a[i]);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    if (S.glow > 0.004 || S.halo > 0.004) {
+      let r = 0, w = 0;
+      for (let i = 0; i < N; i++) { r += S.r[i]; w += S.w[i]; }
+      r /= N; w /= N;
+      glowBand(r, w, 14, S.glow);
+      glowBand(r, w, 30, S.halo);
+      // stroke + glow may add up to more than the ink: clamp every channel to the ink colour (never pure white)
+      const ext = Math.ceil(r + 3.2 * 30 + w / 2) + 2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'darken';
+      ctx.fillStyle = `rgb(${INK[0]},${INK[1]},${INK[2]})`;
+      ctx.fillRect(CX - ext, cy - ext, 2 * ext, 2 * ext);
+      ctx.restore();
+    }
+  }
+
+  function drawBreath(t, strength) {                 // standby: a hairline circle swelling out of the dot with each breath
+    if (strength <= 0.002) return;
+    const e = envAt(ENV.breath, t);
+    if (e <= 0.004) return;
+    const cum = envAt(BREATH_CUM, t);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighten';
+    ctx.beginPath();
+    ctx.arc(CX, RING.cy, lerp(SLEEP.breathR0, SLEEP.breathR1, cum), 0, Math.PI * 2);
+    ctx.lineWidth = SLEEP.breathW;
+    ctx.strokeStyle = inkSolid(SLEEP.breathA * Math.sqrt(e) * strength);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------------ state label (+ microphone glyph)
+  function labelSpec(i) {
+    const seg = SEG[i];
+    if (seg.kind === 'listen' && seg.label) {
+      const before = prevListen(i);
+      return { text: seg.label, mic: true, isNew: !before || before.label !== seg.label };
+    }
+    // the hush label is "new" the first time the assistant lowers its voice (not on every further hushed answer)
+    if (seg.kind === 'answer' && seg.hush) return { text: LABEL.hushText, mic: false, isNew: !SEG[prevIndex(i)].hush };
+    return null;
+  }
+  function labelAlpha(spec, dt) {                    // dt = time since the label's segment began
+    if (!spec) return 0;
+    const fin = prog(dt, LABEL.fadeIn);
+    // a label whose wording changed arrives bright, is held long enough to be read, then settles
+    if (!spec.mic) return (spec.isNew ? lerp(LABEL.hushAlphaNew, LABEL.hushAlpha, prog(dt - LABEL.fadeIn, LABEL.relax)) : LABEL.hushAlpha) * fin;
+    const level = spec.isNew ? lerp(LABEL.alphaNew, LABEL.alpha, prog(dt - LABEL.fadeIn - LABEL.hold, LABEL.relax)) : LABEL.alpha;
+    return level * fin;
+  }
+  const MIC = { w: 20.6, h: 30 };
+  function drawMic(x, cy, alpha) {                   // x = left edge of the glyph, cy = its vertical centre; 30 px high
+    const cx = x + MIC.w / 2, top = cy - 15;
+    ctx.save();
+    ctx.fillStyle = ink(alpha);
+    ctx.strokeStyle = ink(alpha);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // capsule
+    ctx.beginPath();
+    ctx.roundRect(cx - 5.2, top, 10.4, 18.6, 5.2);
+    ctx.fill();
+    // cradle, stem and foot: ONE path, stroked once, so translucent strokes never stack where they meet
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, top + 11.2);
+    ctx.lineTo(cx - 9, top + 13.4);
+    ctx.arc(cx, top + 13.4, 9, Math.PI, 0, true);
+    ctx.lineTo(cx + 9, top + 11.2);
+    ctx.moveTo(cx, top + 22.4);
+    ctx.lineTo(cx, top + 28.7);
+    ctx.moveTo(cx - 5.4, top + 28.7);
+    ctx.lineTo(cx + 5.4, top + 28.7);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawLabel(spec, alpha) {
+    if (!spec || alpha <= 0.002) return;
+    const L = layoutLine(spec.text, LABEL.size, LABEL.weight, LABEL.tracking);
+    if (!spec.mic) { drawLine(L, CX, LABEL.baseline, alpha); return; }
+    const total = MIC.w + LABEL.gap + L.inkW;
+    const x0 = CX - total / 2;
+    drawMic(x0, LABEL.baseline - 0.37 * LABEL.size, alpha);
+    drawLine(L, x0 + MIC.w + LABEL.gap + L.inkW / 2, LABEL.baseline, alpha);
+  }
+
+  // ------------------------------------------------------------------ heard transcript
+  function drawHeard(seg, ts, mult) {                // seg = a listen segment, ts = time on its clock
+    if (!seg || seg.kind !== 'listen' || !seg.stages || mult <= 0.002) return;
+    const st = seg.stages;
+    let i = -1;
+    for (let k = 0; k < st.length; k++) if (st[k].t <= ts) i = k;
+    if (i < 0) return;
+    const base = (0.45 + 0.35 * (seg.near || 0)) * mult;
+    const B = heardLayout(st[i].text);
+    const p = prog(ts - st[i].t, HEARD.xfade);
+    if (i === 0 || p >= 1) {
+      drawLine(B, CX, HEARD.baseline, base * (i === 0 ? p : 1), Math.min(1, CARD.maxW / B.inkW), HEARD.bracketAlpha);
+      return;
+    }
+    // Cross-fade to the next interim result. Whatever the two strings share at the start (at least the opening
+    // bracket) is drawn once and slides to its new place, so the line re-centres without a doubled image.
+    const A = heardLayout(st[i - 1].text);
+    const na = A.glyphs.length, nb = B.glyphs.length;
+    let k = 0;
+    while (k < na - 1 && k < nb - 1 && A.glyphs[k].ch === B.glyphs[k].ch) k++;
+    const sc = Math.min(1, CARD.maxW / Math.max(A.inkW, B.inkW));
+    const slide = ((B.glyphs[0].x - B.mid) - (A.glyphs[0].x - A.mid)) * sc;
+    // The closing bracket is one object too: it travels from its old place to its new one, and the changing
+    // glyphs only ever show to the left of it (the line grows behind its bracket; nothing overlaps).
+    const xa = (A.glyphs[na - 1].x - A.mid) * sc, xb = (B.glyphs[nb - 1].x - B.mid) * sc;
+    const xc = CX + lerp(xa, xb, p);
+    drawLine(A, CX + slide * p, HEARD.baseline, base, sc, HEARD.bracketAlpha, 0, k);
+    drawLine(A, CX + slide * p, HEARD.baseline, base * (1 - p), sc, HEARD.bracketAlpha, k, na - 1, xc);
+    drawLine(B, CX - slide * (1 - p), HEARD.baseline, base * p, sc, HEARD.bracketAlpha, k, nb - 1, xc);
+    drawLine(B, xc - xb, HEARD.baseline, base, sc, HEARD.bracketAlpha, nb - 1, nb);
+  }
+  const heardLayout = (text) => layoutLine('「' + text + '」', HEARD.size, HEARD.weight, 0);
+
+  // ------------------------------------------------------------------ reply cards
+  // When the screen goes to sleep just as a card is due to leave, the card does not fade out ahead of time:
+  // it goes out WITH the ring and the label (the 400 ms sleep fade), so the last line can be read to the end.
+  const cardEndCache = new Map();
+  function cardEnd(rep) {
+    let e = cardEndCache.get(rep);
+    if (e) return e;
+    e = { t: rep.t1, sleep: false };
+    for (const shift of [0, D]) for (const s of SEG) {
+      if (s.kind === 'standby' && Math.abs(s.t0 + shift - rep.t1) <= 1 / window.FPS + 1e-3) e = { t: s.t0 + shift + DUR.sleepFade, sleep: true };
+    }
+    cardEndCache.set(rep, e);
+    return e;
+  }
+  function cardAlpha(rep, tt) {                      // tt on the same clock as rep.t0 / rep.t1
+    const style = rep.hush ? CARD.hushed : CARD.normal;
+    const end = cardEnd(rep);
+    let a = style.alpha;
+    for (const shift of [0, D]) {                    // segments, also one loop later (a card may outlive the seam)
+      for (const s of SEG) {
+        const s0 = s.t0 + shift;
+        if (s0 < rep.t0 - 1e-6 || s0 >= end.t || tt < s0) continue;
+        if (s.kind === 'listen') a = lerp(a, Math.min(a, CARD.dim), prog(tt - s0, CARD.dimDur));   // step back for the transcript
+        else if (s.kind === 'standby') a *= 1 - prog(tt - s0, DUR.sleepFade);
+      }
+    }
+    return end.sleep ? a : a * (1 - prog(tt - (rep.t1 - CARD.out), CARD.out));
+  }
+  function drawCard(rep, tt) {
+    const lines = rep.lines || [];
+    if (!lines.length || tt >= cardEnd(rep).t) return;
+    const style = rep.hush ? CARD.hushed : CARD.normal;
+    const alpha = cardAlpha(rep, tt);
+    if (alpha <= 0.002) return;
+    const layouts = lines.map((ln) => layoutLine(ln.text, style.size, style.weight, 0));
+    let widest = 0;
+    for (const L of layouts) widest = Math.max(widest, L.inkW);
+    const scale = Math.min(1, CARD.maxW / widest);
+    // A card that had to be scaled down keeps its optical centre (it shrinks about its middle, not about line 1).
+    const first0 = lines.length === 1 ? style.one : style.two - (lines.length - 2) * style.lh / 2;
+    const span = (lines.length - 1) * style.lh / 2;
+    const first = (first0 + span - OPTICAL * style.size) + (OPTICAL * style.size - span) * scale;
+    for (let i = 0; i < lines.length; i++) {
+      const lt = lines[i].t;
+      // A line due at or before t = 0 is simply there on the first frame (the hook); otherwise 140 ms fade + settle.
+      const p = (lt <= 0 && tt >= 0) ? 1 : prog(tt - lt, CARD.lineIn);
+      if (tt < lt || p <= 0) continue;
+      drawLine(layouts[i], CX, first + i * style.lh * scale + CARD.settle * (1 - p), alpha * p, scale);
+    }
+  }
+
+  // ------------------------------------------------------------------ the frame
+  function render(tIn) {
+    const t = wrapT(tIn);
+    const ci = segIndexAt(t), pi = prevIndex(ci);
+    const cur = SEG[ci], prv = SEG[pi];
+    const dt = t - cur.t0;                           // time into the current segment
+    const tp = prv.t0 <= cur.t0 ? t : t + D;         // the same instant on the previous segment's clock (loop seam)
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.filter = 'none';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    // --- ring: previous state (still evolving on its own clock) blended into the current one
+    const toSleep = cur.kind === 'standby', fromSleep = prv.kind === 'standby';
+    const shapeDur = toSleep ? DUR.sleep : DUR.shape;
+    const sizeDur = toSleep ? DUR.sleep : fromSleep ? DUR.shape : (prv.hush !== cur.hush ? DUR.hush : DUR.shape);
+    const pShape = prog(dt, shapeDur), pSize = prog(dt, sizeDur);
+    const C = ringState(cur, t, ringB);
+    const S = (pShape >= 1 && pSize >= 1) ? C
+      : toSleep ? blendSleep(ringState(prv, tp, ringA), 1 - pSize)
+      : fromSleep ? blendSleep(C, pSize)
+      : blendRing(ringState(prv, tp, ringA), C, pShape, pSize);
+    // a breath that began while asleep is drawn to its end: it fades with its own envelope as the dot opens
+    // (and never outstays the wake by more than 0.4 s, whatever the audio does)
+    drawBreath(t, toSleep ? 1 : (fromSleep && breathAge(t) > dt) ? 1 - clamp01((dt - 0.15) / 0.25) : 0);
+    drawRing(S);
+
+    // --- state label: the previous one leaves, the current one arrives
+    // When one wording replaces another on the same line they fade THROUGH (old out first, new in after),
+    // so two strings are never legible on top of each other.
+    const prevSpec = labelSpec(pi), curSpec = labelSpec(ci);
+    const swap = !!(prevSpec && curSpec);
+    const outDur = swap ? LABEL.swapOut : cur.kind === 'standby' ? DUR.sleepFade : DUR.labelOut;
+    const prevSwap = !!(prevSpec && labelSpec(prevIndex(pi)));
+    drawLabel(prevSpec, labelAlpha(prevSpec, tp - prv.t0 - (prevSwap ? LABEL.swapDelay : 0)) * (1 - prog(dt, outDur)));
+    drawLabel(curSpec, labelAlpha(curSpec, dt - (swap ? LABEL.swapDelay : 0)));
+
+    // --- heard transcript
+    if (cur.kind === 'listen') {
+      drawHeard(cur, t, 1);
+    } else if (cur.kind === 'answer' && prv.kind === 'listen') {
+      // the question just answered lingers (stepping back a little once the answer is under way), and is always
+      // gone before the next segment begins
+      const hold = Math.max(0, Math.min(HEARD.hold, (cur.t1 - cur.t0) - HEARD.out));
+      const m = lerp(1, HEARD.keep, prog(dt - HEARD.dimDelay, HEARD.dimDur)) * (1 - prog(dt - hold, HEARD.out));
+      drawHeard(prv, tp, m);
+    }
+
+    // --- reply cards (their own clock; state before t = 0 is the state one loop earlier)
+    for (const rep of REPLIES) {
+      drawCard(rep, t);
+      if (cardEnd(rep).t > D) drawCard(rep, t + D);
+    }
+
+    if (DEBUG) drawDebug(t, cur, prv, pShape);
+  }
+
+  function drawDebug(t, cur, prv, p) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(0,255,160,0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(SAFE.x0 + 0.5, SAFE.y0 + 0.5, SAFE.x1 - SAFE.x0 - 1, SAFE.y1 - SAFE.y0 - 1);
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(CX + 0.5, SAFE.y0); ctx.lineTo(CX + 0.5, SAFE.y1);
+    for (const y of [HEARD.baseline, RING.cy, LABEL.baseline, CARD.normal.one, CARD.normal.two, CARD.normal.two + CARD.normal.lh]) {
+      ctx.moveTo(SAFE.x0, y + 0.5); ctx.lineTo(SAFE.x1, y + 0.5);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(0,255,160,0.9)';
+    ctx.font = '24px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const name = cur.kind + (cur.hush ? ' (hush)' : '');
+    ctx.fillText(`t=${t.toFixed(3)}  f=${Math.round(t * window.FPS)}  ${cur.id} ${name}  <- ${prv.id}  p=${p.toFixed(2)}`, SAFE.x0 + 10, SAFE.y0 + 30);
+    ctx.fillText(`env a=${envAt(ENV.assistant, t).toFixed(2)} e=${envAt(ENV.entity, t).toFixed(2)} b=${envAt(ENV.breath, t).toFixed(2)}`, SAFE.x0 + 10, SAFE.y0 + 60);
+    ctx.restore();
+  }
+
+  window.render = render;
+
+  // ------------------------------------------------------------------ fonts, first paint
+  const allText = [LABEL.hushText, '「」'].concat(
+    SEG.map((s) => (s.label || '') + (s.stages || []).map((x) => x.text).join('')),
+    REPLIES.map((r) => (r.lines || []).map((l) => l.text).join(''))).join('');
+  window.ready = Promise.all([500, 700].map((w) => document.fonts.load(`${w} 40px ${FONT}`, allText)))
+    .then(() => document.fonts.ready)
+    .then(() => {
+      if (!document.fonts.check(`700 40px ${FONT}`, 'は')) console.error('font not loaded: assets/fonts/NotoSansJP-VF.ttf');
+      layoutCache.clear();
+      render(0);
+    });
+
+  if (QUERY.get('play') === '1') {                    // browser preview only; the capture tool never uses this
+    document.body.classList.add('fit');
+    window.ready.then(() => {
+      const start = performance.now();
+      const tick = () => { render(((performance.now() - start) / 1000) % D); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
+})();
+</script>
+</body>
+</html>
