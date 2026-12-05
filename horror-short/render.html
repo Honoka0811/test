@@ -58,7 +58,7 @@
   // `dimDelay` after the answer starts, and stays up to `hold` seconds (never past the end of the answer).
   // A change of interim text takes exactly two frames (see drawHeard), so every swap looks the same in the encoded film.
   const HEARD = { baseline: 470, size: 52, weight: 500, bracketAlpha: 0.70, xfade: 2 / 30, keep: 0.85, dimDelay: 0.40, dimDur: 0.25,
-                  hold: 2.0, out: 0.35, alphaFar: 0.55, alphaNear: 0.90 };
+                  hold: 2.0, out: 0.35, alphaFar: 0.64, alphaNear: 0.90 };
   // The state label carries the story for viewers with the sound off (遠く -> 近く -> 後ろ -> すぐ後ろ -> 右後ろ -> 耳元):
   // it is sized to stay readable when the frame is only 360 px wide, and the part that changes (the words before
   // `split`) is set heavier and brighter than the rest, so the approach can be followed at a glance.
@@ -77,7 +77,9 @@
   // (beads never wider than their pitch), so the picture never passes through a heavy donut.
   // The breath hairline swells out of the dot.
   // While asleep the dot swells once, slowly (still on, still listening): a black screen must not read as "the end".
-  const SLEEP = { dotR: 6, dotA: 0.30, pulse: 0.7, pulseR: 0.25, thinW: 3, breathW: 2.5, breathA: 0.32, breathR0: 5, breathR1: 50 };
+  // The swell has to be visible on a dimmed phone at feed size: alpha 0.30 -> 0.75, radius 6 -> 9 px, and back.
+  // breathOut: the breath hairline fades over the last frames of the standby instead of being cut at the wake.
+  const SLEEP = { dotR: 6, dotA: 0.30, pulse: 1.5, pulseR: 0.5, thinW: 3, breathW: 2.5, breathA: 0.32, breathR0: 5, breathR1: 50, breathOut: 0.13 };
   const TIGHT = { '、': 0.55, '。': 0.55 };        // full-width marks whose glyph box is half empty
   const TIGHT_MID = { '。': 0.80 };                // a full stop INSIDE a line keeps a visible sentence break
   const OPTICAL = 0.37;                           // height of the optical centre of a line above its baseline, in em
@@ -501,28 +503,29 @@
       drawLine(B, CX, HEARD.baseline, base * (i === 0 ? p : 1), Math.min(1, CARD.maxW / B.inkW), HEARD.bracketAlpha);
       return;
     }
-    // Cross-fade to the next interim result. Whatever the two strings share at the start (at least the opening
-    // bracket) is drawn once and slides to its new place, so the line re-centres without a doubled image.
+    // Change to the next interim result. Whatever the two strings share at the start (at least the opening
+    // bracket) is drawn once, so the line re-centres without a doubled image.
     const A = heardLayout(st[i - 1].text);
     const na = A.glyphs.length, nb = B.glyphs.length;
     let k = 0;
     while (k < na - 1 && k < nb - 1 && A.glyphs[k].ch === B.glyphs[k].ch) k++;
     const sc = Math.min(1, CARD.maxW / Math.max(A.inkW, B.inkW));
     const slide = ((B.glyphs[0].x - B.mid) - (A.glyphs[0].x - A.mid)) * sc;
-    // The closing bracket is one object too: it travels from its old place to its new one, and the changing
-    // glyphs only ever show to the left of it (the line grows behind its bracket; nothing overlaps).
-    const xa = (A.glyphs[na - 1].x - A.mid) * sc, xb = (B.glyphs[nb - 1].x - B.mid) * sc;
-    const xc = CX + lerp(xa, xb, p);
     // The swap is sequenced, not overlapped: the old tail goes out in the first half, the new tail comes in during
-    // the second half, and both are clipped at the bracket, so no two glyphs are ever legible on top of each other.
+    // the second half. The layout changes in one step between the two halves (q): in the encoded film the first
+    // frame is the OLD line with its tail dimmed, the second is the NEW line with its tail dimmed. The line is never
+    // shown half-way (a bracket that has already left its text, with a hole in front of it).
     const u = clamp01((ts - at(i)) / HEARD.xfade);
-    drawLine(A, CX + slide * p, HEARD.baseline, base, sc, HEARD.bracketAlpha, 0, k);
+    const q = u < 0.5 ? 0 : 1;
+    const xa = (A.glyphs[na - 1].x - A.mid) * sc, xb = (B.glyphs[nb - 1].x - B.mid) * sc;
+    const xc = CX + lerp(xa, xb, q);                 // the closing bracket; the changing glyphs only ever show to the left of it
+    drawLine(A, CX + slide * q, HEARD.baseline, base, sc, HEARD.bracketAlpha, 0, k);
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, xc, H);
     ctx.clip();
-    drawLine(A, CX + slide * p, HEARD.baseline, base * (1 - clamp01(2 * u)), sc, HEARD.bracketAlpha, k, na - 1);
-    drawLine(B, CX - slide * (1 - p), HEARD.baseline, base * clamp01(2 * u - 1), sc, HEARD.bracketAlpha, k, nb - 1);
+    drawLine(A, CX + slide * q, HEARD.baseline, base * (1 - clamp01(2 * u)), sc, HEARD.bracketAlpha, k, na - 1);
+    drawLine(B, CX - slide * (1 - q), HEARD.baseline, base * clamp01(2 * u - 1), sc, HEARD.bracketAlpha, k, nb - 1);
     ctx.restore();
     drawLine(B, xc - xb, HEARD.baseline, base, sc, HEARD.bracketAlpha, nb - 1, nb);
   }
@@ -608,7 +611,7 @@
       : blendRing(ringState(prv, tp, ringA), C, pShape, pSize);
     // a breath that began while asleep is drawn to its end: it fades with its own envelope as the dot opens
     // (and never outstays the wake by more than 0.4 s, whatever the audio does)
-    drawBreath(t, toSleep ? 1 : (fromSleep && breathAge(t) > dt) ? 1 - clamp01((dt - 0.15) / 0.25) : 0);
+    drawBreath(t, toSleep ? clamp01((cur.t1 - t) / SLEEP.breathOut) : (fromSleep && breathAge(t) > dt) ? 1 - clamp01((dt - 0.15) / 0.25) : 0);
     drawRing(S);
 
     // --- state label: the previous one leaves, the current one arrives
