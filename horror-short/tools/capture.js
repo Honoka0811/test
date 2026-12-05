@@ -90,6 +90,7 @@ const GRAB = async (t) => {
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
       '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-c:v', 'libx264', '-crf', String(crf), '-preset', preset, ...tune,
+      '-refs', '4', '-level', '4.2',                 // 1080x1920 で Level 4.2 に収める(preset slow の既定 5 枚だと 5.0 になり、古い端末のデコーダが嫌う)
       '-x264-params', 'keyint=30:min-keyint=30:scenecut=0:open-gop=0',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-video_track_timescale', '15360', seg]);

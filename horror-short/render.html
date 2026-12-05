@@ -56,16 +56,19 @@
   const RING = { cy: 790, R: 170, dots: 72, dotR: 2.6, dotA: 0.38, hushScale: 0.74, hushDotMul: 0.75 };
   // The answered question stays bright long enough to be read without sound: it steps back to `keep` only
   // `dimDelay` after the answer starts, and stays up to `hold` seconds (never past the end of the answer).
-  const HEARD = { baseline: 470, size: 46, weight: 500, bracketAlpha: 0.70, xfade: 0.080, keep: 0.85, dimDelay: 0.40, dimDur: 0.25,
-                  hold: 2.0, out: 0.35 };
-  // The state label carries the story for viewers with the sound off (遠く -> 近く -> 後ろ -> すぐ後ろ -> 耳元):
-  // it is sized to stay readable when the frame is only 360 px wide.
-  const LABEL = { baseline: 1040, size: 38, weight: 500, tracking: 0.06, alpha: 0.72, alphaNew: 0.95, hold: 0.50, relax: 0.70,
-                  fadeIn: 0.20, hushText: TL.hushLabel || '小声で応答中', hushAlpha: 0.58, hushAlphaNew: 0.85, gap: 14,
+  // A change of interim text takes exactly two frames (see drawHeard), so every swap looks the same in the encoded film.
+  const HEARD = { baseline: 470, size: 52, weight: 500, bracketAlpha: 0.70, xfade: 2 / 30, keep: 0.85, dimDelay: 0.40, dimDur: 0.25,
+                  hold: 2.0, out: 0.35, alphaFar: 0.55, alphaNear: 0.90 };
+  // The state label carries the story for viewers with the sound off (遠く -> 近く -> 後ろ -> すぐ後ろ -> 右後ろ -> 耳元):
+  // it is sized to stay readable when the frame is only 360 px wide, and the part that changes (the words before
+  // `split`) is set heavier and brighter than the rest, so the approach can be followed at a glance.
+  const LABEL = { baseline: 1054, size: 44, weight: 500, headWeight: 700, headBoost: 1.2, split: ['の声', 'で応答中'],
+                  tracking: 0.06, alpha: 0.78, alphaNew: 0.95, hold: 0.50, relax: 0.70,
+                  fadeIn: 0.20, hushText: TL.hushLabel || '小声で応答中', hushAlpha: 0.66, hushAlphaNew: 0.92, gap: 16,
                   swapOut: 0.150, swapDelay: 0.100 };
   const CARD = {
     normal: { size: 80, weight: 700, lh: 112, one: 1270, two: 1215, alpha: 1.0 },
-    hushed: { size: 58, weight: 500, lh: 84, one: 1262, two: 1220, alpha: 0.62 },   // same optical centre as the normal card
+    hushed: { size: 66, weight: 500, lh: 94, one: 1265, two: 1218, alpha: 0.85 },   // same optical centre as the normal card
     maxW: 780, lineIn: 0.140, settle: 10, out: 0.150, dim: 0.32, dimDur: 0.250,
     hushOut: 0.200,                                // a card leaves this fast when the assistant changes its voice (normal <-> hushed)
   };
@@ -73,7 +76,8 @@
   // Standby: one dim dot. While the ring collapses into it (or opens out of it) its elements thin down to thinW
   // (beads never wider than their pitch), so the picture never passes through a heavy donut.
   // The breath hairline swells out of the dot.
-  const SLEEP = { dotR: 6, dotA: 0.30, thinW: 3, breathW: 2.5, breathA: 0.32, breathR0: 5, breathR1: 50 };
+  // While asleep the dot swells once, slowly (still on, still listening): a black screen must not read as "the end".
+  const SLEEP = { dotR: 6, dotA: 0.30, pulse: 0.7, pulseR: 0.25, thinW: 3, breathW: 2.5, breathA: 0.32, breathR0: 5, breathR1: 50 };
   const TIGHT = { '、': 0.55, '。': 0.55 };        // full-width marks whose glyph box is half empty
   const TIGHT_MID = { '。': 0.80 };                // a full stop INSIDE a line keeps a visible sentence break
   const OPTICAL = 0.37;                           // height of the optical centre of a line above its baseline, in em
@@ -206,7 +210,7 @@
     }
     if (!isFinite(inkL)) { inkL = 0; inkR = pen; }
     // Centre on the INK, not on the advance boxes: brackets and trailing 。 carry empty space that would push the line off axis.
-    L = { glyphs, size, inkL, inkR, inkW: inkR - inkL, mid: (inkL + inkR) / 2, font: `${weight} ${size}px ${FONT}` };
+    L = { glyphs, size, inkL, inkR, inkW: inkR - inkL, mid: (inkL + inkR) / 2, adv: pen, font: `${weight} ${size}px ${FONT}` };
     layoutCache.set(key, L);
     return L;
   }
@@ -271,7 +275,10 @@
       }
       out.join = 0; out.glow = 0; out.halo = 0;
     } else {                                         // standby: one dim dot
-      out.r.fill(0); out.w.fill(2 * SLEEP.dotR); out.a.fill(SLEEP.dotA);
+      // one slow swell between the end of the collapse and the wake (exactly dotA at both ends, so nothing jumps)
+      const u = clamp01((ts - seg.t0 - DUR.sleep) / Math.max(0.1, seg.t1 - seg.t0 - DUR.sleep));
+      const k = 0.5 - 0.5 * Math.cos(u * 2 * Math.PI);
+      out.r.fill(0); out.w.fill(2 * SLEEP.dotR * (1 + SLEEP.pulseR * k)); out.a.fill(SLEEP.dotA * (1 + SLEEP.pulse * k));
       out.join = 1; out.glow = 0; out.halo = 0;
     }
     return out;
@@ -414,11 +421,11 @@
     if (!spec) return 0;
     const fin = prog(dt, LABEL.fadeIn);
     // a label whose wording changed arrives bright, is held long enough to be read, then settles
-    if (!spec.mic) return (spec.isNew ? lerp(LABEL.hushAlphaNew, LABEL.hushAlpha, prog(dt - LABEL.fadeIn, LABEL.relax)) : LABEL.hushAlpha) * fin;
+    if (!spec.mic) return (spec.isNew ? lerp(LABEL.hushAlphaNew, LABEL.hushAlpha, prog(dt - LABEL.fadeIn - LABEL.hold, LABEL.relax)) : LABEL.hushAlpha) * fin;
     const level = spec.isNew ? lerp(LABEL.alphaNew, LABEL.alpha, prog(dt - LABEL.fadeIn - LABEL.hold, LABEL.relax)) : LABEL.alpha;
     return level * fin;
   }
-  const MIC_K = 34 / 30;                             // the glyph is designed on a 20.6 x 30 grid and drawn 34 px high
+  const MIC_K = 39 / 30;                             // the glyph is designed on a 20.6 x 30 grid and drawn 39 px high
   const MIC = { w: 20.6 * MIC_K, h: 30 * MIC_K };
   function drawMic(x, cy, alpha) {                   // x = left edge of the glyph, cy = its vertical centre
     ctx.save();
@@ -447,26 +454,49 @@
     ctx.stroke();
     ctx.restore();
   }
+  const labelCache = new Map();
+  function labelLayout(text) {                       // one or two runs: [the part that changes, heavier] [the rest]
+    let LL = labelCache.get(text);
+    if (LL) return LL;
+    let k = -1;
+    for (const m of LABEL.split) { const j = text.indexOf(m); if (j > 0 && (k < 0 || j < k)) k = j; }
+    if (k < 0) {
+      const L = layoutLine(text, LABEL.size, LABEL.weight, LABEL.tracking);
+      LL = { runs: [{ L, x: 0, head: false }], inkL: L.inkL, inkR: L.inkR };
+    } else {
+      const A = layoutLine(text.slice(0, k), LABEL.size, LABEL.headWeight, LABEL.tracking);
+      const B = layoutLine(text.slice(k), LABEL.size, LABEL.weight, LABEL.tracking);
+      LL = { runs: [{ L: A, x: 0, head: true }, { L: B, x: A.adv, head: false }], inkL: A.inkL, inkR: A.adv + B.inkR };
+    }
+    LL.inkW = LL.inkR - LL.inkL;
+    labelCache.set(text, LL);
+    return LL;
+  }
   function drawLabel(spec, alpha) {
     if (!spec || alpha <= 0.002) return;
-    const L = layoutLine(spec.text, LABEL.size, LABEL.weight, LABEL.tracking);
-    if (!spec.mic) { drawLine(L, CX, LABEL.baseline, alpha); return; }
-    const total = MIC.w + LABEL.gap + L.inkW;
-    const x0 = CX - total / 2;
-    drawMic(x0, LABEL.baseline - 0.37 * LABEL.size, alpha);
-    drawLine(L, x0 + MIC.w + LABEL.gap + L.inkW / 2, LABEL.baseline, alpha);
+    const LL = labelLayout(spec.text);
+    const total = (spec.mic ? MIC.w + LABEL.gap : 0) + LL.inkW;
+    let x = CX - total / 2;                          // left edge of the whole group (glyph + text), centred on the axis
+    if (spec.mic) { drawMic(x, LABEL.baseline - 0.37 * LABEL.size, alpha); x += MIC.w + LABEL.gap; }
+    for (const r of LL.runs) {                       // drawLine centres a run on its ink: give it the centre that puts its pen at x - inkL + r.x
+      drawLine(r.L, x - LL.inkL + r.x + r.L.mid, LABEL.baseline, r.head ? Math.min(1, alpha * LABEL.headBoost) : alpha);
+    }
   }
 
   // ------------------------------------------------------------------ heard transcript
   function drawHeard(seg, ts, mult) {                // seg = a listen segment, ts = time on its clock
     if (!seg || seg.kind !== 'listen' || !seg.stages || mult <= 0.002) return;
     const st = seg.stages;
+    // A change of text is locked to the frame grid (it starts half a frame before the nearest frame), so that the
+    // encoded film always shows it the same way: [old tail at half] [new tail at half] [new text]. Never an empty frame.
+    const FR = 1 / window.FPS;
+    const at = (k) => (k === 0 ? st[k].t : (Math.round(st[k].t / FR) - 0.5) * FR);
     let i = -1;
-    for (let k = 0; k < st.length; k++) if (st[k].t <= ts) i = k;
+    for (let k = 0; k < st.length; k++) if (at(k) <= ts) i = k;
     if (i < 0) return;
-    const base = (0.45 + 0.35 * (seg.near || 0)) * mult;
+    const base = lerp(HEARD.alphaFar, HEARD.alphaNear, seg.near || 0) * mult;
     const B = heardLayout(st[i].text);
-    const p = prog(ts - st[i].t, HEARD.xfade);
+    const p = prog(ts - at(i), HEARD.xfade);
     if (i === 0 || p >= 1) {
       drawLine(B, CX, HEARD.baseline, base * (i === 0 ? p : 1), Math.min(1, CARD.maxW / B.inkW), HEARD.bracketAlpha);
       return;
@@ -485,7 +515,7 @@
     const xc = CX + lerp(xa, xb, p);
     // The swap is sequenced, not overlapped: the old tail goes out in the first half, the new tail comes in during
     // the second half, and both are clipped at the bracket, so no two glyphs are ever legible on top of each other.
-    const u = clamp01((ts - st[i].t) / HEARD.xfade);
+    const u = clamp01((ts - at(i)) / HEARD.xfade);
     drawLine(A, CX + slide * p, HEARD.baseline, base, sc, HEARD.bracketAlpha, 0, k);
     ctx.save();
     ctx.beginPath();
@@ -588,8 +618,8 @@
     const swap = !!(prevSpec && curSpec);
     const outDur = swap ? LABEL.swapOut : cur.kind === 'standby' ? DUR.sleepFade : DUR.labelOut;
     const prevSwap = !!(prevSpec && labelSpec(prevIndex(pi)));
-    drawLabel(prevSpec, labelAlpha(prevSpec, tp - prv.t0 - (prevSwap ? LABEL.swapDelay : 0)) * (1 - prog(dt, outDur)));
-    drawLabel(curSpec, labelAlpha(curSpec, dt - (swap ? LABEL.swapDelay : 0)));
+    drawLabel(prevSpec, labelAlpha(prevSpec, tp - prv.t0 - (prevSwap ? LABEL.swapDelay : 0) - (prv.labelDelay || 0)) * (1 - prog(dt, outDur)));
+    drawLabel(curSpec, labelAlpha(curSpec, dt - (swap ? LABEL.swapDelay : 0) - (cur.labelDelay || 0)));
 
     // --- heard transcript
     if (cur.kind === 'listen') {

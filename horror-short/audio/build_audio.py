@@ -41,9 +41,10 @@ SCRIPT = [
          az=-145, dist=5.0, gain_db=-38, lp=2000, wet=0.9, near=0.15,
          stages=[(0.0, '・'), (0.4, '・・'), (0.8, '・・・'), (1.15, '……？')]),
     dict(kind='answer', id='A2', sentences=[
-        # 辞書任せだと「起きて」が オキ'テ になる。標準語の オ'キテ に直す
-        dict(say='いいえ。まだ、起きています。', kana="イイエ'、マ'ダ、オ'キテ/イマ'_ス",
-             chunks=['いいえ。', 'まだ、', '起きています。'], lines=[[0], [1, 2]]),
+        # 最初の答えで「この人」と言わせる: 誰かに持ち主のことを報告している、と 3 秒台で伝わる。
+        # 辞書任せだと「起きて」が オキ'テ になる。標準語の オ'キテ に直す(ほかはエンジンの出力のまま)
+        dict(say='いいえ。この人は、まだ起きています。', kana="イイエ'、コノ'/_ヒトワ'、マ'ダ/オ'キテ/イマ'_ス",
+             chunks=['いいえ。', 'この人は、', 'まだ起きています。'], lines=[[0, 1], [2]]),
         dict(say='この画面を、見ています。', chunks=['この画面を、', '見ています。'], lines=[[0], [1]], gap=0.30)]),
     dict(kind='listen', id='Q4', say='こっちみてる？', speed=1.05, label='近くの声を聞き取り中',
          az=-160, dist=3.0, gain_db=-32, lp=3000, wet=0.7, near=0.3,
@@ -53,38 +54,41 @@ SCRIPT = [
         dict(say='いいえ。うしろは、見ていません。', chunks=['いいえ。', '後ろは、', '見ていません。'], lines=[[0, 1], [2]])]),
     dict(kind='listen', id='Q5', say='きこえてる？', label='後ろの声を聞き取り中',
          az=180, dist=2.0, gain_db=-26, lp=4500, wet=0.5, near=0.45,
-         stages=[(0.0, '・'), (0.25, 'き…'), (0.6, 'き…こ…'), (1.1, 'き…こ…え……？')]),
-    dict(kind='answer', id='A5', sentences=[
+         stages=[(0.0, '・'), (0.25, 'き…'), (0.6, 'きこ…'), (1.1, 'きこえ…？')]),
+    dict(kind='answer', id='A5', tail=0.65, sentences=[
         dict(say='いいえ。この人には、聞こえていません。', chunks=['いいえ。', 'この人には、', '聞こえていません。'], lines=[[0, 1], [2]]),
         # 辞書任せだと「澄ませて」が ス'マセテ になる。標準語の スマ'セテ に直す
         dict(say='ただ、いまは、耳を澄ませています。', kana="タ'ダ、イ'マワ、ミミ'オ/スマ'セテ/イマ'_ス",
-             chunks=['ただ、', 'いまは、', '耳を澄ませています。'], lines=[[0, 1], [2]], gap=0.42)]),
+             chunks=['ただ、', 'いまは、', '耳を澄ませています。'], lines=[[0, 1], [2]], gap=0.65)]),
     dict(kind='listen', id='Q6', say='どうしたらきこえる？', speed=0.95, label='すぐ後ろの声を聞き取り中',
-         az=165, dist=1.2, gain_db=-20, lp=7500, wet=0.22, near=0.6,
-         stages=[(0.0, '・'), (0.2, 'どう…'), (0.5, 'どうしたら…'), (1.05, 'どうしたら　きこえる？')]),
+         az=180, dist=1.2, gain_db=-18, lp=8500, wet=0.22, near=0.6,
+         stages=[(0.0, '・'), (0.2, 'どう…'), (0.5, 'どうしたら…'), (0.92, 'どうしたら　きこえる？')]),
     dict(kind='answer', id='A7', sentences=[
         dict(say='耳元で話せば、聞こえます。', chunks=['耳元で話せば、', '聞こえます。'], lines=[[0], [1]])]),
     dict(kind='listen', id='Q7', say='どっちのみみ？', label='すぐ後ろの声を聞き取り中',
-         az=150, dist=0.6, gain_db=-15, lp=9500, wet=0.15, near=0.78,
-         stages=[(0.0, '・'), (0.25, 'どっち…'), (1.05, 'どっちの　みみ？')]),
-    dict(kind='answer', id='A8', hush=True, lead=0.38, sentences=[
+         az=180, dist=0.6, gain_db=-15, lp=9500, wet=0.15, near=0.78,
+         stages=[(0.0, '・'), (0.25, 'どっち…'), (0.88, 'どっちの　みみ？')]),
+    dict(kind='answer', id='A8', hush=True, lead=0.90, tail=0.60, sentences=[
         dict(say='右です。', show=['……右です。'], chunks=['右です。'], lines=[[0]])]),
-    dict(kind='listen', id='Q8', hush=True, say='ないしょだよ', label='すぐ後ろの声を聞き取り中',
-         az=135, dist=0.35, gain_db=-11.5, lp=None, wet=0.08, near=0.9,
-         stages=[(0.0, '・'), (0.3, 'ない…'), (1.05, 'ないしょだよ')]),
+    dict(kind='listen', id='Q8', hush=True, say='ないしょだよ', label='右後ろの声を聞き取り中',
+         az=125, dist=0.35, gain_db=-10.5, lp=None, wet=0.08, near=0.9, notch=8687.0,
+         stages=[(0.0, '・'), (0.3, 'ない…'), (0.90, 'ないしょだよ')]),
     dict(kind='answer', id='A9', hush=True, tail=0.5, sentences=[
-        dict(say='かしこまりました。お知らせしません。', chunks=['かしこまりました。', 'お知らせしません。'], lines=[[0], [1]])]),
-    dict(kind='standby', id='S1', dur=2.1),
+        dict(say='かしこまりました。', chunks=['かしこまりました。'], lines=[[0]])]),
+    dict(kind='standby', id='S1', dur=2.8),
     dict(kind='listen', id='Q1', say='いま、ひとり？', label='耳元の声を聞き取り中', final=True,
-         az=100, dist=0.085, gain_db=-5, lp=None, wet=0.0, near=1.0,
-         stages=[(0.0, '・'), (0.3, 'いま…'), (1.0, 'いま、ひとり？')]),
+         az=100, dist=0.085, gain_db=-5, lp=None, wet=0.0, near=1.0, label_delay=0.50,
+         stages=[(0.0, '・'), (0.25, 'いま…'), (0.60, 'いま、ひと…'), (0.82, 'いま、ひとり？')]),
 ]
 
 LEAD, TAIL = 0.08, 0.14            # 応答: 状態が変わってから声が出るまで / 声が終わってから聞き取りに戻るまで
 LISTEN_PRE, LISTEN_POST = 0.18, 0.25   # 聞き取り: マイクが開いてから声まで / 声が終わってから応答まで
 A_RMS = -22.0                      # アシスタントの声の実効レベル [dBFS](マスター前)
-HUSH_DB = -11.0                    # 小声モードの相対レベル
-BED_DB = -61.0                     # 部屋の空気音
+HUSH_DB = -9.5                     # 小声モードの相対レベル
+BED_DB = -58.0                     # 部屋の空気音
+BED_SWELL_DB = 5.0                 # 待機(真っ暗)の間だけ、空気音が少し持ち上がる(静けさが聞こえてくる)
+CLOSE_DB = -6.0                    # 右耳のそばに何かが来たとき、右耳の空気音が下がる量
+FINAL_PRE = 0.22                   # 最後のささやき: 吸う息が終わってから声が出るまで
 TICK_DB = -31.0                    # UI 音のピーク
 
 
@@ -136,8 +140,12 @@ def set_level(x, target_db, ref=None):
     return x * dsp.db2lin(target_db - active_rms_db(x if ref is None else ref))
 
 
-def whisperize(x, order=22, seed=3):
-    """有声の合成音声を、同じ口の形・同じ間合いのまま無声のささやきに変える(LPC 包絡 + 雑音励振)。"""
+def whisperize(x, order=22, seed=3, deemph=0.5):
+    """有声の合成音声を、同じ口の形・同じ間合いのまま無声のささやきに変える(LPC 包絡 + 雑音励振)。
+
+    deemph: 分析前に取り除いた傾きを半分ほど戻す。戻さないと 8kHz まで真っ平らな「サー」という雑音になり、
+    人のささやき(高域ほど弱い)に聞こえない。
+    """
     y = signal.resample_poly(np.asarray(x, dtype=np.float64), 1, 3)      # 16kHz
     y = np.append(y[0], y[1:] - 0.95 * y[:-1])                            # 声門の傾きを取り除く
     n, hop, nfft = 400, 80, 512
@@ -158,6 +166,8 @@ def whisperize(x, order=22, seed=3):
         out[i:i + n] += seg
         norm[i:i + n] += win ** 2
     out = (out / np.maximum(norm, 1e-3))[:len(y)]
+    if deemph:
+        out = signal.lfilter([1.0], [1.0, -deemph], out)
     return dsp.hp(signal.resample_poly(out, 3, 1), 250)
 
 
@@ -275,8 +285,17 @@ def build(check=False):
             kw['speed'] = turn.get('speed', kw['speed'])
             x, _, _ = synth_timed(turn['say'], **kw)
             x = dsp.hp(x, 450, order=4)                # 息だけ残す: わずかに混じる声の高さ(300Hz 前後)を落とし、誰の声でもなくする
-            # 合成のささやきは破裂音が実効値より 20dB 以上も鋭い。耳元で「パチッ」と鳴らないよう、+13dB までに丸める
-            turn['dry'] = dsp.limiter(x, ceiling_db=active_rms_db(x) + 13.0, window=0.003)
+            if turn.get('notch'):                      # 合成が歯擦音に乗せてしまう細い笛のような成分を抜く
+                x = dsp.peak_eq(x, turn['notch'], -14.0, q=28.0)
+            # 合成のささやきは破裂音が実効値より 20dB 以上も鋭い。耳元で「パチッ」と鳴らないよう、+13dB までに丸める。
+            # 耳のすぐそばで鳴る最後の一言は +8dB まで: 驚かせる音にしない(近さは左右差と乾きで出す)
+            x = dsp.limiter(x, ceiling_db=active_rms_db(x) + (8.0 if turn.get('final') else 13.0), window=0.003)
+            x = dsp.fade(x, t_in=0.004, t_out=0.012)   # 尻は必ず丸める(残響の無い声は、切れ目がそのまま聞こえる)
+            if turn.get('final'):
+                # 合成の声は無音からいきなり全開で立ち上がる(2ms で +40dB)。耳元ではそれが「クリック」になるので、
+                # 人のささやきと同じく、息から 50ms かけて声になるようにする(声は素材の 15ms 目から始まる)
+                x = x * np.sin(0.5 * np.pi * np.clip((dsp.tt(len(x)) - 0.008) / 0.052, 0.0, 1.0)) ** 2
+            turn['dry'] = x
 
     # --- 2) 時間割
     t = 0.0
@@ -291,7 +310,7 @@ def build(check=False):
                 tv += len(s['wave']) / SR
             t = tv + turn.get('tail', TAIL)
         elif turn['kind'] == 'listen':
-            turn['tw'] = t + (0.14 if turn.get('final') else LISTEN_PRE)     # 最後だけ: 吸う息が終わった瞬間に画面が目を覚ます
+            turn['tw'] = t + (FINAL_PRE if turn.get('final') else LISTEN_PRE)   # 最後だけ: 吸う息が終わった瞬間に画面が目を覚まし、一拍おいて声
             t = turn['tw'] + len(turn['dry']) / SR + (0.30 if turn.get('final') else LISTEN_POST)
         else:
             t += turn['dur']
@@ -306,7 +325,7 @@ def build(check=False):
         seg = dict(id=turn['id'], kind=turn['kind'], t0=round(turn['t0'], 3), t1=round(turn['t1'], 3), hush=bool(turn.get('hush')))
         if turn['kind'] == 'listen':
             dur = len(turn['dry']) / SR
-            seg.update(label=turn['label'], angle=turn['az'] % 360, near=turn['near'],
+            seg.update(label=turn['label'], labelDelay=turn.get('label_delay', 0.0), angle=turn['az'] % 360, near=turn['near'],
                        voice=[round(turn['tw'], 3), round(turn['tw'] + dur, 3)],
                        stages=[dict(t=round(turn['t0'] + 0.06 if k == 0 else min(turn['tw'] + 0.10 + fr * dur, turn['t1'] - 0.10), 3), text=tx)
                                for k, (fr, tx) in enumerate(turn['stages'])])
@@ -370,7 +389,7 @@ def build(check=False):
             else:
                 dsp.place(mix, got_it() * dsp.db2lin(TICK_DB + 2), turn['t1'] - 0.15)
                 br = air_band(inhale(x))
-                tb = turn['tw'] - 0.14 - len(br) / SR            # 息は待機(真っ暗)の間に吸い終わる
+                tb = turn['t0'] - len(br) / SR                    # 息は待機(真っ暗)の間に吸い終わる
                 brs = dsp.binaural(br, az=turn['az'] + 6, dist=0.11, proximity_db=0.0)
                 brs *= dsp.db2lin(A_RMS + turn['gain_db'] - 9.0 - active_rms_db(brs[:, 1]))
                 dsp.place(mix, brs, tb)
@@ -379,7 +398,10 @@ def build(check=False):
                 a = dsp.secs(tb)
                 b_env[a:a + len(br)] += bv / (bv.max() + 1e-12)
     # アシスタント: 正面中央 + ごく短い部屋の響き
-    a_st = dsp.reverb(a_bus, room, wet=0.07, dry=1.0)[:len(a_bus)]
+    # (左右で別々の響きを足すと、言葉ごとに像が 1〜2dB ふらつく。スマホは一点から鳴るので、左右同じ響きにする)
+    room_c = room.mean(axis=1)
+    room_c /= np.sqrt(np.sum(room_c ** 2)) + 1e-12
+    a_st = dsp.reverb(a_bus, np.stack([room_c, room_c], axis=1), wet=0.07, dry=1.0)[:len(a_bus)]
     mix += a_st
 
     # 部屋の空気音(ループしても継ぎ目が出ないよう、長さ N で周期的に作る)
@@ -389,11 +411,18 @@ def build(check=False):
     tt_ = np.arange(N) / N
     bed *= (1 + 0.10 * np.sin(2 * np.pi * 3 * tt_ + 0.7) + 0.06 * np.sin(2 * np.pi * 7 * tt_))[:, None]
     bed *= dsp.db2lin(BED_DB) / np.sqrt(np.mean(bed ** 2))
-    # 右耳のすぐそばに何かが来ると、右耳だけ部屋の音がこもる(次の周の頭でゆっくり戻る)
     q1 = SCRIPT[-1]
-    close = np.interp(np.arange(N) / SR, [0.0, 1.5, q1['t0'] - 1.7, q1['tw'] - 0.5, T], [1.0, 0.0, 0.0, 1.0, 1.0])
+    s1 = next(tn for tn in SCRIPT if tn['kind'] == 'standby')
+    tsec = np.arange(N) / SR
+    # 画面が眠ると、静けさそのものが聞こえてくる(1 秒かけて持ち上がり、ささやきの間に元へ戻る。継ぎ目では必ず元の大きさ)
+    swell = np.interp(tsec, [0.0, s1['t0'] + 0.3, s1['t0'] + 1.3, q1['tw'], min(q1['tw'] + 1.0, T - 0.05), T],
+                      [0.0, 0.0, BED_SWELL_DB, BED_SWELL_DB, 0.0, 0.0])
+    bed *= dsp.db2lin(swell)[:, None]
+    # 右耳のすぐそばに何かが来ると、右耳だけ部屋の音がこもる。0.6 秒で閉じ、吸う息の少し前に閉じ終わる
+    # (次の周の頭でゆっくり戻る)
+    close = np.interp(tsec, [0.0, 1.5, q1['t0'] - 1.45, q1['t0'] - 0.85, T], [1.0, 0.0, 0.0, 1.0, 1.0])
     fb = np.fft.rfftfreq(N, 1 / SR)
-    r_closed = np.fft.irfft(np.fft.rfft(bed[:, 1]) / np.sqrt(1 + (fb / 1400.0) ** 4), N) * dsp.db2lin(-3.5)
+    r_closed = np.fft.irfft(np.fft.rfft(bed[:, 1]) / np.sqrt(1 + (fb / 1400.0) ** 4), N) * dsp.db2lin(CLOSE_DB)
     bed[:, 1] = bed[:, 1] * (1 - close) + r_closed * close
     mix[:N] += bed
 

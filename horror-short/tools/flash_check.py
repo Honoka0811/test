@@ -20,20 +20,38 @@ LIMIT = 3                # 1 秒あたりの許容フラッシュ数
 
 def probe(path):
     out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-                          'stream=r_frame_rate,nb_frames', '-of', 'json', path], capture_output=True, text=True, check=True).stdout
+                          'stream=r_frame_rate,nb_frames,width,height', '-of', 'json', path], capture_output=True, text=True, check=True).stdout
     st = json.loads(out)['streams'][0]
     a, b = st['r_frame_rate'].split('/')
-    return float(a) / float(b)
-
-
-def frames(path):
-    cmd = ['ffmpeg', '-loglevel', 'error', '-i', path, '-vf', f'scale={GW}:{GH}:flags=area', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']
-    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
-    return np.frombuffer(raw, dtype=np.uint8).reshape(-1, GH, GW, 3).astype(np.float64) / 255.0
+    return float(a) / float(b), int(st['width']), int(st['height'])
 
 
 def lin(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def frames(path, w, h):
+    """全フレームを原寸で読み、ブロックごとの (線形輝度の平均, ガンマ RGB の平均) を返す。
+
+    黒地に細く明るい線や文字がある画では、縮小(= ガンマ値のまま平均)してから線形化すると輝度を半分以下に
+    見積もってしまう。必ず画素ごとに線形化してから平均する。
+    """
+    bw, bh = w // GW, h // GH
+    lut = lin(np.arange(256) / 255.0).astype(np.float32)
+    proc = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-i', path, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    Ls, Cs = [], []
+    n = w * h * 3
+    while True:
+        buf = proc.stdout.read(n)
+        if len(buf) < n:
+            break
+        f = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 3)[:bh * GH, :bw * GW]
+        L = 0.2126 * lut[f[..., 0]] + 0.7152 * lut[f[..., 1]] + 0.0722 * lut[f[..., 2]]
+        Ls.append(L.reshape(GH, bh, GW, bw).mean(axis=(1, 3)))
+        Cs.append(f.reshape(GH, bh, GW, bw, 3).mean(axis=(1, 3), dtype=np.float32) / 255.0)
+    if proc.wait() != 0:
+        raise RuntimeError('ffmpeg failed while decoding ' + path)
+    return np.array(Ls, dtype=np.float64), np.array(Cs, dtype=np.float64)
 
 
 def transitions(series, thresh, dark_limit=None):
@@ -56,10 +74,9 @@ def transitions(series, thresh, dark_limit=None):
 
 
 def analyse(path):
-    fps = probe(path)
-    f = frames(path)
+    fps, w, h = probe(path)
+    L, f = frames(path, w, h)
     n = len(f)
-    L = 0.2126 * lin(f[..., 0]) + 0.7152 * lin(f[..., 1]) + 0.0722 * lin(f[..., 2])
     # 飽和赤: R が支配的な度合い
     red = np.clip(f[..., 0] - np.maximum(f[..., 1], f[..., 2]), 0, 1) * (f[..., 0] / (f.sum(axis=-1) + 1e-6) >= 0.8)
     win = int(round(fps))
