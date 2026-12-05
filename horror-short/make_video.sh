@@ -10,8 +10,10 @@ if [[ "${1:-}" != "--no-audio" ]]; then
   python3 audio/build_audio.py                      # output/audio.wav と timeline.json / timeline.js
 fi
 
-# 映像(真っ黒な画面に細い線と文字だけなので、粒状感の保護は付けない)
-node tools/capture.js render.html output/video.mp4 --workers 3 --crf 12 --preset slow --tune none
+# 映像(真っ黒な画面に細い線と文字だけなので、粒状感の保護は付けない。
+# 適応量子化も切る: 既定のままだと平らな黒に符号量が回り、文字や輪の縁が粗くなって、キーフレームのたびに縁が 1 コマ揺れる。
+# 切ると、同じ区間の実測で PSNR が 59.3 → 61.6dB、キーフレームでの縁の最大誤差が 51 → 4 階調になる。ファイルは 2 割ほど大きくなる)
+node tools/capture.js render.html output/video.mp4 --workers 3 --crf 12 --preset slow --tune none --x264 "aq-mode=0"
 python3 tools/flash_check.py output/video.mp4      # 光の点滅が安全基準内か(だめなら終了コード 1 で止まる)
 
 # 合成。立体音響(左右の時間差・ささやきの息)を壊さないよう、AAC の強度ステレオと雑音置換は切る

@@ -7,6 +7,7 @@
 //
 // 使い方:
 //   node tools/capture.js <page.html> <out.mp4> [--workers 3] [--from 0] [--to 12.5] [--crf 14] [--preset slow] [--tune grain|none|...]
+//                         [--x264 "name=value:name=value"]   (x264 への追加指定)
 //   node tools/capture.js <page.html> --stills 1.0,2.5,7 --outdir stills/   (PNG 静止画だけ書き出す。確認用)
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
@@ -75,7 +76,8 @@ const GRAB = async (t) => {
   const f1 = Math.round(parseFloat(args.to || String(DURATION)) * FPS);
   const total = f1 - f0;
   // 分担の境目はキーフレーム間隔(30 コマ)の倍数にそろえる。そろえないと、つなぎ目だけ GOP が半端になり、
-  // 止まっている文字の縁が 1 コマだけ揺れる
+  // 止まっている文字の縁が 1 コマだけ揺れる(そろえても、キーフレームのたびのわずかな揺れは残る。黒地に細い線と文字の画では
+  // --x264 "aq-mode=0" を足すと、文字の縁に符号量が回って、ほぼ無くなる)
   const KEYINT = 30;
   const per = Math.ceil(total / workers / KEYINT) * KEYINT;
   const tmp = out + '.parts';
@@ -94,7 +96,7 @@ const GRAB = async (t) => {
       '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-c:v', 'libx264', '-crf', String(crf), '-preset', preset, ...tune,
       '-refs', '4', '-level', '4.2',                 // 1080x1920 で Level 4.2 に収める(preset slow の既定 5 枚だと 5.0 になり、古い端末のデコーダが嫌う)
-      '-x264-params', `keyint=${KEYINT}:scenecut=0:open-gop=0`,
+      '-x264-params', `keyint=${KEYINT}:scenecut=0:open-gop=0${args.x264 ? ':' + args.x264 : ''}`,
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-video_track_timescale', '15360', seg]);
     ff.stderr.on('data', d => process.stderr.write(d));

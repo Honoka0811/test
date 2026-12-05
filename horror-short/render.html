@@ -112,19 +112,43 @@
     }
     return out;
   }
-  function softAttack(src, tau, release) {         // rises take about tau seconds; falls take about `release` seconds (0 = follow the source exactly)
+  // rises take about tau seconds; falls take about `release` seconds (0 = follow the source exactly).
+  // `hold` > 1 keeps every peak for that many samples before the release starts (a running maximum), so a dip
+  // shorter than the hold is much shallower by the time it reaches the picture.
+  function softAttack(src, tau, release, hold) {
     const n = src.length, out = Float32Array.from(src);
     if (!n) return out;
+    const held = Float32Array.from(src);
+    for (let i = 0; i < n; i++) for (let h = 1; h < (hold || 1); h++) held[i] = Math.max(held[i], src[(i - h + n) % n]);
     const k = 1 - Math.exp(-1 / (tau * ENV_RATE));
     const kr = release ? 1 - Math.exp(-1 / (release * ENV_RATE)) : 1;
     let start = 0, lo = Infinity;                    // begin at the quietest sample; two laps so the loop seam is exact
-    for (let i = 0; i < n; i++) if (src[i] < lo) { lo = src[i]; start = i; }
-    let y = src[start];
+    for (let i = 0; i < n; i++) if (held[i] < lo) { lo = held[i]; start = i; }
+    let y = held[start];
     for (let i = 1; i <= 2 * n; i++) {
-      const j = (start + i) % n, x = src[j];
+      const j = (start + i) % n, x = held[j];
       y = x <= y ? y + (x - y) * kr : y + (x - y) * k;
       if (y < 1e-4 && x <= 0) y = 0;                 // silence is exactly still
       out[j] = y;
+    }
+    return out;
+  }
+  // After each reply the ring comes to rest: from the end of the voice the envelope is taken to exactly 0 within
+  // `fall` seconds. A held pause (after 「……右です。」, after 「はい。」) is then a perfectly still ring, not one that
+  // keeps settling by fractions of a pixel.
+  function restAfter(src, replies, fall) {
+    const n = src.length, out = Float32Array.from(src);
+    for (let i = 0; i < n; i++) {
+      const t = i / ENV_RATE;
+      let g = 0;
+      for (const r of replies) {
+        for (const tt of [t, t + D, t - D]) {          // a reply may straddle the loop seam
+          if (tt < r.voice[0] - 0.1) continue;
+          const u = clamp01((tt - r.voice[1]) / fall);
+          g = Math.max(g, 0.5 + 0.5 * Math.cos(Math.PI * u));
+        }
+      }
+      out[i] = src[i] * g;
     }
     return out;
   }
@@ -136,7 +160,9 @@
     return out;
   }
   const ENV = {
-    assistant: softAttack(TL.env.assistant, 0.045, 0.07),   // a 70 ms release: the ring does not blink on single frames in the gaps between syllables
+    // peaks held for 80 ms (5 samples), then a 90 ms release: the closure of a consonant between two syllables (the level
+    // falls for 0.1 s and is back within two frames) no longer makes the ring blink for a single frame; pauses still show
+    assistant: restAfter(softAttack(TL.env.assistant, 0.045, 0.09, 5), TL.replies, 0.15),
     entity: perceptual(smoothCircular(TL.env.entity, 1.5)),
     breath: Float32Array.from(TL.env.breath),
   };
@@ -165,15 +191,6 @@
     }
     return out;
   })();
-  function breathAge(t) {                            // seconds since the breath sounding at t began (0 if none)
-    const b = ENV.breath, n = b.length;
-    if (!n) return 0;
-    const x = (((t * ENV_RATE) % n) + n) % n;
-    let i = Math.floor(x), age = x - i, k = 0;
-    if (b[i] <= 0.004) return 0;
-    while (k < n && b[i] > 0.004) { i = (i - 1 + n) % n; age += 1; k++; }
-    return age / ENV_RATE;
-  }
 
   // ------------------------------------------------------------------ timeline helpers
   function segIndexAt(t) {
@@ -182,6 +199,7 @@
     return idx;
   }
   const prevIndex = (i) => (i - 1 + SEG.length) % SEG.length;
+  const nextIndex = (i) => (i + 1) % SEG.length;
   function prevListen(i) {                           // the listen segment before segment i, wrapping around the loop
     for (let k = 1; k < SEG.length; k++) {
       const s = SEG[(i - k + SEG.length * 2) % SEG.length];
@@ -611,9 +629,8 @@
       : toSleep ? blendSleep(ringState(prv, tp, ringA), 1 - pSize)
       : fromSleep ? blendSleep(C, pSize)
       : blendRing(ringState(prv, tp, ringA), C, pShape, pSize);
-    // a breath that began while asleep is drawn to its end: it fades with its own envelope as the dot opens
-    // (and never outstays the wake by more than 0.4 s, whatever the audio does)
-    drawBreath(t, toSleep ? clamp01((cur.t1 - t) / SLEEP.breathOut) : (fromSleep && breathAge(t) > dt) ? 1 - clamp01((dt - 0.15) / 0.25) : 0);
+    // the breath hairline exists only while asleep and has faded to nothing by the wake (see SLEEP.breathOut)
+    drawBreath(t, toSleep ? clamp01((cur.t1 - t) / SLEEP.breathOut) : 0);
     drawRing(S);
 
     // --- state label: the previous one leaves, the current one arrives
@@ -632,9 +649,14 @@
     } else if (cur.kind === 'answer' && prv.kind === 'listen') {
       // the question just answered lingers (stepping back a little once the answer is under way), and is always
       // gone before the next segment begins
-      const hold = Math.max(0, Math.min(HEARD.hold, (cur.t1 - cur.t0) - HEARD.out));
+      // The last exchange before the screen sleeps is the exception: that question stays with its answer and
+      // leaves with it (below), so the shortest pair of lines is not also the one with the least time to be read.
+      const hold = SEG[nextIndex(ci)].kind === 'standby' ? Infinity : Math.max(0, Math.min(HEARD.hold, (cur.t1 - cur.t0) - HEARD.out));
       const m = lerp(1, HEARD.keep, prog(dt - HEARD.dimDelay, HEARD.dimDur)) * (1 - prog(dt - hold, HEARD.out));
       drawHeard(prv, tp, m);
+    } else if (toSleep && prv.kind === 'answer' && SEG[prevIndex(pi)].kind === 'listen') {
+      const q = SEG[prevIndex(pi)];                  // fades with the card, the label and the ring as the screen falls asleep
+      if (dt < DUR.sleepFade) drawHeard(q, q.t0 <= cur.t0 ? t : t + D, HEARD.keep * (1 - prog(dt, DUR.sleepFade)));
     }
 
     // --- reply cards (their own clock; state before t = 0 is the state one loop earlier)
