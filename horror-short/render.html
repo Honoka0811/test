@@ -112,16 +112,18 @@
     }
     return out;
   }
-  function softAttack(src, tau) {                  // rises take about tau seconds, falls follow the source exactly
+  function softAttack(src, tau, release) {         // rises take about tau seconds; falls take about `release` seconds (0 = follow the source exactly)
     const n = src.length, out = Float32Array.from(src);
     if (!n) return out;
     const k = 1 - Math.exp(-1 / (tau * ENV_RATE));
+    const kr = release ? 1 - Math.exp(-1 / (release * ENV_RATE)) : 1;
     let start = 0, lo = Infinity;                    // begin at the quietest sample; two laps so the loop seam is exact
     for (let i = 0; i < n; i++) if (src[i] < lo) { lo = src[i]; start = i; }
     let y = src[start];
     for (let i = 1; i <= 2 * n; i++) {
       const j = (start + i) % n, x = src[j];
-      y = x <= y ? x : y + (x - y) * k;
+      y = x <= y ? y + (x - y) * kr : y + (x - y) * k;
+      if (y < 1e-4 && x <= 0) y = 0;                 // silence is exactly still
       out[j] = y;
     }
     return out;
@@ -134,7 +136,7 @@
     return out;
   }
   const ENV = {
-    assistant: softAttack(TL.env.assistant, 0.045),
+    assistant: softAttack(TL.env.assistant, 0.045, 0.07),   // a 70 ms release: the ring does not blink on single frames in the gaps between syllables
     entity: perceptual(smoothCircular(TL.env.entity, 1.5)),
     breath: Float32Array.from(TL.env.breath),
   };
