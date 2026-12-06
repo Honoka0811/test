@@ -4,7 +4,7 @@
   python3 compose.py                         all frames -> output/video.mp4
   python3 compose.py --stills 0.5,5,10.5     only these times -> output/stills/*.png
   python3 compose.py --frames 300-345        only these frames (stills)
-  options: --face DIR (24 sprites anim_00..23.png; default assets/face) --workers 3
+  options: --face DIR (24 sprites anim_00..23.png; default face/frames, made by face/make.sh) --workers 3
 
 The picture is built in linear light (plates are linear HDR renders), tone mapped once, then graded,
 given grain, and the text and the face (display-referred sprites) are laid on top.
@@ -71,8 +71,12 @@ def init(face_dir):
         x, meta = load_f32(p)
         A['head'][int(os.path.basename(p)[1:4])] = (x, meta['rect'])
     A['interior_dir'] = os.path.join(ROOT, 'output', 'plates', 'interior')
-    A['face'] = [load_sprite(p) for p in sorted(glob.glob(os.path.join(face_dir, 'anim_*.png')))]
-    A['mouth'] = [mouth_centre(s) for s in A['face']]
+    A['face'], A['mouth'] = [], []
+    for p in sorted(glob.glob(os.path.join(face_dir, 'anim_*.png'))):
+        spr = load_sprite(p)
+        A['mouth'].append(mouth_centre(spr))
+        # kept as 8-bit premultiplied RGBA (24 float sprites would cost 1.2 GB per worker)
+        A['face'].append(Image.fromarray((np.clip(spr, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA'))
     A['text'] = build_texts()
     yy, xx = np.mgrid[0:940, 0:940].astype(np.float32)
     A['lens_r'] = np.sqrt((xx - 469.5) ** 2 + (yy - 469.5) ** 2) / 470.0
@@ -313,20 +317,22 @@ def corridor_frame(t, f):
 
 # ---------------------------------------------------------------- the face
 def face_layer(k, width, eye_xy, tint, gain=1.0, vblur=0.0):
-    """Face sprite k scaled to `width` (nominal cheekbone width) with its eyes at eye_xy; premultiplied display RGBA, full frame."""
+    """Face sprite k scaled to `width` (nominal cheekbone width) with its eyes at eye_xy; premultiplied display RGBA, full frame.
+    Only the part of the sprite that lands on screen is resampled (the dive scales it up to ~13x)."""
     spr = A['face'][min(k, len(A['face']) - 1)]
     s = width / 1000.0
-    sw, sh = max(1, int(round(1600 * s))), max(1, int(round(2000 * s)))
-    pil = Image.fromarray((np.clip(spr, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((sw, sh), Image.BILINEAR if s > 1.2 else Image.LANCZOS)
+    ox, oy = eye_xy[0] - 800 * s, eye_xy[1] - 850 * s                 # sprite's top-left on screen (float)
+    x0, y0 = max(0, int(math.floor(ox))), max(0, int(math.floor(oy)))
+    x1, y1 = min(W, int(math.ceil(ox + 1600 * s))), min(H, int(math.ceil(oy + 2000 * s)))
+    out = np.zeros((H, W, 4), np.float32)
+    if x1 <= x0 or y1 <= y0:
+        return out
+    box = ((x0 - ox) / s, (y0 - oy) / s, (x1 - ox) / s, (y1 - oy) / s)  # the same rectangle in sprite pixels
+    pil = spr.resize((x1 - x0, y1 - y0), Image.BILINEAR if s > 1.2 else Image.LANCZOS, box=box)
     sp = np.asarray(pil).astype(np.float32) / 255
     if vblur > 0:
         sp = ndimage.uniform_filter1d(sp, int(vblur), axis=0)
-    out = np.zeros((H, W, 4), np.float32)
-    ox, oy = int(round(eye_xy[0] - 800 * s)), int(round(eye_xy[1] - 850 * s))
-    x0, y0 = max(0, ox), max(0, oy)
-    x1, y1 = min(W, ox + sw), min(H, oy + sh)
-    if x1 > x0 and y1 > y0:
-        out[y0:y1, x0:x1] = sp[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+    out[y0:y1, x0:x1] = sp
     out[..., :3] *= np.array(tint, np.float32) * gain
     return out
 
@@ -552,6 +558,8 @@ def render_frame(f):
         put_text(img, 'two', t, T.TWO_TEXT[0], None, 1360, fin=0)
     elif t < T.CUT:
         img, g = scare_frame(t, f)
+        lum = img.mean(-1, keepdims=True)
+        img = lum + (img - lum) * 0.35                                   # drained of colour (no red in the mouth that could read as blood)
         img = np.clip((img - 0.03) / 0.95, 0, 1) ** 1.1                # crushed, hard
     else:
         img = frame_shake(interior_frame(t, f), t)
@@ -568,7 +576,7 @@ def worker_init(face_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--face', default=os.path.join(ROOT, 'assets', 'face'))
+    ap.add_argument('--face', default=os.path.join(ROOT, 'face', 'frames'))
     ap.add_argument('--stills', default=None)
     ap.add_argument('--frames', default=None)
     ap.add_argument('--workers', type=int, default=3)
