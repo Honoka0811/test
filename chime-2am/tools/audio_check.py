@@ -57,7 +57,7 @@ def main():
     out['momentary_max_by_section'] = {
         'opening (chime 1)': round(mmax(0.0, 1.3), 1),
         'peephole bed before chime 2': round(mmed(1.4, 3.5), 1),
-        'chime 2': round(mmax(3.5, 4.4), 1),
+        'chime 2': round(mmax(3.5, 5.0), 1),            # both notes (the second rings from 4.15 s)
         'bed during the light-outs (median)': round(mmed(5.9, 9.8), 1),
         'quiet window': round(mmed(T.HIT - 0.65, T.HIT), 1),
         'scare': round(mmax(T.HIT - 0.05, T.CUT + 0.05), 1),

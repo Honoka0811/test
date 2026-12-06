@@ -56,6 +56,16 @@ def reson(x, f, q, g=1.0):
     return g * sg.lfilter(b, a, x)
 
 
+def peaking(x, f0, gain_db, q):
+    """Peaking EQ (RBJ biquad): gain_db around f0, unity elsewhere."""
+    A = 10 ** (gain_db / 40)
+    w0 = 2 * np.pi * f0 / SR
+    al = np.sin(w0) / (2 * q)
+    b = np.array([1 + al * A, -2 * np.cos(w0), 1 - al * A])
+    a = np.array([1 + al / A, -2 * np.cos(w0), 1 - al / A])
+    return sg.lfilter(b / a[0], a / a[0], x, axis=0)
+
+
 def rc_ramp(n):
     return 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / max(n, 1))
 
@@ -231,7 +241,9 @@ def wet_crackle(n, seed, rate=16.0):
         f0 = r.uniform(550, 1300)
         ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * tl / tl[-1])) / SR        # a bubble's pitch rises as it closes
         out[i:i + L] += r.uniform(0.35, 1.0) * np.sin(ph) * np.exp(-tl / r.uniform(0.002, 0.005)) * np.minimum(1.0, tl / 0.0004)
-    return out / (np.sqrt(np.mean(out ** 2)) + 1e-12)
+    # scaled by the level expected at this rate (mean square 3.55e-4 per click per second, over 10000 draws), not by the
+    # level this draw happened to get: a draw with few clicks must not make each of them louder
+    return out / np.sqrt(rate * 3.55e-4)
 
 
 def hum_voice(k, seed):
@@ -475,16 +487,18 @@ def build():
     while t_b < T.HIT - 1.0:
         o = breath('out', 1.7, 200 + k, 0.55)
         n_o = len(o)
-        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick)
-        o = o + 0.30 * wet_crackle(n_o, 210 + k, 6.0) * env_ar(n_o, 0.3, 0.9, 1.0)
+        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick). Seeds picked for a typical draw:
+        # 9 and 7 clicks, none within 45 ms of another (seed 210 drew only 3 for the first exhale, 1.2 % of draws do)
+        o = o + 0.45 * wet_crackle(n_o, 1141 + k, 6.0) * env_ar(n_o, 0.3, 0.9, 1.0)
         o = lp(o, 1400, 2)
         mix.add('other', o, t_b, -41, pan=0.0)
         events['far_breath'].append((round(t_b, 4), 1.7, 'out'))
         i_ = breath('in', 1.2, 300 + k, 0.5)
-        i_ = lp(i_ + 0.20 * wet_crackle(len(i_), 310 + k, 4.0) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
+        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), 310 + k, 4.0) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
         if t_in + 1.2 < T.QUIET[0]:
-            mix.add('other', i_, t_in, -43, pan=0.0)
+            # the later inhale 3 dB up: by then lights are out and the hum's buzz is brighter, and it would cover it
+            mix.add('other', i_, t_in, -43 if k == 0 else -40, pan=0.0)
             events['far_breath'].append((round(t_in, 4), 1.2, 'in'))
         t_b += 4.6
         k += 1
@@ -546,6 +560,10 @@ def build():
         j = int((h - T.RATTLE[0]) * SR)
         rat[j:j + len(x)] += x[:len(rat) - j]
     rat = add_reverb(rat, ir_room, -9)
+    # brighter (+6 dB around 3 kHz, where a phone speaker is loudest) and gently squashed (tanh at 8x, so its harmonics
+    # do not fold back; about 2.4 dB off the peaks), so that at the same peak it is louder than both chimes on a phone too
+    rat = peaking(rat, 3000, 6.0, 0.7)
+    rat = sg.resample_poly(np.tanh(sg.resample_poly(rat / np.max(np.abs(rat)), 8, 1, axis=0)), 1, 8, axis=0)[:len(rat)]
     mix.add('after', peak_norm(rat, -3.0), T.RATTLE[0], pan=0.05)        # a second jolt, still well under the scare
     mix.add('after', step_outside(97), T.STEP_AWAY, -24.0, pan=0.1)       # soft, but a phone speaker has to carry them
     # the second step is further away: duller and quieter (each step is peak-normalised, so the gain alone did not do it)
