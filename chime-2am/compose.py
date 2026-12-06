@@ -113,15 +113,15 @@ def from_srgb(v):
 
 def bloom(lin, thresh, strength, sigma):
     """Soft glow around bright light (computed at quarter size: 4 x 4 means, so thin tube edges do not alias as the view
-    sways, and enlarged bilinearly, so the glow has no 4-pixel blocks)."""
+    sways, and enlarged bilinearly, so the glow has no 4-pixel blocks). Exact only when both sides are multiples of 4, as
+    both uses are (the 940 x 940 lens, the 1080 x 1920 frame); any other size is refused rather than given a wrong edge."""
+    h, w = lin.shape[:2]
+    assert h % 4 == 0 and w % 4 == 0, f'bloom() needs sides that are multiples of 4, got {w} x {h}'
     hi = np.maximum(lin - thresh, 0)
-    h, w = hi.shape[:2]
-    hi = np.pad(hi, ((0, -h % 4), (0, -w % 4), (0, 0)), mode='edge')        # any size: a partial last block repeats the edge
-    h4, w4 = hi.shape[0] // 4, hi.shape[1] // 4
-    small = hi.reshape(h4, 4, w4, 4, -1).mean((1, 3))
+    small = hi.reshape(h // 4, 4, w // 4, 4, -1).mean((1, 3))
     small = np.stack([ndimage.gaussian_filter(small[..., c], sigma / 4) for c in range(3)], -1)
     up = ndimage.zoom(small, (4, 4, 1), order=1, mode='nearest', grid_mode=True)
-    return lin + strength * up[:h, :w]
+    return lin + strength * up
 
 
 def grain(v, f, sigma, size=2, mask=None):

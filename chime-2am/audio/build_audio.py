@@ -225,9 +225,11 @@ def breath(kind, dur, seed, bright=1.0, attack=None):
     return x * e * shake / (np.sqrt(np.mean((x * e) ** 2)) + 1e-12)
 
 
-def wet_crackle(n, seed, rate=16.0):
+def wet_crackle(n, seed, rate=16.0, avoid=()):
     """Sparse wet clicks in someone's breathing (a slack, wet mouth): short damped chirps at random moments, never a
-    rhythm. It is what makes the breathing on the far side of the door somebody else's (yours is dry and quick)."""
+    rhythm. It is what makes the breathing on the far side of the door somebody else's (yours is dry and quick).
+    No click starts within 0.15 s of a time in `avoid` (seconds from the start): the light-out relay clicks stay single,
+    clean beats. A skipped click still draws its random numbers, so the other clicks do not move."""
     r = np.random.default_rng(seed)
     out = np.zeros(n)
     tc = r.uniform(0.0, 0.1)
@@ -240,7 +242,10 @@ def wet_crackle(n, seed, rate=16.0):
         tl = tt(L)
         f0 = r.uniform(550, 1300)
         ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * tl / tl[-1])) / SR        # a bubble's pitch rises as it closes
-        out[i:i + L] += r.uniform(0.35, 1.0) * np.sin(ph) * np.exp(-tl / r.uniform(0.002, 0.005)) * np.minimum(1.0, tl / 0.0004)
+        amp, decay = r.uniform(0.35, 1.0), r.uniform(0.002, 0.005)
+        if any(abs(tc - a) < 0.15 for a in avoid):
+            continue
+        out[i:i + L] += amp * np.sin(ph) * np.exp(-tl / decay) * np.minimum(1.0, tl / 0.0004)
     # scaled by the level expected at this rate (mean square 3.55e-4 per click per second, over 10000 draws), not by the
     # level this draw happened to get: a draw with few clicks must not make each of them louder
     return out / np.sqrt(rate * 3.55e-4)
@@ -487,18 +492,21 @@ def build():
     while t_b < T.HIT - 1.0:
         o = breath('out', 1.7, 200 + k, 0.55)
         n_o = len(o)
-        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick). Seeds picked for a typical draw:
-        # 9 and 7 clicks, none within 45 ms of another (seed 210 drew only 3 for the first exhale, 1.2 % of draws do)
-        o = o + 0.45 * wet_crackle(n_o, 1141 + k, 6.0) * env_ar(n_o, 0.3, 0.9, 1.0)
+        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick). Seeds picked by search: 9 and
+        # 7 clicks (6 and 4 where the exhale is near full strength), starts at least 47 ms apart; seed 210 drew only 3,
+        # as about 1 % of draws do. No click near a light-out (see wet_crackle)
+        o = o + 0.45 * wet_crackle(n_o, 1141 + k, 6.0, [c - t_b for c in T.CLICKS]) * env_ar(n_o, 0.3, 0.9, 1.0)
         o = lp(o, 1400, 2)
         mix.add('other', o, t_b, -41, pan=0.0)
         events['far_breath'].append((round(t_b, 4), 1.7, 'out'))
-        i_ = breath('in', 1.2, 300 + k, 0.5)
-        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), 310 + k, 4.0) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
+        i_ = breath('in', 1.2, 300 + k, 0.5)
+        # seeds picked by search so that the clicks are heard (round-4/5 masking model): 5 and 4 clicks, 3 and 4 of them
+        # above the masked threshold on earphones and on a phone; the later ones start 0.45 s after the third light-out
+        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), 1480 + k, 4.0, [c - t_in for c in T.CLICKS]) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         if t_in + 1.2 < T.QUIET[0]:
-            # the later inhale 3 dB up: by then lights are out and the hum's buzz is brighter, and it would cover it
-            mix.add('other', i_, t_in, -43 if k == 0 else -40, pan=0.0)
+            # 3 dB up once the lights have started going out: the hum's buzz is brighter then, and it would cover it
+            mix.add('other', i_, t_in, -40 if t_in >= T.CLICKS[0] else -43, pan=0.0)
             events['far_breath'].append((round(t_in, 4), 1.2, 'in'))
         t_b += 4.6
         k += 1
@@ -538,8 +546,9 @@ def build():
     scare = sg.resample_poly(np.tanh(1.6 * sg.resample_poly(scare, 8, 1, axis=0)), 1, 8, axis=0)[:n_s]
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
-    # -2.5 dBTP of headroom for the platforms' re-encode: a 128 kbps AAC transcode of the final file peaks at about
-    # -0.6 dBTP. Only at 64 kbps do a few samples of the impact go over full scale, inside the distortion, unheard
+    # -2.5 dBTP of headroom for the platforms' re-encode: a 128 or 96 kbps AAC transcode of the final file stays under
+    # full scale (about -0.6 dBTP at most; the figure moves by about 1 dB with any change elsewhere in the mix). Only at
+    # 64 kbps do a few samples of the impact go over full scale, inside the distortion, unheard
     scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
 
@@ -563,7 +572,7 @@ def build():
     # brighter (+6 dB around 3 kHz, where a phone speaker is loudest) and gently squashed (tanh at 8x, so its harmonics
     # do not fold back; about 2.4 dB off the peaks), so that at the same peak it is louder than both chimes on a phone too
     rat = peaking(rat, 3000, 6.0, 0.7)
-    rat = sg.resample_poly(np.tanh(sg.resample_poly(rat / np.max(np.abs(rat)), 8, 1, axis=0)), 1, 8, axis=0)[:len(rat)]
+    rat = sg.resample_poly(np.tanh(sg.resample_poly(rat / (np.max(np.abs(rat)) + 1e-12), 8, 1, axis=0)), 1, 8, axis=0)[:len(rat)]
     mix.add('after', peak_norm(rat, -3.0), T.RATTLE[0], pan=0.05)        # a second jolt, still well under the scare
     mix.add('after', step_outside(97), T.STEP_AWAY, -24.0, pan=0.1)       # soft, but a phone speaker has to carry them
     # the second step is further away: duller and quieter (each step is peak-normalised, so the gain alone did not do it)
@@ -578,7 +587,7 @@ def main():
     out, stems, events = build()
     os.makedirs(os.path.join(ROOT, 'output'), exist_ok=True)
     tp = true_peak(out)
-    if tp > -2.0:
+    if not tp <= -2.0:                                   # (also refuses a NaN)
         raise SystemExit(f'true peak {tp:.2f} dBTP is too hot')
     wavfile.write(os.path.join(ROOT, 'output', 'audio.wav'), SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
     if '--stems' in sys.argv:
