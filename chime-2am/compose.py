@@ -121,19 +121,24 @@ def bloom(lin, thresh, strength, sigma):
 
 def grain(v, f, sigma, size=2, mask=None):
     """Film/sensor grain on a display-encoded (sRGB) image, so that it never swamps the shadows.
-    Each frame's grain shares half of its pattern with the previous frame's, so a pixel does not jump at full grain
-    amplitude from frame to frame (single-pixel flicker is what photosensitivity checks count).
+    Each frame's grain is the sum of four noise fields, three of them shared with the previous frame, so a pixel does not
+    jump at full grain amplitude from frame to frame (single-pixel flicker is what photosensitivity checks count), and the
+    cells are soft-edged. Both keep the grain from turning into blocks when the platforms re-encode at 3-6 Mbit/s.
     mask (H x W, 0..1) scales it, e.g. down on the black surround of the peephole, where it only costs bitrate."""
     h, w = v.shape[0] // size + 1, v.shape[1] // size + 1
 
     def field(n):
         r = np.random.default_rng(1000 + n)
         return r.normal(0, 1, (h, w)).astype(np.float32), r.normal(0, 0.30, (h, w, 3)).astype(np.float32)
-    (l0, c0), (l1, c1) = field(f), field((f - 1) % T.NFRAMES)
-    lum = (l0 + l1) / math.sqrt(2.0)
-    chroma = (c0 + c1) / math.sqrt(2.0)
-    lum = np.repeat(np.repeat(lum, size, 0), size, 1)[:v.shape[0], :v.shape[1], None]
+    fs = [field((f - i) % T.NFRAMES) for i in range(4)]
+    lum = sum(l for l, _ in fs) / 2.0
+    chroma = sum(c for _, c in fs) / 2.0
+    lum = np.repeat(np.repeat(lum, size, 0), size, 1)[:v.shape[0], :v.shape[1]]
     chroma = np.repeat(np.repeat(chroma, size, 0), size, 1)[:v.shape[0], :v.shape[1]]
+    lum = ndimage.gaussian_filter(lum, 0.8)
+    lum = (lum / lum.std())[..., None]
+    chroma = ndimage.gaussian_filter(chroma, (0.8, 0.8, 0))
+    chroma = chroma * (0.30 / chroma.std())
     amp = sigma * (0.7 + 0.3 * (1 - v.mean(-1, keepdims=True)))
     if mask is not None:
         amp = amp * mask[..., None]
@@ -279,22 +284,23 @@ def lens_look(lin, t, hump_h, sway=(0.0, 0.0), extra_blur=0.0):
     x = lin * EXP_COR
     if sway != (0.0, 0.0):
         x = np.stack([ndimage.shift(x[..., c], (sway[1], sway[0]), order=1, mode='nearest') for c in range(3)], -1)
-    # chromatic fringe toward the rim
-    out = np.empty_like(x)
-    c = 469.5
-    yy, xx = np.mgrid[0:940, 0:940].astype(np.float32)
-    for ch, s in ((0, 1.006), (1, 1.0), (2, 0.994)):
-        if s == 1.0:
-            out[..., ch] = x[..., ch]
-        else:
-            out[..., ch] = ndimage.map_coordinates(x[..., ch], [c + (yy - c) / s, c + (xx - c) / s], order=1, mode='nearest')
-    x = out
     # softer toward the rim
     soft = np.stack([ndimage.gaussian_filter(x[..., ch], 2.2 + extra_blur) for ch in range(3)], -1)
     wsoft = np.clip((r - 0.55) / 0.45, 0, 1)[..., None]
     x = x * (1 - wsoft) + soft * wsoft
     x = bloom(x, 1.2, 0.35, 18)
     y = tonemap(x)
+    # chromatic fringe toward the rim, on display values (on the linear image a tube 10-20x brighter than white turned
+    # a sub-pixel offset into a saturated brown-red / blue edge)
+    out = np.empty_like(y)
+    c = 469.5
+    yy, xx = np.mgrid[0:940, 0:940].astype(np.float32)
+    for ch, s in ((0, 1.006), (1, 1.0), (2, 0.994)):
+        if s == 1.0:
+            out[..., ch] = y[..., ch]
+        else:
+            out[..., ch] = ndimage.map_coordinates(y[..., ch], [c + (yy - c) / s, c + (xx - c) / s], order=1, mode='nearest')
+    y = out
     y = y * A['dust'][..., None]
     vign = np.clip(1 - 0.78 * r ** 3.2, 0, 1)
     y = y * vign[..., None]
@@ -313,9 +319,23 @@ def lens_look(lin, t, hump_h, sway=(0.0, 0.0), extra_blur=0.0):
     return y, alpha
 
 
+def breath_level(t):
+    """-1..1: how full the lungs of whoever breathes on the far side of the door are (timeline.json 'far_breath', written
+    by audio/build_audio.py). Every breath has ended before the quiet window, so this is still there."""
+    v = 1.0
+    for t0, dur, kind in A['tl'].get('far_breath', []):
+        if t <= t0:
+            break
+        u = min(1.0, (t - t0) / dur)
+        u = u * u * (3 - 2 * u)
+        target = -1.0 if kind == 'out' else 1.0
+        v = v + (target - v) * u
+    return v
+
+
 def hump_height(t):
     steps = [30, 42, 54, 66, 78]
-    h = steps[state_index(t)]
+    h = steps[state_index(t)] + 6.0 * breath_level(t)
     if T.HUMP_BOB[0] <= t < T.HUMP_BOB[1]:
         u = (t - T.HUMP_BOB[0]) / (T.HUMP_BOB[1] - T.HUMP_BOB[0])
         h += 30 * math.sin(math.pi * u)
@@ -331,27 +351,32 @@ def sway_at(t):
 
 
 def corridor_frame(t, f):
+    """The corridor through the peephole; also returns the circle on screen (cx, cy, radius) for the grain mask."""
     img = np.zeros((H, W, 3), np.float32) + 0.004
     sx, sy = sway_at(t)
     flinch = T.FLINCH[0] <= t < T.FLINCH[1] + 1e-6
-    if flinch:
-        sy += 16.0 if t < T.FLINCH[0] + 0.5 / T.FPS else 7.0              # the bell again, with nobody there: you jump
     lin = lens_plate(t, f)
     y, a = lens_look(lin, t, hump_height(t), (sx, sy), extra_blur=1.0 if flinch else 0.0)
-    # the eye settles into the peephole: the circle glides from where the push-in left it onto LC, and the push's
-    # last bit of motion carries on for a few frames instead of stopping dead
-    u = min(1.0, max(0.0, (t - T.PUSH_END) / 0.22))
-    w = 1.0 - u * u * (3 - 2 * u)
-    cx, cy = int(round(LC[0] + A['settle'][0] * w)), int(round(LC[1] + A['settle'][1] * w))
+    # the push-in has already brought the lens onto LC (render_frame); its last bit of growth lands within three frames
+    u = min(1.0, max(0.0, (t - T.PUSH_END) / 0.10))
+    cx, cy = LC
+    if flinch:
+        cy += 16 if t < T.FLINCH[0] + 0.5 / T.FPS else 7                  # the bell again, with nobody there: you jump
     if u < 1.0:
-        n = int(round(940 * (1 - 0.15 * (1 - u) ** 2)))
+        n = int(round(940 * (1 - 0.03 * (1 - u) ** 2)))
         n += n % 2
         y = np.stack([np.asarray(Image.fromarray(y[..., c]).resize((n, n), Image.BILINEAR)) for c in range(3)], -1)
         a = np.asarray(Image.fromarray(a.astype(np.float32)).resize((n, n), Image.BILINEAR))
     n = y.shape[0]
     x0, y0 = cx - n // 2, cy - n // 2
     img[y0:y0 + n, x0:x0 + n] = y * a[..., None] + img[y0:y0 + n, x0:x0 + n] * (1 - a[..., None])
-    return img
+    return img, (cx, cy, n / 2)
+
+
+def lens_grain_mask(cx, cy, rad):
+    """Grain at 30 % on the black surround of the peephole circle (it only costs bitrate there)."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    return 1.0 - 0.7 * np.clip((np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - rad) / 30.0, 0, 1)
 
 
 # ---------------------------------------------------------------- the face
@@ -457,11 +482,11 @@ def sprite_index(k):
 
 
 def face_pair(k, width, eye, tint, gain):
-    """The sprite's own tremor jumps a few pixels every frame: the previous sprite frame is mixed in, so it trembles,
-    not flickers (mostly the current one, so the catchlights do not double)."""
+    """The sprite's own tremor jumps a few pixels every frame: a little of the previous sprite frame is mixed in, so it
+    trembles, not flickers (only a little: at 35 % the previous frame's catchlight showed as a second highlight)."""
     if k <= 0:
         return face_layer(sprite_index(0), width, eye, tint, gain)
-    return 0.65 * face_layer(sprite_index(k), width, eye, tint, gain) + 0.35 * face_layer(sprite_index(k - 1), width, eye, tint, gain)
+    return 0.85 * face_layer(sprite_index(k), width, eye, tint, gain) + 0.15 * face_layer(sprite_index(k - 1), width, eye, tint, gain)
 
 
 def scare_frame(t, f):
@@ -477,9 +502,9 @@ def scare_frame(t, f):
         x0, y0 = LC[0] - 470, LC[1] - 470
         img[y0:y0 + 940, x0:x0 + 940] = y * a[..., None] + img[y0:y0 + 940, x0:x0 + 940] * (1 - a[..., None])
         if k == 0:
-            # it has just shot up from under the lens: still a little low, smeared upward
-            eye = (EYE0[0] + 4, EYE0[1] + 40)
-            fl = face_layer(sprite_index(0), FACE_W0, eye, GREEN, 1.0, vblur=70)
+            # it has just shot up from under the lens, where the hump was: still low in the circle, smeared upward
+            eye = (EYE0[0] + 4, EYE0[1] + 260)
+            fl = face_layer(sprite_index(0), FACE_W0, eye, GREEN, 1.0, vblur=130)
         else:
             eye = EYE0
             fl = face_pair(1, FACE_W0, eye, GREEN, 1.0)
@@ -490,7 +515,7 @@ def scare_frame(t, f):
         img = fl[..., :3] + img * (1 - fl[..., 3:4])
         img = zoom_blur(img, (EYE0[0], EYE0[1] + 300), 0.07 if k == 0 else 0.025)   # the slam smears; then it is just close
         put_text(img, 'two', t, T.TWO_TEXT[0], None, 1360, fin=0)
-        return img, 0.040
+        return img, 0.030
     # out of the circle and full frame: it keeps coming, never sharp, never pulsing, until the cut
     w, eye = face_width(kf), face_eye(kf)
     fl = face_pair(k, w, eye, COLD, 1.0)                 # out of the lens: no more fluorescent green
@@ -503,13 +528,13 @@ def scare_frame(t, f):
         fl = fl * np.clip((1060 + ragged - rr) / 14.0, 0, 1)[..., None]
     img = fl[..., :3] + img * (1 - fl[..., 3:4])
     growth = face_width(kf) / face_width(kf - 1) - 1.0
-    img = zoom_blur(img, (eye[0], eye[1] + 300), 0.025 + 0.8 * growth)   # matches the push; the eyes stay readable
+    img = zoom_blur(img, (eye[0], eye[1] + 300), 0.008 + 0.4 * growth)   # matches the push; the hair, skin and eyes stay sharp
     # the countdown is knocked crooked by the hair, then smeared away
     if kf == 1:
         put_text(img, 'two', t, T.TWO_TEXT[0], None, 1372, fin=0, rot=-9, dx=34)
     elif kf == 2:
-        put_text(img, 'two', t, T.TWO_TEXT[0], None, 1395, fin=0, rot=-16, dx=90, smear=60)
-    return img, 0.035
+        put_text(img, 'two', t, T.TWO_TEXT[0], None, 1375, fin=0, rot=-16, dx=90, smear=60)
+    return img, 0.026
 
 
 # ---------------------------------------------------------------- the genkan
@@ -531,7 +556,8 @@ def find_disc(plate_half, pose, peep=1.0):
 
 def paste_lens(y, disc, t, alpha=1.0):
     """Put the corridor (as the lens shows it) into the peephole, over-exposed while it is small and the eye is still dark-adapted.
-    alpha < 1 while the lens lights up again at the end."""
+    alpha < 1 while the lens lights up again at the end. Returns the picture and how far the door around the lens has sunk
+    into the black (0..1 per pixel, or None)."""
     cx, cy, rx, ry = disc
     rx, ry = rx + 3.0, ry + 3.0                                       # cover the hole left by the plate's own lens and its rim
     sx, sy = max(2, int(round(2 * rx))), max(2, int(round(2 * ry)))
@@ -548,13 +574,20 @@ def paste_lens(y, disc, t, alpha=1.0):
     if xb > xa and yb > ya:
         aa = a[ya - y0:yb - y0, xa - x0:xb - x0]
         y[ya:yb, xa:xb] = small[ya - y0:yb - y0, xa - x0:xb - x0] * aa + y[ya:yb, xa:xb] * (1 - aa)
-    # as the lens fills the view the door around it sinks into darkness (too close to focus, eye adapting to the light)
-    dark = float(np.clip((rx - 50) / 260, 0, 1))
+    # as the lens fills the view the door around it sinks into darkness (too close to focus, eye adapting to the light),
+    # down to the corridor view's own black, so that the cut into the peephole changes nothing around it. It sinks
+    # evenly over the push's last 0.33 s (the door and the lens housing do not drop out on one frame); never at the end
+    dark = 0.0
+    if t < T.PUSH_END:
+        u = min(1.0, max(0.0, (t - (T.PUSH_END - 0.40)) / 0.33))
+        dark = u * u * (3 - 2 * u)
     if dark > 0:
         yy2, xx2 = np.mgrid[0:H, 0:W].astype(np.float32)
-        outside = np.clip((np.sqrt(((xx2 - cx) / rx) ** 2 + ((yy2 - cy) / ry) ** 2) - 1.0) * rx / 40.0, 0, 1)[..., None]
-        y *= 1 - 0.96 * dark * outside
-    return y
+        # fully sunk from the pasted lens's own edge outward (a ramp beyond it left the bright housing as a thin ring)
+        outside = np.clip((np.sqrt(((xx2 - cx) / rx) ** 2 + ((yy2 - cy) / ry) ** 2) - 1.0) * rx / 3.0 + 1.0, 0, 1)[..., None]
+        y = y * (1 - dark * outside) + 0.004 * dark * outside
+        return y, dark * outside[..., 0]
+    return y, None
 
 
 def interior_frame(t, f):
@@ -582,9 +615,10 @@ def interior_frame(t, f):
     y = tonemap(lin)
     y = 0.010 + y * (1 - 0.010)
     y = y * np.array([0.92, 0.98, 1.04], np.float32)                 # cold night
+    sunk = None
     if disc:
-        y = paste_lens(y, disc, t, peep)
-    return y
+        y, sunk = paste_lens(y, disc, t, peep)
+    return y, sunk
 
 
 def frame_shake(img, t):
@@ -610,15 +644,26 @@ def frame_shake(img, t):
 # ---------------------------------------------------------------- frame
 def render_frame(f):
     t = f / T.FPS
-    g = 0.032
+    g = 0.024
     mask = None
     if t < T.PUSH_END:
-        img = interior_frame(t, f)
+        img, sunk = interior_frame(t, f)
+        # the last 0.2 s of the push also bring the lens onto the corridor view's centre (LC), so the view does not stop
+        # and start again at the cut into the peephole
+        s = min(1.0, max(0.0, (t - (T.PUSH_END - 0.2)) / 0.2))
+        s = s * s * (3 - 2 * s)
+        if s > 0:
+            dx, dy = -A['settle'][0] * s, -A['settle'][1] * s
+            img = np.stack([ndimage.shift(img[..., c], (dy, dx), order=1, mode='nearest') for c in range(3)], -1)
+            if sunk is not None:
+                sunk = ndimage.shift(sunk, (dy, dx), order=1, mode='nearest')
+        if sunk is not None:
+            mask = 1.0 - 0.7 * sunk
         put_text(img, 'hook', t, 0.0, T.PUSH_END + 0.01, 400, fin=0, fout=0.12)
         put_text(img, 'pinpon1', t, T.CHIME1, T.CHIME1 + 0.65, 555, shake=3, fin=0.03, seed=1)
     elif t < T.HIT:
-        img = corridor_frame(t, f)
-        mask = A['grain_lens']
+        img, circle = corridor_frame(t, f)
+        mask = lens_grain_mask(*circle)
         put_text(img, 'nobody', t, *T.NOBODY_TEXT, 1385)
         put_text(img, 'pinpon2', t, *T.PINPON_TEXT, 1385, shake=4, fin=0.03, seed=2)
         put_text(img, 'who', t, *T.WHO_TEXT, 1385)
@@ -634,10 +679,10 @@ def render_frame(f):
         img = lum + (img - lum) * 0.35                                   # drained of colour (no red in the mouth that could read as blood)
         img = np.clip((img - 0.004) / 0.996, 0, 1) ** 1.1               # crushed, hard
     else:
-        img = frame_shake(interior_frame(t, f), t)
+        img = frame_shake(interior_frame(t, f)[0], t)
         put_text(img, 'gacha', t, *T.RATTLE, 1420, shake=7, fin=0.0, fout=0.05, seed=3)
         put_text(img, 'lock', t, *T.LOCK_TEXT, 420, fin=0.25, fout=0.35)
-        put_text(img, 'hook', t, T.DUR - 0.4, T.DUR + 1, 400, fin=0.4, fout=0)   # the loop hands over to frame 0
+        put_text(img, 'hook', t, T.DUR - 0.3, T.DUR + 1, 400, fin=0.3, fout=0)   # the loop hands over to frame 0 (after the feet are back)
     out = grain(to_srgb(img), f, g, mask=mask)
     return (out * 255 + 0.5).astype(np.uint8)
 

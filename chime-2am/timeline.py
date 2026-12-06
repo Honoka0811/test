@@ -17,7 +17,7 @@ HOOK_TEXT = (0.0, 1.30)          # 深夜2時、チャイムが鳴った。
 NOBODY_TEXT = (1.80, 3.30)       # のぞいた。だれもいない。
 CHIME2 = 3.60                    # second chime while the corridor is visibly empty
 FLINCH = (3.60, 3.65)            # the view jolts for two frames (frames 108-109)
-HUMP_BOB = (3.60, 3.90)          # the black hump at the bottom rim bobs up (its arm reaching for the button)
+HUMP_BOB = (3.37, 3.67)          # the black hump at the bottom rim bobs up (its arm reaching for the button): top on the click
 PINPON_TEXT = (3.65, 4.15)       # ピンポーン (for muted viewers)
 WHO_TEXT = (4.30, 5.80)          # ……じゃあ今、だれが押した？
 CLICKS = (5.90, 7.20, 8.50, 9.80)          # light-outs on a strict 1.3 s grid (the 5th would be 11.1, zero at 12.4)
@@ -34,11 +34,11 @@ LENS_FRAMES = 2                  # frames 315-316 inside the peephole, then full
 CUT = 11.00                      # frame 330: hard cut to the genkan on the scream's peak; it stops dead
 
 # ---------------------------------------------------------------- aftermath, back inside, and the loop
-THUMP = 11.00                    # you land on the floor
+THUMP = 11.12                    # you land on the floor, a beat after the scream stops dead
 RATTLE = (11.80, 12.80)          # the lever handle jerks (ガチャガチャガチャ)
 LOCK_TEXT = (13.00, 14.60)       # ……カギ、かけたっけ。
 STEP_AWAY = 14.20                # two soft steps outside, moving away (the shadow under the door leaves with them)
-SHADOW_BACK = (15.05, 15.60)     # ... and slides back into the light just before the loop rings the chime again
+SHADOW_BACK = (14.90, 15.40)     # ... and, after an empty beat, slides back into the light before the loop rings the chime again
 PEEP_RELIGHT = 14.60             # the peephole lights up again (whatever covered it moved)
 RISE = (12.80, DUR)              # the camera rights itself and creeps back to the opening framing
 

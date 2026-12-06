@@ -12,7 +12,7 @@ uniform float uFov;         // vertical field of view (rad)
 uniform float uPeep;        // brightness of the peephole lens (0 = covered from outside)
 uniform vec3 uPeepColor;    // average colour of what the lens shows
 uniform float uStrip;       // brightness of the corridor light leaking under the door
-uniform vec2 uBlock;        // x centre and half width of the shadow in the strip (something outside)
+uniform vec2 uBlock;        // feet standing in the light under the door: x centre, distance between the two feet (m)
 uniform float uLever;       // lever handle angle (rad, + = pushed down)
 uniform float uDoorShake;   // door slab offset along z (m)
 uniform float uLed;         // intercom LED (0..1)
@@ -42,8 +42,9 @@ vec2 map(vec3 p) {
   // room shell (air): genkan + hallway
   float room = sdBox(p - vec3(0., 1.2, -2.0), vec3(0.66, 1.2, 2.0));
   float stepCut = sdBox(p - vec3(0., -0.5, -2.45), vec3(1.0, 0.65, 1.55));      // hallway floor block, top at y = 0.15
-  vec2 r = vec2(max(-room, -0.0 - 1e3), M_WALL);
-  r.x = -room;
+  // the doorway is cut out of the end wall above the sill, so what shows there is the steel door slab, not the wall
+  float doorway = sdBox(p - vec3(0., GAP + (DH - GAP) * 0.5, 0.), vec3(DW, (DH - GAP) * 0.5, 0.05));
+  vec2 r = vec2(max(-room, -doorway), M_WALL);
   if (p.y < 0.02 && p.z > -0.9) r.y = M_TILE;
   if (p.y > 2.38) r.y = M_CEIL;
   // raised hallway floor
@@ -148,9 +149,11 @@ vec3 albedo(float m, vec3 p) {
 
 const vec3 TUBE = vec3(0.86, 1.0, 0.90);
 
-// is the strip lit at x? (something crouched outside blocks part of it)
+// is the strip lit at x? Two feet stand right outside the door: centres uBlock.y apart around uBlock.x,
+// each about 9 cm solid with a soft edge out to about 13 cm, and a hand's width of light between them
 float stripMask(float x) {
-  float blocked = smoothstep(uBlock.y + 0.02, uBlock.y - 0.02, abs(x - uBlock.x));
+  float d = abs(abs(x - uBlock.x) - 0.5 * uBlock.y);
+  float blocked = smoothstep(0.065, 0.045, d);
   return 1.0 - 0.97 * blocked;
 }
 

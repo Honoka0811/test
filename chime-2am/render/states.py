@@ -137,15 +137,15 @@ def main():
         else:
             pose = after_pose(t)
             peep = 0.0 if t < T.PEEP_RELIGHT else min(1.0, (t - T.PEEP_RELIGHT) / 0.08)
-        # the shadow in the light strip (feet right outside): shifts on the first chime, still there after the scare,
-        # walks off with the two steps, and slides back in just before the loop rings the chime again
+        # the two feet in the light strip (someone right outside): they shift on the first chime, are still there after
+        # the scare, walk off with the two steps, and after an empty beat slide back in before the loop rings the chime again
         bx = -0.02
         if T.SHADOW_SHIFT[0] <= t:
             bx = lerp(-0.02, 0.07, smooth((t - T.SHADOW_SHIFT[0]) / (T.SHADOW_SHIFT[1] - T.SHADOW_SHIFT[0])))
         if t >= T.CUT:
             bx = 0.04
         if t >= T.STEP_AWAY:
-            bx = lerp(0.04, 0.75, smooth((t - T.STEP_AWAY) / 0.8))   # off the strip (door half width 0.43 + shadow 0.13)
+            bx = lerp(0.04, 0.75, smooth((t - T.STEP_AWAY) / 0.6))   # off the strip by 14.65 s (door half width 0.43 + feet 0.175)
         if t >= T.SHADOW_BACK[0]:
             bx = lerp(0.75, -0.02, smooth((t - T.SHADOW_BACK[0]) / (T.SHADOW_BACK[1] - T.SHADOW_BACK[0])))   # ends where frame 0 starts
         # lever: jerks at each rattle hit, springs back in between; the door shudders with it
@@ -156,7 +156,7 @@ def main():
                 lever = max(lever, LEVER_MAX * math.sin(math.pi * min(dt / 0.05, 1.0) * 0.5) * math.exp(-max(dt - 0.05, 0) / 0.03))
                 shake = 0.004 * math.exp(-dt / 0.03) * math.cos(2 * math.pi * dt / 0.04)
         led = 1.0 if T.CHIME1 <= t < T.CHIME1 + 1.6 else 0.0
-        u = {'uPeep': peep, 'uPeepColor': corr_color, 'uStrip': 1.0, 'uBlock': [bx, 0.13], 'uLever': lever, 'uDoorShake': shake, 'uLed': led}
+        u = {'uPeep': peep, 'uPeepColor': corr_color, 'uStrip': 1.0, 'uBlock': [bx, 0.22], 'uLever': lever, 'uDoorShake': shake, 'uLed': led}
         u.update(cam_uniforms(pose))
         interior.append({'name': f'I{f:03d}', 'uniforms': u})
         cams[f] = pose

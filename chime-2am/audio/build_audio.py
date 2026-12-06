@@ -199,6 +199,25 @@ def breath(kind, dur, seed, bright=1.0, attack=None):
     return x * e * shake / (np.sqrt(np.mean((x * e) ** 2)) + 1e-12)
 
 
+def wet_crackle(n, seed, rate=16.0):
+    """Sparse wet clicks in someone's breathing (a slack, wet mouth): short damped chirps at random moments, never a
+    rhythm. It is what makes the breathing on the far side of the door somebody else's (yours is dry and quick)."""
+    r = np.random.default_rng(seed)
+    out = np.zeros(n)
+    tc = r.uniform(0.0, 0.1)
+    while True:
+        tc += r.exponential(1.0 / rate)
+        i = int(tc * SR)
+        L = int(r.uniform(0.006, 0.014) * SR)
+        if i + L >= n:
+            break
+        tl = tt(L)
+        f0 = r.uniform(550, 1300)
+        ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * tl / tl[-1])) / SR        # a bubble's pitch rises as it closes
+        out[i:i + L] += r.uniform(0.35, 1.0) * np.sin(ph) * np.exp(-tl / r.uniform(0.002, 0.005)) * np.minimum(1.0, tl / 0.0004)
+    return out / (np.sqrt(np.mean(out ** 2)) + 1e-12)
+
+
 def hum_voice(k, seed):
     """One fluorescent fixture: 100 Hz buzz with its own harmonic balance (whole-film length, periodic)."""
     rng = np.random.default_rng(seed)
@@ -314,13 +333,16 @@ def cluster(dur, seed):
 
 
 def body_thump(seed):
+    """Landing on the genkan floor: a heavy low body, the floorboard knocking and the clothes slapping
+    (the last two are what a phone speaker plays)."""
     r = np.random.default_rng(seed)
     n = int(0.6 * SR)
     t = tt(n)
     x = np.sin(2 * np.pi * (55 + 40 * np.exp(-t / 0.03)) * t) * np.exp(-t / 0.09)
     knock = reson(r.standard_normal(n) * np.exp(-t / 0.006), 190, 6, 1.0) + reson(r.standard_normal(n) * np.exp(-t / 0.004), 420, 8, 0.4)
-    cloth = bp(r.standard_normal(n), 400, 3000) * np.exp(-t / 0.08) * 0.15
-    y = x + 0.6 * knock / np.max(np.abs(knock)) + cloth
+    board = reson(r.standard_normal(n) * np.exp(-t / 0.003), 850, 5, 1.0) + reson(r.standard_normal(n) * np.exp(-t / 0.003), 1600, 6, 0.6)
+    cloth = bp(r.standard_normal(n), 800, 4000) * np.exp(-t / 0.06)
+    y = x + 0.6 * knock / np.max(np.abs(knock)) + 0.7 * board / np.max(np.abs(board)) + 0.35 * cloth / np.max(np.abs(cloth))
     return y / np.max(np.abs(y))
 
 
@@ -348,16 +370,17 @@ def rattle_hit(seed, strength=1.0):
 
 
 def step_outside(seed):
-    """A bare step on the corridor's vinyl, through the door: heel tick, a soft thud and a short scuff."""
+    """A bare step on the corridor's vinyl, through the door: heel tick, a soft thud and a short scuff.
+    The heel and the scuff (1-5 kHz) are what a phone speaker plays; the 80 Hz thud stays underneath."""
     r = np.random.default_rng(seed)
     n = int(0.3 * SR)
     t = tt(n)
-    heel = bp(r.standard_normal(n), 900, 3500, 2) * np.exp(-t / 0.006)
-    heel = heel + reson(heel, 1700, 6, 0.8)
+    heel = bp(r.standard_normal(n), 1200, 5000, 2) * np.exp(-t / 0.008)
+    heel = heel + reson(heel, 2200, 6, 0.8)
     thud = lp(r.standard_normal(n), 350, 2) * np.exp(-t / 0.05) + 0.6 * np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05)
-    scuff = bp(r.standard_normal(n), 1500, 5000, 2) * np.exp(-((t - 0.07) / 0.03) ** 2) * 0.25
-    x = thud / np.max(np.abs(thud)) + 0.9 * heel / np.max(np.abs(heel)) + scuff
-    x = lp(x, 2500, 2)
+    scuff = bp(r.standard_normal(n), 1500, 5000, 2) * np.exp(-((t - 0.07) / 0.04) ** 2) * 0.5
+    x = 0.6 * thud / np.max(np.abs(thud)) + 1.0 * heel / np.max(np.abs(heel)) + scuff
+    x = lp(x, 5000, 2)
     return x / np.max(np.abs(x))
 
 
@@ -400,10 +423,10 @@ def build():
     mix.add('hum', np.stack([hum * hum_env * 1.0, hum * hum_env * 0.94], axis=1), 0.0)
 
     # --- chimes
-    mix.add('chime', chime(-14.0, 21), T.CHIME1, pan=-0.25)
-    mix.add('chime', chime(-12.0, 22), T.CHIME2, pan=-0.15)
+    mix.add('chime', chime(-12.0, 21), T.CHIME1, pan=-0.25)
+    mix.add('chime', chime(-10.0, 22), T.CHIME2, pan=-0.15)
     # ... and the second time, the dry click of the button outside, right at the door, just before it rings
-    mix.add('other', lp(relay_click(13), 2500, 2), T.CHIME2 - 0.04, -8.0, pan=0.0)
+    mix.add('other', lp(relay_click(13), 4500, 2), T.CHIME2 - 0.08, -3.0, pan=0.0)
 
     # --- light-outs: the same click every time (the safe signal)
     clk = relay_click()
@@ -414,16 +437,16 @@ def build():
     B = lambda kind, t0, dur, gdb, seed, bright=1.0: mix.add('breath', breath(kind, dur, seed, bright), t0, gdb, pan=0.02)
     B('in', 0.85, 0.55, -40, 31)             # leaning in to the door; then you hold your breath at the peephole
     B('in', T.CHIME2 + 0.05, 0.35, -37, 33)  # the second chime: a startled intake
-    for i, c in enumerate(T.CLICKS[:3]):     # after each harmless click: the same small shaky exhale and a quick inhale
-        B('out', c + 0.10, 0.55, -38, 40 + i)
-        B('in', c + 0.80, 0.35, -40, 50 + i)
+    for i, c in enumerate(T.CLICKS[:3]):     # after each harmless click: a small shaky exhale and a quick inhale
+        B('out', c + (0.10, 0.16, 0.08)[i], (0.55, 0.48, 0.62)[i], (-38, -37, -39)[i], 40 + i)
+        B('in', c + (0.80, 0.74, 0.86)[i], (0.35, 0.30, 0.38)[i], -40, 50 + i)
     # after the fourth click the exhale starts as usual but is long; the scream cuts it off
     # (its attack is done before the quiet window starts: nothing may begin or swell in there)
     long_out = breath('out', 1.4, 60, attack=0.04) * env_ar(int(1.4 * SR), 0.04, 0.01)
     long_out[int((T.HIT - T.CLICKS[3] - 0.0) * SR):] = 0.0
     mix.add('breath', long_out, T.CLICKS[3], -39, pan=0.02)
     # aftermath: a gasp as you land, held breath during the rattle, then shaky breathing that calms
-    B('gasp', T.CUT + 0.12, 0.30, -31, 70)
+    B('gasp', T.THUMP + 0.12, 0.30, -31, 70)
     B('out', T.RATTLE[1] + 0.15, 0.95, -36, 71)
     B('in', 13.85, 0.30, -39, 72)            # ... then you hold it while the steps go away
     B('out', 15.00, 0.55, -43, 73)
@@ -431,14 +454,21 @@ def build():
     # --- the other breathing, on the far side of the door (only audible with the ear at the door)
     t_b = T.PUSH_END + 0.2
     k = 0
+    events['far_breath'] = []                        # (start, length, kind): the hump under the lens breathes with it
     while t_b < T.HIT - 1.0:
         o = breath('out', 1.7, 200 + k, 0.55)
+        n_o = len(o)
+        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick)
+        o = o + 0.55 * wet_crackle(n_o, 210 + k) * env_ar(n_o, 0.3, 0.9, 1.0)
         o = lp(o, 1400, 2)
         mix.add('other', o, t_b, -41, pan=0.0)
-        i_ = lp(breath('in', 1.2, 300 + k, 0.5), 1600, 2)
+        events['far_breath'].append((round(t_b, 4), 1.7, 'out'))
+        i_ = breath('in', 1.2, 300 + k, 0.5)
+        i_ = lp(i_ + 0.35 * wet_crackle(len(i_), 310 + k, 10.0) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
         if t_in + 1.2 < T.QUIET[0]:
             mix.add('other', i_, t_in, -43, pan=0.0)
+            events['far_breath'].append((round(t_in, 4), 1.2, 'in'))
         t_b += 4.6
         k += 1
 
@@ -453,7 +483,7 @@ def build():
     # dissonant upper partials of 46 Hz, each with a partner 3 Hz above: the same pitch and the same slow beat, in the
     # range a phone speaker plays (the rest of the drone is below 100 Hz)
     up = sum((np.sin(2 * np.pi * 46 * h * td) + np.sin(2 * np.pi * (46 * h + 3) * td)) / h for h in (13, 17, 19, 23, 29))
-    drone = drone + 0.5 * np.sqrt(np.mean(drone ** 2)) * up / np.sqrt(np.mean(up ** 2))
+    drone = drone + 1.0 * np.sqrt(np.mean(drone ** 2)) * up / np.sqrt(np.mean(up ** 2))
     drone = drone / np.sqrt(np.mean(drone ** 2)) * db(level) * env_ar(n_d, 1.0, 0.0)
     mix.add('drone', np.stack([drone, drone * 0.97], axis=1), d0)
 
@@ -470,19 +500,24 @@ def build():
     side = 0.6 * cl
     # full force to the last sample: the film cuts on the scream's peak, then dead silence and the thump on the floor
     rough = 1.0 - 0.45 * np.clip((ts - 0.08) / 0.05, 0, 1) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(np.interp(ts, [0, dur], [62, 78])) / SR))
+    rough = rough * np.interp(ts, [0, dur - 0.15, dur], [1.0, 1.0, 1.4])
     scare = np.stack([(core + side * 0.9) * rough, (core + side * 1.1) * rough], axis=1)
     # saturation at 8x (at 48 kHz its harmonics fold back)
     scare = sg.resample_poly(np.tanh(1.6 * sg.resample_poly(scare, 8, 1, axis=0)), 1, 8, axis=0)[:n_s]
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
-    # -2.5 dBTP: the platforms re-encode at 64-128 kbps, which pushes a hotter onset over full scale
+    # -2.5 dBTP of headroom for the platforms' re-encode. A 128 kbps AAC transcode still pushes a few samples of this
+    # saturated scream about 1 dB over full scale; they are inside the distortion and cannot be heard apart from it
     scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
 
     # --- aftermath
-    mix.add('after', body_thump(91), T.THUMP, -15.0, pan=0.0)
+    mix.add('after', body_thump(91), T.THUMP, -13.0, pan=0.0)
     n_r = int(1.6 * SR)
-    ring = np.sin(2 * np.pi * 3200 * tt(n_r)) * np.exp(-tt(n_r) / 0.5) * env_ar(n_r, 0.01, 0.2)
+    tr = tt(n_r)
+    tone = np.sin(2 * np.pi * 3180 * tr + 0.6 * np.sin(2 * np.pi * 4.7 * tr)) + 0.45 * np.sin(2 * np.pi * 3330 * tr)
+    hiss = bp(np.random.default_rng(92).standard_normal(n_r), 2900, 3600, 2)
+    ring = (tone / np.sqrt(np.mean(tone ** 2)) + 0.5 * hiss / np.sqrt(np.mean(hiss ** 2))) * 0.707 * np.exp(-tr / 0.5) * env_ar(n_r, 0.01, 0.2)
     mix.add('after', np.stack([ring, ring * 0.9], axis=1), T.CUT, -41.0)
     hits = rattle_hits(T.RATTLE[0], T.RATTLE[1], 95)
     ir_room = reverb_ir(0.42, seed=96, damp=4500)
@@ -493,8 +528,8 @@ def build():
         rat[j:j + len(x)] += x[:len(rat) - j]
     rat = add_reverb(rat, ir_room, -9)
     mix.add('after', peak_norm(rat, -6.0), T.RATTLE[0], pan=0.05)
-    mix.add('after', step_outside(97), T.STEP_AWAY, -31.0, pan=0.1)       # soft, but a phone speaker has to carry them
-    mix.add('after', step_outside(98), T.STEP_AWAY + 0.55, -34.0, pan=0.15)
+    mix.add('after', step_outside(97), T.STEP_AWAY, -24.0, pan=0.1)       # soft, but a phone speaker has to carry them
+    mix.add('after', step_outside(98), T.STEP_AWAY + 0.55, -27.0, pan=0.15)
     events['rattle_hits'] = hits
 
     out = mix.total()
