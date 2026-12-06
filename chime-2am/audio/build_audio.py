@@ -493,11 +493,12 @@ def build():
     # 500 Hz - 8 kHz, at 58 and at 50 dB SPL; four frame alignments). On earphones and on a phone at a normal level, every
     # click that could be heard (from 2 dB under its threshold up) has the breath under it audible too, by 1 dB or more,
     # and through most of the 50 ms before it: a click heard alone reads as a digital tick. On a phone turned down the
-    # breath is near its own threshold, so there a faint click (up to 3 dB over its threshold) may come without it.
-    # Also: pitches spread, no even rhythm, loudest click under -30 dBFS. Exhales 7 and 9 clicks (6 and 7 of them audible
-    # on earphones and on a phone), inhales 4 and 4 (3 and 4). A breath past these (a longer timeline) draws a seed of its
-    # own, not checked
-    out_seeds, in_seeds = (1028, 1038), (3095, 1481)
+    # breath is near its own threshold, so there a faint click (up to 3 dB over its threshold) may come without it. None
+    # that could be heard starts within 0.25 s before or 0.30 s after a light-out (a wet click by the relay click makes it
+    # sound doubled). Also: pitches spread, no even rhythm, loudest click under -30 dBFS. Exhales 7 and 6 clicks (6 and 5
+    # of them audible on earphones and on a phone), inhales 4 and 4 (3 and 4). A breath past these (a longer timeline)
+    # draws a seed of its own, not checked
+    out_seeds, in_seeds = (1028, 1384), (3095, 1481)
     while t_b < T.HIT - 1.0:
         # brighter than it was (0.55, whose band stopped near 0.9 kHz): the band now reaches the door's low-pass at 1.4 kHz,
         # so a phone speaker plays the breath itself and not only the clicks on it; the low-pass keeps it muffled
