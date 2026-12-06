@@ -489,22 +489,32 @@ def build():
     t_b = T.PUSH_END + 0.2
     k = 0
     events['far_breath'] = []                        # (start, length, kind): the hump under the lens breathes with it
+    # Seeds of the wet clicks, picked by search with a masking model (ERB bands; earphones at 65 dB SPL, a phone speaker,
+    # 500 Hz - 8 kHz, at 58 and at 50 dB SPL; four frame alignments). On earphones and on a phone at a normal level, every
+    # click that could be heard (from 2 dB under its threshold up) has the breath under it audible too, by 1 dB or more,
+    # and through most of the 50 ms before it: a click heard alone reads as a digital tick. On a phone turned down the
+    # breath is near its own threshold, so there a faint click (up to 3 dB over its threshold) may come without it.
+    # Also: pitches spread, no even rhythm, loudest click under -30 dBFS. Exhales 7 and 9 clicks (6 and 7 of them audible
+    # on earphones and on a phone), inhales 4 and 4 (3 and 4). A breath past these (a longer timeline) draws a seed of its
+    # own, not checked
+    out_seeds, in_seeds = (1028, 1038), (3095, 1481)
     while t_b < T.HIT - 1.0:
-        o = breath('out', 1.7, 200 + k, 0.55)
+        # brighter than it was (0.55, whose band stopped near 0.9 kHz): the band now reaches the door's low-pass at 1.4 kHz,
+        # so a phone speaker plays the breath itself and not only the clicks on it; the low-pass keeps it muffled
+        o = breath('out', 1.7, 200 + k, 0.85)
         n_o = len(o)
-        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick). Seeds picked by search: 9 and
-        # 7 clicks (6 and 4 where the exhale is near full strength), starts at least 47 ms apart; seed 210 drew only 3,
-        # as about 1 % of draws do. No click near a light-out (see wet_crackle)
-        o = o + 0.45 * wet_crackle(n_o, 1141 + k, 6.0, [c - t_b for c in T.CLICKS]) * env_ar(n_o, 0.3, 0.9, 1.0)
+        # wet clicks riding on the exhale (it is not your breath: yours is dry and quick); none near a light-out (see
+        # wet_crackle)
+        s_o = out_seeds[k] if k < len(out_seeds) else 1141 + k
+        o = o + 0.45 * wet_crackle(n_o, s_o, 6.0, [c - t_b for c in T.CLICKS]) * env_ar(n_o, 0.3, 0.9, 1.0)
         o = lp(o, 1400, 2)
         mix.add('other', o, t_b, -41, pan=0.0)
         events['far_breath'].append((round(t_b, 4), 1.7, 'out'))
         t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
         i_ = breath('in', 1.2, 300 + k, 0.5)
-        # seeds picked by search (round-4/5 masking model): 6 and 4 clicks, 5 and 4 of them above the masked threshold on
-        # earphones and on a phone, each while the breath under it is audible too (a click heard alone, before the breath
-        # is, reads as a digital tick); the later ones start 0.45 s after the third light-out
-        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), (2525, 1481)[k], 4.0, [c - t_in for c in T.CLICKS]) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
+        # the later inhale's clicks start 0.45 s after the third light-out
+        s_i = in_seeds[k] if k < len(in_seeds) else 2525 + k
+        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), s_i, 4.0, [c - t_in for c in T.CLICKS]) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         if t_in + 1.2 < T.QUIET[0]:
             # 3 dB up once the lights have started going out: the hum's buzz is brighter then, and it would cover it
             mix.add('other', i_, t_in, -40 if t_in >= T.CLICKS[0] else -43, pan=0.0)
@@ -548,7 +558,7 @@ def build():
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
     # -2.5 dBTP of headroom for the platforms' re-encode: a 128 or 96 kbps AAC transcode of the final file stays under
-    # full scale (about -0.6 dBTP at most; the figure moves by about 1 dB with any change elsewhere in the mix). Only at
+    # full scale (about -0.5 dBTP at most; the figure moves by about 1 dB with any change elsewhere in the mix). Only at
     # 64 kbps do a few samples of the impact go over full scale, inside the distortion, unheard
     scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
