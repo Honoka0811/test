@@ -32,9 +32,8 @@ const fs = require('fs');
   }
   ff.stdin.end();
   await done;
-  // サムネイル用に 1 位発表後のフレームを保存
-  const thumbT = await page.evaluate(() => TIMELINE.cues.find(c => c.id === 'intro2').end);
-  await page.evaluate((t) => window.render(t), thumbT);
+  // サムネイル(動画とは別デザイン、render.html の renderThumb)
+  await page.evaluate(() => window.renderThumb());
   await page.screenshot({ path: path.join(outDir, 'thumbnail.png') });
   await browser.close();
   console.log('wrote', silent);

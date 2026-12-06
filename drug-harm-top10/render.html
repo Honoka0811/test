@@ -258,11 +258,47 @@ function render(t) {
   ctx.fillStyle = C.grid; ctx.fillRect(0, H - 8, W, 8);
   ctx.fillStyle = C.accent; ctx.fillRect(0, H - 8, W * clamp(t / DURATION), 8);
 }
+// ---------- サムネイル(動画とは別に 1 枚描く) ----------
+// ショートの一覧ではタイトルや UI が下部に重なるので、要素は上〜中央(y 260–1500)に収める
+function renderThumb() {
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, 1000, 80, W / 2, 1000, 1000);
+  g.addColorStop(0, 'rgba(235,98,99,0.22)'); g.addColorStop(1, 'rgba(235,98,99,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  const pill = '専門家が100点満点で採点', pw = measure(pill, 46, 900) + 80;
+  rrect(W / 2 - pw / 2, 270, pw, 84, 42, C.accent);
+  text(pill, W / 2, 328, { size: 46, weight: 900, color: '#16181d', align: 'center' });
+  text('ヤバい薬物', W / 2, 560, { size: 176, weight: 900, align: 'center', ls: 4 });
+  text('TOP10', W / 2, 790, { size: 250, weight: 900, color: C.accent, align: 'center', ls: 6 });
+
+  // 1位を伏せたミニランキング
+  const x = 70, w = W - 140, y = 870;
+  rrect(x, y, w, 250, 28, C.panel2);
+  rrect(x, y, w, 250, 28, C.accent, 1, 5);
+  rrect(x + 40, y + 50, 200, 100, 18, C.accent);
+  text('1位', x + 140, y + 128, { size: 72, weight: 900, color: '#16181d', align: 'center' });
+  text('？？？', x + 290, y + 140, { size: 120, weight: 900 });
+  text('72点', x + w - 40, y + 210, { size: 56, weight: 900, color: C.ink2, align: 'right' });
+  [['2位', 'ヘロイン', '55点'], ['3位', 'クラック・コカイン', '54点']].forEach(([r, n, s], i) => {
+    const yy = y + 290 + i * 120;
+    rrect(x, yy, w, 100, 22, C.panel);
+    text(r, x + 40, yy + 68, { size: 52, weight: 900, color: C.ink2 });
+    text(n, x + 160, yy + 68, { size: 52, weight: 900, color: C.ink2 });
+    text(s, x + w - 40, yy + 68, { size: 52, weight: 900, color: C.ink2, align: 'right' });
+  });
+
+  text('ヘロインより上は…？', W / 2, 1515, { size: 96, weight: 900, align: 'center' });
+  text('2010年・英国の専門家による評価(Lancet)', W / 2, 1595, { size: 34, color: C.ink3, align: 'center' });
+}
+window.renderThumb = renderThumb;
+
 window.render = render; window.FPS = FPS; window.DURATION = DURATION;
 
 // ブラウザで直接開いたときはリアルタイムでプレビュー再生(?t=秒 で静止)
 const q = new URLSearchParams(location.search);
 document.fonts.load(`900 40px ${FONT}`).then(() => document.fonts.ready).then(() => {
+  if (q.has('thumb')) { renderThumb(); return; }
   if (q.has('t')) { render(+q.get('t')); return; }
   if (navigator.webdriver) { render(0); return; }
   const t0 = performance.now();

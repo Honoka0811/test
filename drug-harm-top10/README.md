@@ -59,13 +59,14 @@ cd drug-harm-top10
 python3 narrate.py     # 四国めたんで合成 → timeline.js / output/narration.wav / bgm.wav / mix.wav / subtitles_ja.srt
 node capture.js        # timeline.js に合わせて映像を描画し、mix.wav と合成 → output/drug_harm_top10.mp4
 ./export_upload.sh     # upload/ に最終版を書き出す(-14 LUFS 正規化・ステレオAAC・SRT・JPG)
+node thumbnail.js      # サムネイルだけを描き直す場合(output/thumbnail.png)
 ```
 
 映像は音声に合わせる方式です。`narrate.py` がセリフごとの実測の長さから `timeline.js` を作り、
 `render.html` はその時刻に合わせて順位の表示・字幕・1位発表の演出を行います。
 原稿(`narrate.py` の `CUES`)を書き換えたら、上の3つを順に実行し直してください。
 
-- `render.html` … Canvas 2D で `render(t)` が時刻 t 秒のフレームを決定論的に描画(ブラウザで開くとプレビュー再生、`?t=43` で静止)
+- `render.html` … Canvas 2D で `render(t)` が時刻 t 秒のフレームを決定論的に描画(ブラウザで開くとプレビュー再生、`?t=43` で静止)。サムネイルは別デザインで `renderThumb()`(`?thumb` で表示)
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg(libx264)で mp4 化
 - `bgm.py` … BGM(Aマイナー / 112BPM)と効果音(順位ごとの合図音、1位発表前のライザーとインパクト)を numpy だけで合成
 - `narrate.py` … VOICEVOX(四国めたん ノーマル, style 2)で合成。BGM はナレーション中に自動で音量を下げてミックス
