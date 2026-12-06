@@ -114,13 +114,19 @@ def bloom(lin, thresh, strength, sigma):
     return lin + strength * up
 
 
-def grain(v, seed, sigma, size=2):
-    """Film/sensor grain on a display-encoded (sRGB) image, so that it never swamps the shadows."""
-    rng = np.random.default_rng(seed)
+def grain(v, f, sigma, size=2):
+    """Film/sensor grain on a display-encoded (sRGB) image, so that it never swamps the shadows.
+    Each frame's grain shares half of its pattern with the previous frame's, so a pixel does not jump at full grain
+    amplitude from frame to frame (single-pixel flicker is what photosensitivity checks count)."""
     h, w = v.shape[0] // size + 1, v.shape[1] // size + 1
-    lum = rng.normal(0, 1, (h, w)).astype(np.float32)
+
+    def field(n):
+        r = np.random.default_rng(1000 + n)
+        return r.normal(0, 1, (h, w)).astype(np.float32), r.normal(0, 0.30, (h, w, 3)).astype(np.float32)
+    (l0, c0), (l1, c1) = field(f), field((f - 1) % T.NFRAMES)
+    lum = (l0 + l1) / math.sqrt(2.0)
+    chroma = (c0 + c1) / math.sqrt(2.0)
     lum = np.repeat(np.repeat(lum, size, 0), size, 1)[:v.shape[0], :v.shape[1], None]
-    chroma = rng.normal(0, 0.30, (h, w, 3)).astype(np.float32)
     chroma = np.repeat(np.repeat(chroma, size, 0), size, 1)[:v.shape[0], :v.shape[1]]
     amp = sigma * (0.7 + 0.3 * (1 - v.mean(-1, keepdims=True)))
     return np.clip(v + amp * (lum + chroma), 0, 1)
@@ -369,9 +375,20 @@ def bulge_layer(layer, centre, radius, k=0.5):
 
 GREEN = (0.86, 1.0, 0.80)
 COLD = (0.88, 0.97, 1.10)
-# full-frame hold: nominal face width per frame (two lunges), and the shake (dx, dy) that changes every 2-3 frames
-HOLD_W = [1260, 1290, 1340, 1420, 1540, 1500, 1470, 1460, 1480, 1530, 1610, 1720, 1680, 1650, 1640]
-SHAKE = [(0, 0), (-22, 8), (-22, 8), (18, -14), (18, -14), (18, -14), (-26, -6), (-26, -6), (10, 20), (10, 20), (-14, -18), (-14, -18), (-14, -18), (24, 6), (24, 6)]
+# full-frame hold. Photosensitivity: nothing in the scare may pulse. The face pushes in continuously (no pull-backs: a zoom
+# that reverses, or zoom blur that switches on and off, makes large areas go dark-bright-dark), and it wanders slowly
+# (below 3 Hz) instead of shaking in steps.
+HOLD_W0, HOLD_W1 = 1260.0, 1600.0
+
+
+def hold_width(kh):
+    u = min(max(kh / 14.0, 0.0), 1.0)
+    return HOLD_W0 * (HOLD_W1 / HOLD_W0) ** (u ** 1.25)
+
+
+def hold_drift(kh):
+    tt = kh / T.FPS
+    return (10.0 * math.sin(2 * math.pi * 2.1 * tt + 0.5) - 10.0 * math.sin(0.5), 7.0 * math.sin(2 * math.pi * 1.6 * tt + 2.2) - 7.0 * math.sin(2.2))
 
 
 def scare_frame(t, f):
@@ -424,33 +441,40 @@ def scare_frame(t, f):
     kh = k - T.LENS_FRAMES - T.TEAR_FRAMES
     dive0 = round((T.DIVE[0] - T.HIT) * T.FPS) - T.LENS_FRAMES - T.TEAR_FRAMES
     if kh < dive0:
-        # full frame, two lunges, irregular shake, never sharp
-        w = HOLD_W[min(kh, len(HOLD_W) - 1)]
-        dx, dy = SHAKE[min(kh, len(SHAKE) - 1)]
-        w_prev = HOLD_W[max(min(kh - 1, len(HOLD_W) - 1), 0)]
+        # full frame: it keeps coming, never sharp, never pulsing
+        w, (dx, dy) = hold_width(kh), hold_drift(kh)
+        growth = hold_width(kh) / hold_width(kh - 1) - 1.0 if kh > 0 else 0.03
         img = np.zeros((H, W, 3), np.float32) + 0.004
-        fl = face_layer(k, w, (eye_screen[0] + dx, eye_screen[1] + dy), COLD, 0.98)
+        # the sprite's own tremor jumps a few pixels every frame: two neighbouring sprite frames are mixed so it trembles, not flickers
+        fl = 0.5 * (face_layer(k, w, (eye_screen[0] + dx, eye_screen[1] + dy), COLD, 0.98) +
+                    face_layer(k - 1, w, (eye_screen[0] + dx, eye_screen[1] + dy), COLD, 0.98))
         fl = top_light(fl, (eye_screen[0] + dx, eye_screen[1] + dy), w)
         img = fl[..., :3] + img * (1 - fl[..., 3:4])
-        strength = 0.025 + 1.6 * max(0.0, (w - w_prev) / w_prev)
-        img = zoom_blur(img, (eye_screen[0] + dx, eye_screen[1] + 300 + dy), strength)
-        return img, 0.045
-    # into the mouth, to black
+        img = zoom_blur(img, (eye_screen[0] + dx, eye_screen[1] + 300 + dy), 0.07 + 0.8 * growth)
+        return img, 0.035
+    # into the mouth, to black: carry on from the hold's last framing, sliding the mouth to the centre as it grows
     kd = kh - dive0
     nd = round((T.DIVE[1] - T.DIVE[0]) * T.FPS)
     u = (kd + 1) / nd
-    w = HOLD_W[-1] * (1.0 + 7.0 * u ** 1.6)
+    w0 = hold_width(dive0)
+    d0 = hold_drift(dive0)
     spr_k = min(k, len(A['face']) - 1)
     mx, my = A['mouth'][spr_k]
-    s = w / 1000.0
-    # keep the mouth centre moving to the screen centre while it grows
+    s0 = w0 / 1000.0
+    m0 = (eye_screen[0] + d0[0] + (mx - 800) * s0, eye_screen[1] + d0[1] + (my - 850) * s0)
     target = (W / 2, H / 2 + 80)
-    eye = (target[0] - (mx - 800) * s, target[1] - (my - 850) * s)
+    a = u * u * (3 - 2 * u)
+    m = (m0[0] + (target[0] - m0[0]) * a, m0[1] + (target[1] - m0[1]) * a)
+    w = w0 * 1.8 ** (u ** 1.5)                                         # keeps coming, faster, while the light goes
+    s = w / 1000.0
+    eye = (m[0] - (mx - 800) * s, m[1] - (my - 850) * s)
     img = np.zeros((H, W, 3), np.float32) + 0.004
-    fl = face_layer(k, w, eye, COLD, 0.98 * (1 - 0.6 * u))
+    fl = face_layer(k, w, eye, COLD, 0.98)
+    fl = top_light(fl, eye, w)
     img = fl[..., :3] + img * (1 - fl[..., 3:4])
-    img = zoom_blur(img, target, 0.12)
-    return img * (1 - u ** 3), 0.045
+    c0 = (eye_screen[0] + d0[0], eye_screen[1] + 300 + d0[1])
+    img = zoom_blur(img, (c0[0] + (m[0] - c0[0]) * a, c0[1] + (m[1] - c0[1]) * a), 0.07 + 0.12 * u)
+    return img * (1 - u), 0.035                                        # an even fade: each area darkens once, not in pulses
 
 
 # ---------------------------------------------------------------- the genkan
@@ -566,7 +590,7 @@ def render_frame(f):
         put_text(img, 'gacha', t, *T.RATTLE, 1420, shake=7, fin=0.0, fout=0.05, seed=3)
         put_text(img, 'lock', t, *T.LOCK_TEXT, 420, fin=0.25, fout=0.35)
         put_text(img, 'hook', t, T.DUR - 0.4, T.DUR + 1, 400, fin=0.4, fout=0)   # the loop hands over to frame 0
-    out = grain(to_srgb(img), 1000 + f, g)
+    out = grain(to_srgb(img), f, g)
     return (out * 255 + 0.5).astype(np.uint8)
 
 
