@@ -81,8 +81,9 @@ def init(face_dir):
         A['face'].append(Image.fromarray((np.clip(spr, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA'))
     A['text'] = build_texts()
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    # grain at 30 % on the black surround of the peephole (it only costs bitrate there)
-    A['grain_lens'] = 1.0 - 0.7 * np.clip((np.sqrt((xx - LC[0]) ** 2 + (yy - LC[1]) ** 2) - LR) / 30.0, 0, 1)
+    # grain at 30 % on the black surround of the peephole (it only costs bitrate there); it drops within 3 px of the circle,
+    # as on the push-in (a wider ramp left a ring of grain around the lens from the cut into the peephole on)
+    A['grain_lens'] = 1.0 - 0.7 * np.clip((np.sqrt((xx - LC[0]) ** 2 + (yy - LC[1]) ** 2) - LR) / 3.0, 0, 1)
     yy, xx = np.mgrid[0:940, 0:940].astype(np.float32)
     A['lens_r'] = np.sqrt((xx - 469.5) ** 2 + (yy - 469.5) ** 2) / 470.0
     A['dust'] = make_dust()
@@ -111,12 +112,16 @@ def from_srgb(v):
 
 
 def bloom(lin, thresh, strength, sigma):
-    """Soft glow around bright light (computed at quarter size)."""
+    """Soft glow around bright light (computed at quarter size: 4 x 4 means, so thin tube edges do not alias as the view
+    sways, and enlarged bilinearly, so the glow has no 4-pixel blocks)."""
     hi = np.maximum(lin - thresh, 0)
-    small = hi[::4, ::4]
+    h4, w4 = hi.shape[0] // 4, hi.shape[1] // 4
+    small = hi[:h4 * 4, :w4 * 4].reshape(h4, 4, w4, 4, -1).mean((1, 3))
     small = np.stack([ndimage.gaussian_filter(small[..., c], sigma / 4) for c in range(3)], -1)
-    up = np.repeat(np.repeat(small, 4, 0), 4, 1)[:lin.shape[0], :lin.shape[1]]
-    return lin + strength * up
+    up = ndimage.zoom(small, (4, 4, 1), order=1, mode='nearest', grid_mode=True)
+    out = lin.copy()
+    out[:h4 * 4, :w4 * 4] += strength * up
+    return out
 
 
 def grain(v, f, sigma, size=2, mask=None):
@@ -338,7 +343,7 @@ def hump_height(t):
     h = steps[state_index(t)] + 6.0 * breath_level(t)
     if T.HUMP_BOB[0] <= t < T.HUMP_BOB[1]:
         u = (t - T.HUMP_BOB[0]) / (T.HUMP_BOB[1] - T.HUMP_BOB[0])
-        h += 30 * math.sin(math.pi * u)
+        h += 50 * math.sin(math.pi * u)                            # reaching up to the button: findable on a second look
     return h
 
 
@@ -374,9 +379,9 @@ def corridor_frame(t, f):
 
 
 def lens_grain_mask(cx, cy, rad):
-    """Grain at 30 % on the black surround of the peephole circle (it only costs bitrate there)."""
+    """Grain at 30 % on the black surround of the peephole circle (it only costs bitrate there), from 3 px beyond it."""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    return 1.0 - 0.7 * np.clip((np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - rad) / 30.0, 0, 1)
+    return 1.0 - 0.7 * np.clip((np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - rad) / 3.0, 0, 1)
 
 
 # ---------------------------------------------------------------- the face
@@ -441,8 +446,9 @@ COLD = (0.88, 0.97, 1.10)
 #    and it wanders slowly (below 3 Hz) instead of shaking in steps.
 #  - It grows about its own mouth, which stays put: panning across the face would make every feature sweep over the
 #    screen, which counts as many flashes at once. The hard cut on its peak is the one bright -> dark change.
-EYE0 = (LC[0], LC[1] - 180)           # the eyes when the face fills the peephole: high in it, so that the screaming mouth
-                                      # stays above the bottom of the screen, where the apps put their captions
+EYE0 = (LC[0], LC[1] - 260)           # the eyes when the face fills the peephole: high in it, so that most of the screaming
+                                      # mouth stays above the bottom of the screen, where the apps put their captions (all of
+                                      # it would take the forehead out of the peephole frames; the lower lip still dips in)
 FACE_W0, FACE_W1 = 1260.0, 1600.0     # face width (cheekbones) filling the peephole, and on the last frame before the cut
 KF_END = round((T.CUT - T.HIT) * T.FPS) - T.LENS_FRAMES   # full-frame frames before the cut
 
@@ -481,12 +487,26 @@ def sprite_index(k):
     return 4 + (j if j < n - 4 else period - j) if i >= 4 else i
 
 
+def to_display_rgba(l):
+    """Premultiplied linear RGBA -> premultiplied display (gamma 2.2) RGBA, and back."""
+    a = l[..., 3:4]
+    return np.concatenate([np.maximum(l[..., :3] / np.maximum(a, 1e-4), 0) ** (1 / 2.2) * a, a], -1)
+
+
+def from_display_rgba(m):
+    a = m[..., 3:4]
+    return np.concatenate([np.maximum(m[..., :3] / np.maximum(a, 1e-4), 0) ** 2.2 * a, a], -1)
+
+
 def face_pair(k, width, eye, tint, gain):
     """The sprite's own tremor jumps a few pixels every frame: a little of the previous sprite frame is mixed in, so it
-    trembles, not flickers (only a little: at 35 % the previous frame's catchlight showed as a second highlight)."""
+    trembles, not flickers. Mixed as the eye sees it (display encoded): mixed in linear light, the previous frame's
+    catchlight showed at about 40 % as a second highlight in each eye."""
     if k <= 0:
         return face_layer(sprite_index(0), width, eye, tint, gain)
-    return 0.85 * face_layer(sprite_index(k), width, eye, tint, gain) + 0.15 * face_layer(sprite_index(k - 1), width, eye, tint, gain)
+    m = 0.85 * to_display_rgba(face_layer(sprite_index(k), width, eye, tint, gain)) \
+        + 0.15 * to_display_rgba(face_layer(sprite_index(k - 1), width, eye, tint, gain))
+    return from_display_rgba(m)
 
 
 def scare_frame(t, f):
@@ -533,7 +553,7 @@ def scare_frame(t, f):
     if kf == 1:
         put_text(img, 'two', t, T.TWO_TEXT[0], None, 1372, fin=0, rot=-9, dx=34)
     elif kf == 2:
-        put_text(img, 'two', t, T.TWO_TEXT[0], None, 1375, fin=0, rot=-16, dx=90, smear=60)
+        put_text(img, 'two', t, T.TWO_TEXT[0], None, 1370, fin=0, rot=-16, dx=90, smear=60)
     return img, 0.026
 
 
