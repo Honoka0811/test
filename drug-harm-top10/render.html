@@ -35,13 +35,13 @@ const CUE = Object.fromEntries(TIMELINE.cues.map(c => [c.id, c]));
 // Nutt, King & Phillips, "Drug harms in the UK: a multicriteria decision analysis", Lancet 2010; 376: 1558–65
 // 総合スコア = 本人への害 + 他者への害(100点満点)
 const RANKS = [
-  { r: 10, name: 'ベンゾジアゼピン', score: 15, l1: '睡眠薬・抗不安薬の成分', l2: '依存/酒との併用は致死的', foot: '※ケタミンも同点' },
-  { r: 9, name: 'GHB', score: 19, l1: '適量と致死量が紙一重', l2: '昏睡・呼吸停止' },
+  { r: 10, name: 'ベンゾジアゼピン', score: 15, l1: '乱用で依存・酒との併用は危険', l2: '処方薬は自己判断でやめないで', foot: '※ケタミンも同点' },
+  { r: 9, name: 'GHB', score: 19, l1: 'わずかな量の差で命に関わる', l2: '昏睡・呼吸停止' },
   { r: 8, name: '大麻', score: 20, l1: '依存', l2: '若いほど精神疾患リスク' },
   { r: 7, name: 'アンフェタミン', score: 23, l1: '覚醒剤の一種', l2: '依存・心臓への負担' },
   { r: 6, name: 'タバコ', score: 26, legal: true, l1: 'がん・心疾患', l2: '長期の死者数は最大級' },
   { r: 5, name: 'コカイン', score: 27, l1: '心筋梗塞・脳卒中', l2: '強い依存' },
-  { r: 4, name: 'メタンフェタミン', score: 33, l1: '日本で主流の覚醒剤', l2: '強い依存・幻覚・妄想' },
+  { r: 4, name: 'メタンフェタミン', score: 33, l1: '日本で乱用が最も多い覚醒剤', l2: '強い依存・幻覚・妄想' },
   { r: 3, name: 'クラック・コカイン', score: 54, l1: '依存がとにかく早い', l2: '心臓発作・精神症状' },
   { r: 2, name: 'ヘロイン', score: 55, l1: '強烈な依存', l2: '呼吸が止まり過量死' },
   { r: 1, name: 'アルコール', score: 72, legal: true, l1: '依存・肝障害', l2: '事故・暴力など周囲への害' },
@@ -116,7 +116,7 @@ function sceneIntro(t, a) {
 function header(a) {
   text('ヤバい薬物', 70, 200, { size: 62, weight: 900, alpha: a });
   text('TOP10', 70 + measure('ヤバい薬物', 62, 900) + 22, 200, { size: 62, weight: 900, color: C.accent, alpha: a });
-  text('害の総合スコア(100点満点)|英国の専門家による評価', 70, 252, { size: 29, color: C.ink2, alpha: a });
+  text('害の総合スコア(100点満点)|2010年 英国の専門家による評価', 70, 252, { size: 29, color: C.ink2, alpha: a });
 }
 
 const CARD = { x: 60, y: 300, w: 960, h: 470 };
@@ -139,8 +139,9 @@ function spotRank(d, tl, a, hidden) {
   }
   if (d.legal) {
     const x = CARD.x + 40 + bw + 18;
-    rrect(x, CARD.y + 40, 150, 72, 14, C.ink2, al, 3);
-    text('合法', x + 75, CARD.y + 92, { size: 40, weight: 700, color: C.ink, align: 'center', alpha: al });
+    const lw = measure('20歳以上は合法', 36, 700) + 40;
+    rrect(x, CARD.y + 40, lw, 72, 14, C.ink2, al, 3);
+    text('20歳以上は合法', x + lw / 2, CARD.y + 89, { size: 36, weight: 700, color: C.ink, align: 'center', alpha: al });
   }
   if (d.foot) text(d.foot, CARD.x + CARD.w - 40, CARD.y + 90, { size: 28, color: C.ink3, align: 'right', alpha: al });
   text(d.name, CARD.x + 40, CARD.y + 236 + dy, { size: 100, weight: 900, alpha: al, maxW: CARD.w - 80 });
@@ -169,28 +170,29 @@ function spotBreakdown(tl, a) {
   text('26点', x0, y + h + 132, { size: 64, weight: 900, alpha: la });
   text('周囲・社会への害', x0 + w1 + 2, y + h + 62, { size: 38, weight: 700, color: C.ink2, alpha: la });
   text('46点', x0 + w1 + 2, y + h + 132, { size: 64, weight: 900, alpha: la });
-  text('← 全薬物で最大', x0 + w1 + 2 + measure('46点', 64, 900) + 20, y + h + 126, { size: 36, weight: 700, color: C.ink, alpha: a * easeOut((tl - 1.2) / 0.4) });
+  text('← 評価した20種で最大', x0 + w1 + 2 + measure('46点', 64, 900) + 20, y + h + 126, { size: 36, weight: 700, color: C.ink, alpha: a * easeOut((tl - 1.2) / 0.4) });
 }
 
 function spotFentanyl(tl, a) {
   const p = easeOut(tl / 0.4), al = a * p;
-  badge('当時はランク外', C.ink2, al);
+  badge('当時は評価対象外', C.ink2, al);
   text('フェンタニル', CARD.x + 40, CARD.y + 236 + 24 * (1 - p), { size: 100, weight: 900, alpha: al });
   const la = a * easeOut((tl - 1.6) / 0.4), lb = a * easeOut((tl - 3.2) / 0.4);
   rrect(CARD.x + 40, CARD.y + 290, 6, 140, 3, C.accent, la);
   text('現在、米国の薬物過量死で最大の原因', CARD.x + 68, CARD.y + 338, { size: 42, weight: 700, alpha: la, maxW: CARD.w - 110 });
-  text('ヘロインの約50倍の強さ', CARD.x + 68, CARD.y + 410, { size: 42, weight: 700, alpha: lb });
+  text('ごく微量で命に関わる', CARD.x + 68, CARD.y + 410, { size: 42, weight: 700, alpha: lb });
 }
 
 function spotOutro(tl, a) {
   const p = easeOut(tl / 0.4), al = a * p;
-  text('合法かどうか', W / 2, CARD.y + 104, { size: 70, weight: 900, align: 'center', alpha: al });
-  text('≠', W / 2, CARD.y + 186, { size: 72, weight: 900, color: C.accent, align: 'center', alpha: a * easeOut((tl - 0.5) / 0.3) });
-  text('害の大きさ', W / 2, CARD.y + 266, { size: 70, weight: 900, align: 'center', alpha: a * easeOut((tl - 0.8) / 0.4) });
-  const lc = a * easeOut((tl - 2.2) / 0.5);
-  text('出典: Nutt, King & Phillips, Lancet 2010; 376: 1558–65(英国での評価)', W / 2, CARD.y + 340, { size: 27, color: C.ink2, align: 'center', alpha: lc, maxW: CARD.w - 60 });
-  text('ナレーション: VOICEVOX:四国めたん', W / 2, CARD.y + 392, { size: 34, weight: 700, color: C.ink, align: 'center', alpha: lc });
-  text('お酒・薬物の悩みは各地の精神保健福祉センターへ', W / 2, CARD.y + 440, { size: 28, color: C.ink2, align: 'center', alpha: lc });
+  text('合法でも、害は大きい', W / 2, CARD.y + 104, { size: 68, weight: 900, align: 'center', alpha: al });
+  text('順位が低くても、安全ではない', W / 2, CARD.y + 192, { size: 54, weight: 900, color: C.accent, align: 'center', alpha: a * easeOut((tl - 1.4) / 0.4) });
+  const lc = a * easeOut((tl - 2.0) / 0.5);
+  rrect(CARD.x + 40, CARD.y + 232, CARD.w - 80, 2, 1, C.grid, lc);
+  text('出典: Nutt, King & Phillips, Lancet 2010; 376: 1558–65', W / 2, CARD.y + 280, { size: 27, color: C.ink2, align: 'center', alpha: lc, maxW: CARD.w - 60 });
+  text('2010年の英国での1つの評価。採点方法には異論もあります', W / 2, CARD.y + 320, { size: 26, color: C.ink3, align: 'center', alpha: lc, maxW: CARD.w - 60 });
+  text('ナレーション: VOICEVOX:四国めたん', W / 2, CARD.y + 382, { size: 34, weight: 700, color: C.ink, align: 'center', alpha: lc });
+  text('お酒・薬物の悩みは各地の精神保健福祉センターへ', W / 2, CARD.y + 432, { size: 28, color: C.ink2, align: 'center', alpha: lc });
 }
 
 // 下段: ランキングの棒グラフ(下の順位から順に埋まっていく)
