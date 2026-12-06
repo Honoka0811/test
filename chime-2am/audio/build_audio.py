@@ -7,7 +7,7 @@
 Nothing is sampled or recorded: chimes, fluorescent hum, relay clicks, breathing, the scream,
 the door slam, the fall, the handle rattle and the room tone are all generated here.
 Levels follow the plan in README.md (bed about -27 LUFS momentary in the peephole view,
-the scare about -7 LUFS momentary and -1 dBTP, nothing in the 0.65 s before it may start or change).
+the scare about -7 LUFS momentary and -2.5 dBTP, nothing in the 0.65 s before it may start or change).
 """
 import json
 import os
@@ -175,10 +175,10 @@ def relay_click(seed=11):
     thunk = np.sin(2 * np.pi * 185 * t) * np.exp(-t / 0.018) * 0.35
     x = burst * 0.6 + body + thunk
     x = lp(x, 5200, 2)                                                     # through the door
-    return peak_norm(x, -22.0)
+    return peak_norm(x, -16.0)
 
 
-def breath(kind, dur, seed, bright=1.0):
+def breath(kind, dur, seed, bright=1.0, attack=None):
     """Close breathing: band-passed noise through a couple of mouth resonances."""
     n = int(dur * SR)
     rng = np.random.default_rng(seed)
@@ -194,7 +194,7 @@ def breath(kind, dur, seed, bright=1.0):
     else:  # exhale
         x = bp(w, 260, 1700 * bright, 2)
         x = x + reson(x, 520, 3, 0.7) + reson(x, 1150, 4, 0.5)
-        e = env_ar(n, min(0.15, dur * 0.25), dur * 0.45, 1.0)
+        e = env_ar(n, attack if attack is not None else min(0.15, dur * 0.25), dur * 0.45, 1.0)
     shake = 1.0 + 0.18 * np.sin(2 * np.pi * rng.uniform(5, 8) * tt(n) + rng.uniform(0, 6))
     return x * e * shake / (np.sqrt(np.mean((x * e) ** 2)) + 1e-12)
 
@@ -216,14 +216,16 @@ def hum_voice(k, seed):
     return x / np.sqrt(np.mean(x ** 2))
 
 
-def scream(dur, seed, mult=1.0):
-    """Rough synthetic scream: jittered harmonic source, a pitch break, subharmonics, breath, formants, 55-85 Hz roughness."""
+def scream(dur, seed, mult=1.0, shift=0.0):
+    """Rough synthetic scream: jittered harmonic source, a pitch break, subharmonics, breath, formants, 55-85 Hz roughness.
+    It is still at full pitch on its last sample (the film cuts on its peak). shift moves this voice's breaks a little,
+    so that the three voices do not break on the same sample."""
     r = np.random.default_rng(seed)
     n = int(dur * SR)
     t = tt(n)
     k = dur / 0.9
-    bt = np.array([0, 0.06, 0.25, 0.42, 0.43, 0.52, 0.53, 0.75, 0.9]) * k
-    bf = np.array([1100, 1650, 1900, 1800, 1250, 1250, 1850, 1700, 950]) * mult
+    bt = np.array([0, 0.06, 0.25, 0.42, 0.43, 0.52, 0.53, 0.75, 0.9]) * k + np.array([0, 0, 1, 1, 1, 1, 1, 1, 0]) * shift
+    bf = np.array([1100, 1650, 1900, 1800, 1250, 1250, 1850, 1800, 1650]) * mult
     f0 = np.interp(t, bt, bf)
     jn = lp(r.standard_normal(n), 300)
     jn /= jn.std()
@@ -287,7 +289,8 @@ def cluster(dur, seed):
         drift = lp(r.standard_normal(n), 3)
         drift = drift / (drift.std() + 1e-12) * 15 / 1200
         ph = 2 * np.pi * np.cumsum(f * 2 ** drift) / SR + r.uniform(0, 6.28)
-        out += 2 * (ph / (2 * np.pi) % 1.0) - 1.0
+        # the same rising sawtooth, band-limited below 20 kHz (a naive one aliases into grit)
+        out -= (2 / np.pi) * sum(np.sin(h * ph) / h for h in range(1, int(20000 / (f * 1.03)) + 1))
     car = np.interp(t, [0, 0.3, dur], [2300, 3400, 3400])
     jumps = np.zeros(n)
     i = int(0.3 * SR)
@@ -297,8 +300,13 @@ def cluster(dur, seed):
         i += L
     car = car + lp(jumps, 200)
     idx = np.interp(t, [0, dur], [3, 8])
-    mod = np.sin(2 * np.pi * np.cumsum(car * 1.414) / SR)
-    screech = np.sin(2 * np.pi * np.cumsum(car) / SR + idx * mod) * (0.1 + 0.9 * (0.5 * (1 + np.sin(2 * np.pi * 65 * t))) ** 2)
+    # the FM screech is rendered at 8x and decimated (at 48 kHz its sidebands fold back as inharmonic fizz)
+    OS = 8
+    car8, idx8 = np.repeat(car, OS), np.repeat(idx, OS)
+    t8 = np.arange(n * OS) / (SR * OS)
+    mod8 = np.sin(2 * np.pi * np.cumsum(car8 * 1.414) / (SR * OS))
+    screech = sg.resample_poly(np.sin(2 * np.pi * np.cumsum(car8) / (SR * OS) + idx8 * mod8)
+                               * (0.1 + 0.9 * (0.5 * (1 + np.sin(2 * np.pi * 65 * t8))) ** 2), 1, OS)[:n]
     metal = sum(reson(r.standard_normal(n), f, 60) for f in (1730, 2410, 3170, 4390, 5870))
     y = 0.6 * out / np.max(np.abs(out)) + 0.6 * screech + 0.5 * metal / np.max(np.abs(metal))
     y = hp(y, 250, 2)
@@ -331,18 +339,25 @@ def rattle_hit(seed, strength=1.0):
     n = int(0.25 * SR)
     t = tt(n)
     exc = r.standard_normal(n) * np.exp(-t / 0.0015)
-    metal = sum(reson(exc, f * r.uniform(0.97, 1.03), 30, g) for f, g in ((1120, 1.0), (2330, 0.8), (3710, 0.55), (5230, 0.35)))
+    metal = sum(reson(exc, f * r.uniform(0.97, 1.03), 45, g) for f, g in ((1120, 1.0), (2330, 0.8), (3710, 0.55), (5230, 0.35)))
     latch = bp(r.standard_normal(n), 3000, 10000) * np.exp(-t / 0.004)
     body = np.sin(2 * np.pi * r.uniform(95, 140) * t) * np.exp(-t / 0.06)
-    y = metal / np.max(np.abs(metal)) + 0.5 * latch / np.max(np.abs(latch)) + 0.7 * body * strength
+    # mostly metal and latch (what a phone speaker can play); the low thunk only underneath
+    y = metal / np.max(np.abs(metal)) + 0.5 * latch / np.max(np.abs(latch)) + 0.35 * body * strength
     return y / np.max(np.abs(y)) * strength
 
 
 def step_outside(seed):
+    """A bare step on the corridor's vinyl, through the door: heel tick, a soft thud and a short scuff."""
     r = np.random.default_rng(seed)
     n = int(0.3 * SR)
     t = tt(n)
-    x = lp(r.standard_normal(n), 350, 2) * np.exp(-t / 0.05) + 0.6 * np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05)
+    heel = bp(r.standard_normal(n), 900, 3500, 2) * np.exp(-t / 0.006)
+    heel = heel + reson(heel, 1700, 6, 0.8)
+    thud = lp(r.standard_normal(n), 350, 2) * np.exp(-t / 0.05) + 0.6 * np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05)
+    scuff = bp(r.standard_normal(n), 1500, 5000, 2) * np.exp(-((t - 0.07) / 0.03) ** 2) * 0.25
+    x = thud / np.max(np.abs(thud)) + 0.9 * heel / np.max(np.abs(heel)) + scuff
+    x = lp(x, 2500, 2)
     return x / np.max(np.abs(x))
 
 
@@ -381,12 +396,14 @@ def build():
     hum = lp(hum, 1900, 2)                                          # through the steel door
     hum /= np.sqrt(np.mean(hum[(t > 2) & (t < 5)] ** 2))
     inside = db(-58.0)
-    hum_env = inside + (db(-33.0) - inside) * view
+    hum_env = inside + (db(-35.0) - inside) * view
     mix.add('hum', np.stack([hum * hum_env * 1.0, hum * hum_env * 0.94], axis=1), 0.0)
 
     # --- chimes
     mix.add('chime', chime(-14.0, 21), T.CHIME1, pan=-0.25)
     mix.add('chime', chime(-12.0, 22), T.CHIME2, pan=-0.15)
+    # ... and the second time, the dry click of the button outside, right at the door, just before it rings
+    mix.add('other', lp(relay_click(13), 2500, 2), T.CHIME2 - 0.04, -8.0, pan=0.0)
 
     # --- light-outs: the same click every time (the safe signal)
     clk = relay_click()
@@ -395,32 +412,33 @@ def build():
 
     # --- your breathing (close, centre)
     B = lambda kind, t0, dur, gdb, seed, bright=1.0: mix.add('breath', breath(kind, dur, seed, bright), t0, gdb, pan=0.02)
-    B('in', 0.85, 0.55, -40, 31)             # leaning in to the door
-    B('out', 1.65, 1.10, -42, 32)
-    B('in', 2.95, 0.55, -41, 33)             # ... then the second chime: the breath stops
+    B('in', 0.85, 0.55, -40, 31)             # leaning in to the door; then you hold your breath at the peephole
+    B('in', T.CHIME2 + 0.05, 0.35, -37, 33)  # the second chime: a startled intake
     for i, c in enumerate(T.CLICKS[:3]):     # after each harmless click: the same small shaky exhale and a quick inhale
         B('out', c + 0.10, 0.55, -38, 40 + i)
         B('in', c + 0.80, 0.35, -40, 50 + i)
     # after the fourth click the exhale starts as usual but is long; the scream cuts it off
-    long_out = breath('out', 1.2, 60) * env_ar(int(1.2 * SR), 0.12, 0.01)
+    # (its attack is done before the quiet window starts: nothing may begin or swell in there)
+    long_out = breath('out', 1.4, 60, attack=0.04) * env_ar(int(1.4 * SR), 0.04, 0.01)
     long_out[int((T.HIT - T.CLICKS[3] - 0.0) * SR):] = 0.0
     mix.add('breath', long_out, T.CLICKS[3], -39, pan=0.02)
     # aftermath: a gasp as you land, held breath during the rattle, then shaky breathing that calms
     B('gasp', T.CUT + 0.12, 0.30, -31, 70)
     B('out', T.RATTLE[1] + 0.15, 0.95, -36, 71)
-    B('in', 14.05, 0.60, -39, 72)
-    B('out', 14.85, 0.70, -43, 73)
+    B('in', 13.85, 0.30, -39, 72)            # ... then you hold it while the steps go away
+    B('out', 15.00, 0.55, -43, 73)
 
     # --- the other breathing, on the far side of the door (only audible with the ear at the door)
     t_b = T.PUSH_END + 0.2
     k = 0
     while t_b < T.HIT - 1.0:
         o = breath('out', 1.7, 200 + k, 0.55)
-        o = lp(o, 700, 2)
-        mix.add('other', o, t_b, -47, pan=0.0)
-        i_ = lp(breath('in', 1.2, 300 + k, 0.5), 800, 2)
-        if t_b + 2.2 + 1.2 < T.QUIET[0]:
-            mix.add('other', i_, t_b + 2.2, -49, pan=0.0)
+        o = lp(o, 1400, 2)
+        mix.add('other', o, t_b, -41, pan=0.0)
+        i_ = lp(breath('in', 1.2, 300 + k, 0.5), 1600, 2)
+        t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
+        if t_in + 1.2 < T.QUIET[0]:
+            mix.add('other', i_, t_in, -43, pan=0.0)
         t_b += 4.6
         k += 1
 
@@ -432,6 +450,10 @@ def build():
     level = np.interp(d0 + td, [d0, zero], [-46.0, -30.0])
     drone = (np.sin(2 * np.pi * 46 * td) + np.sin(2 * np.pi * 49 * td) + 0.5 * np.sin(2 * np.pi * 92 * td) + 0.4 * np.sin(2 * np.pi * 98.2 * td)
              + 0.05 * np.sin(2 * np.pi * 2612 * td) + 0.04 * np.sin(2 * np.pi * 2619.5 * td))
+    # dissonant upper partials of 46 Hz, each with a partner 3 Hz above: the same pitch and the same slow beat, in the
+    # range a phone speaker plays (the rest of the drone is below 100 Hz)
+    up = sum((np.sin(2 * np.pi * 46 * h * td) + np.sin(2 * np.pi * (46 * h + 3) * td)) / h for h in (13, 17, 19, 23, 29))
+    drone = drone + 0.5 * np.sqrt(np.mean(drone ** 2)) * up / np.sqrt(np.mean(up ** 2))
     drone = drone / np.sqrt(np.mean(drone ** 2)) * db(level) * env_ar(n_d, 1.0, 0.0)
     mix.add('drone', np.stack([drone, drone * 0.97], axis=1), d0)
 
@@ -441,36 +463,20 @@ def build():
     ts = tt(n_s)
     st = impact(dur, 81)
     sl = door_slam(dur, 82)
-    sc = scream(dur, 83) + 0.7 * scream(dur, 84, 1.045) + 0.5 * scream(dur, 85, 0.957)
+    sc = scream(dur, 83) + 0.7 * scream(dur, 84, 1.045, shift=0.012) + 0.5 * scream(dur, 85, 0.957, shift=-0.010)
     sc /= np.max(np.abs(sc))
     cl = cluster(dur, 86)
     core = 1.35 * st + 0.45 * sl + 1.0 * sc
     side = 0.6 * cl
-    # full for 0.55 s, then down ~8 dB; the dive into the mouth closes it to a muffled boom; cut dead at the end
-    g = np.interp(ts, [0, 0.55, dur], [1.0, 1.0, db(-8.0)])
-    dive = np.clip((ts - (T.DIVE[0] - T.HIT)) / (T.DIVE[1] - T.DIVE[0]), 0, 1)
+    # full force to the last sample: the film cuts on the scream's peak, then dead silence and the thump on the floor
     rough = 1.0 - 0.45 * np.clip((ts - 0.08) / 0.05, 0, 1) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(np.interp(ts, [0, dur], [62, 78])) / SR))
-    scare_l = (core + side * 0.9) * g * rough
-    scare_r = (core + side * 1.1) * g * rough
-    scare = np.stack([scare_l, scare_r], axis=1)
-    # low-pass sweep for the dive (into the mouth)
-    seg = int((T.DIVE[0] - T.HIT) * SR)
-    tail = scare[seg:].copy()
-    fc = np.interp(np.linspace(0, 1, len(tail)), [0, 1], [12000, 380])
-    out_tail = np.zeros_like(tail)
-    zi = None
-    blk = 480
-    for i in range(0, len(tail), blk):
-        b, a = sg.butter(2, fc[i], fs=SR)
-        if zi is None:
-            zi = np.stack([sg.lfilter_zi(b, a) * tail[0, c] for c in range(2)], axis=1)
-        for c in range(2):
-            out_tail[i:i + blk, c], zi[:, c] = sg.lfilter(b, a, tail[i:i + blk, c], zi=zi[:, c])
-    scare[seg:] = out_tail * (1.0 + 0.4 * dive[seg:, None])
-    scare = np.tanh(1.6 * scare)
+    scare = np.stack([(core + side * 0.9) * rough, (core + side * 1.1) * rough], axis=1)
+    # saturation at 8x (at 48 kHz its harmonics fold back)
+    scare = sg.resample_poly(np.tanh(1.6 * sg.resample_poly(scare, 8, 1, axis=0)), 1, 8, axis=0)[:n_s]
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
-    scare = scare / (10 ** (true_peak(scare) / 20)) * db(-1.6)      # the bed adds a little on top
+    # -2.5 dBTP: the platforms re-encode at 64-128 kbps, which pushes a hotter onset over full scale
+    scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
 
     # --- aftermath
@@ -486,9 +492,9 @@ def build():
         j = int((h - T.RATTLE[0]) * SR)
         rat[j:j + len(x)] += x[:len(rat) - j]
     rat = add_reverb(rat, ir_room, -9)
-    mix.add('after', peak_norm(rat, -10.0), T.RATTLE[0], pan=0.05)
-    mix.add('after', step_outside(97), T.STEP_AWAY, -45.0, pan=0.1)
-    mix.add('after', step_outside(98), T.STEP_AWAY + 0.55, -50.0, pan=0.15)
+    mix.add('after', peak_norm(rat, -6.0), T.RATTLE[0], pan=0.05)
+    mix.add('after', step_outside(97), T.STEP_AWAY, -31.0, pan=0.1)       # soft, but a phone speaker has to carry them
+    mix.add('after', step_outside(98), T.STEP_AWAY + 0.55, -34.0, pan=0.15)
     events['rattle_hits'] = hits
 
     out = mix.total()
@@ -499,7 +505,7 @@ def main():
     out, stems, events = build()
     os.makedirs(os.path.join(ROOT, 'output'), exist_ok=True)
     tp = true_peak(out)
-    if tp > -1.0:
+    if tp > -2.0:
         raise SystemExit(f'true peak {tp:.2f} dBTP is too hot')
     wavfile.write(os.path.join(ROOT, 'output', 'audio.wav'), SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
     if '--stems' in sys.argv:

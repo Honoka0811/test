@@ -219,9 +219,9 @@ vec3 albedo(float m, vec3 p) {
   if (m == M_FRAME) return vec3(0.16, 0.16, 0.16);
   if (m == M_HOUSING) return vec3(0.45);
   if (m == M_DIFFUSER) return vec3(0.55, 0.57, 0.55);
-  if (m == M_DRESS) return vec3(0.80, 0.80, 0.76) * (0.92 + 0.12 * noise3(p * 30.0));
+  if (m == M_DRESS) return vec3(0.95, 0.95, 0.91) * (0.92 + 0.12 * noise3(p * 30.0));   // the brightest thing in the lens after the tubes
   if (m == M_HAIR) return vec3(0.018, 0.017, 0.016);
-  if (m == M_SKIN) return vec3(0.62, 0.61, 0.59);
+  if (m == M_SKIN) return vec3(0.78, 0.77, 0.74);
   if (m == M_BOX) return vec3(0.40, 0.41, 0.39) * (0.9 + 0.2 * grime);
   if (m == M_PIPE) return vec3(0.42, 0.42, 0.40);
   if (m == M_DARK) return vec3(0.04);
@@ -299,7 +299,7 @@ vec3 render(vec3 ro, vec3 rd, float seed) {
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
       vec2 j = vec2(hash13(vec3(seed + fi * 7.1, p.xz * 91.)), hash13(vec3(p.zx * 77., seed + 3. + fi * 5.3))) - 0.5;
-      vec3 nr = normalize(n + vec3(j.x, 0., j.y) * 0.09);
+      vec3 nr = normalize(n + vec3(j.x, 0., j.y) * 0.25);   // worn, blurry gloss (sharp tube reflections read as road markings)
       vec3 rr = reflect(rd, nr);
       float mr;
       float tr = march(p + n * 0.004, rr, 30.0, mr);
@@ -307,7 +307,7 @@ vec3 render(vec3 ro, vec3 rd, float seed) {
     }
     rc /= 3.0;
     float wear = 0.55 + 0.45 * fbm(p * vec3(2., 1., 0.7));   // scuffed, uneven gloss
-    col = col * (1. - 0.25 * fres) + rc * (0.10 + 0.55 * fres) * wear;
+    col = col * (1. - 0.25 * fres) + rc * (0.04 + 0.22 * fres) * wear;
   }
   return col;
 }

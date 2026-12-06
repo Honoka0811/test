@@ -84,7 +84,7 @@ def main():
     out['scare_share_1_6khz'] = round(float(np.sum(P[(f >= 1000) & (f <= 6000)]) / np.sum(P)), 2)
     hpk = k_weight(sg.sosfilt(sg.butter(4, 400, 'high', fs=SR, output='sos'), x[hit: hit + int(0.4 * SR)], axis=0))
     out['scare_loss_after_400hz_highpass_db'] = round(lufs(xk[hit:], 0, 0.4) - (-0.691 + 10 * np.log10(np.mean(np.sum(hpk ** 2, axis=1)))), 1)
-    e = np.abs(sg.hilbert(x[hit + int(0.1 * SR): hit + int(0.8 * SR)].mean(axis=1)))
+    e = np.abs(sg.hilbert(x[hit + int(0.1 * SR): int(T.CUT * SR)].mean(axis=1)))   # the scream, up to the cut
     e = sg.resample_poly(e, 1, 48)
     fe, Pe = sg.periodogram(e - e.mean(), 1000)
     out['scare_roughness_share_30_150hz'] = round(float(np.sum(Pe[(fe >= 30) & (fe <= 150)]) / np.sum(Pe[(fe >= 1) & (fe <= 300)])), 2)

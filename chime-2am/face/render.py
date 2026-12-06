@@ -122,8 +122,8 @@ def params(i):
     p.brow = 0.012 + 0.03 * jn
     p.fear = 0.45 + 0.55 * jn
     # eyes: viewer-left wider
-    p.eyes = [dict(s=-1, x=-0.405, y=0.000, hw=0.205, up=p.eu * 0.98, lo=p.el * 1.12, gx=0.010, gy=-0.030),
-              dict(s=1, x=0.400, y=0.012, hw=0.196, up=p.eu * 0.86, lo=p.el, gx=-0.004, gy=-0.036)]
+    p.eyes = [dict(s=-1, x=-0.405, y=0.000, hw=0.205, up=p.eu * 0.98, lo=p.el * 1.12, gx=0.010, gy=-0.012),
+              dict(s=1, x=0.400, y=0.012, hw=0.196, up=p.eu * 0.86, lo=p.el, gx=-0.004, gy=-0.012)]
     return p
 
 
@@ -386,7 +386,7 @@ def render_skin(p, S):
         ri, rp = 0.066, 0.030
         fr = np.clip((b - yu) / np.maximum(yl - yu, 1e-4), 0, 1)
         # light on the eyeball: upper part in lid/brow shadow, lower part catches the light, corners fall off
-        El = (0.006 + 0.19 * sstep(0.35, 1.0, fr) ** 1.6) * (0.15 + 0.85 * k ** 1.8)
+        El = (0.03 + 0.19 * sstep(0.35, 1.0, fr) ** 1.6) * (0.15 + 0.85 * k ** 1.8)
         scl = np.array([0.56, 0.50, 0.47], f32)[None, None, :] * np.ones_like(El)[..., None]
         wvn = np.clip(0.25 * np.abs(a_) ** 1.5 + 0.5 * np.abs(a_) ** 2.5 * np.clip(vein * 2.5, 0, 1), 0, 0.8)[..., None]
         scl = scl * (1 - wvn) + np.array([0.50, 0.30, 0.29], f32) * wvn

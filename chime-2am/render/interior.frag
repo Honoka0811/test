@@ -66,7 +66,7 @@ vec2 map(vec3 p) {
   // lever handle (rose + lever pointing toward the hinge side, turning about z) and the thumb-turn above it
   vec3 hp = dp - vec3(0.32, 0.98, 0.0);
   float rose = sdCylZ(hp - vec3(0., 0., -0.008), 0.028, 0.008);
-  vec3 lp = hp; lp.xy = rot(lp.xy, uLever);
+  vec3 lp = hp; lp.xy = rot(lp.xy, -uLever);                 // + turns the free end down
   float lever = sdCapsule(lp, vec3(0., 0., -0.045), vec3(-0.12, -0.004, -0.05), 0.0095);
   float neck = sdCapsule(hp, vec3(0., 0., -0.01), vec3(0., 0., -0.045), 0.010);
   vec3 tp = dp - vec3(0.32, 1.17, 0.0);
