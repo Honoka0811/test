@@ -501,9 +501,10 @@ def build():
         events['far_breath'].append((round(t_b, 4), 1.7, 'out'))
         t_in = 4.6 if k == 0 else t_b + 2.2          # the first one under 「だれが押した？」, out of the second chime's ring
         i_ = breath('in', 1.2, 300 + k, 0.5)
-        # seeds picked by search so that the clicks are heard (round-4/5 masking model): 5 and 4 clicks, 3 and 4 of them
-        # above the masked threshold on earphones and on a phone; the later ones start 0.45 s after the third light-out
-        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), 1480 + k, 4.0, [c - t_in for c in T.CLICKS]) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
+        # seeds picked by search (round-4/5 masking model): 6 and 4 clicks, 5 and 4 of them above the masked threshold on
+        # earphones and on a phone, each while the breath under it is audible too (a click heard alone, before the breath
+        # is, reads as a digital tick); the later ones start 0.45 s after the third light-out
+        i_ = lp(i_ + 0.30 * wet_crackle(len(i_), (2525, 1481)[k], 4.0, [c - t_in for c in T.CLICKS]) * env_ar(len(i_), 0.4, 0.5, 1.0), 1600, 2)
         if t_in + 1.2 < T.QUIET[0]:
             # 3 dB up once the lights have started going out: the hum's buzz is brighter then, and it would cover it
             mix.add('other', i_, t_in, -40 if t_in >= T.CLICKS[0] else -43, pan=0.0)
