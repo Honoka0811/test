@@ -228,8 +228,9 @@ def breath(kind, dur, seed, bright=1.0, attack=None):
 def wet_crackle(n, seed, rate=16.0, avoid=()):
     """Sparse wet clicks in someone's breathing (a slack, wet mouth): short damped chirps at random moments, never a
     rhythm. It is what makes the breathing on the far side of the door somebody else's (yours is dry and quick).
-    No click starts within 0.15 s of a time in `avoid` (seconds from the start): the light-out relay clicks stay single,
-    clean beats. A skipped click still draws its random numbers, so the other clicks do not move."""
+    No click starts from 0.25 s before to 0.30 s after a time in `avoid` (seconds from the start): the light-out relay
+    clicks stay single, clean beats (a wet click right by one makes it sound doubled), whatever the level of the click.
+    A skipped click still draws its random numbers, so the other clicks do not move."""
     r = np.random.default_rng(seed)
     out = np.zeros(n)
     tc = r.uniform(0.0, 0.1)
@@ -243,7 +244,7 @@ def wet_crackle(n, seed, rate=16.0, avoid=()):
         f0 = r.uniform(550, 1300)
         ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * tl / tl[-1])) / SR        # a bubble's pitch rises as it closes
         amp, decay = r.uniform(0.35, 1.0), r.uniform(0.002, 0.005)
-        if any(abs(tc - a) < 0.15 for a in avoid):
+        if any(-0.25 < tc - a < 0.30 for a in avoid):
             continue
         out[i:i + L] += amp * np.sin(ph) * np.exp(-tl / decay) * np.minimum(1.0, tl / 0.0004)
     # scaled by the level expected at this rate (mean square 3.55e-4 per click per second, over 10000 draws), not by the
@@ -445,8 +446,8 @@ def build():
         g = base[k] * on[k] * comp
         g = uniform_filter1d(g, 96, mode='nearest')                  # 2 ms de-click
         hum += voices[k] * g
-    # its buzz (above 1.5 kHz, clear of the far-side breath below it) is what a phone speaker plays; a little buzzier as
-    # fewer tubes remain
+    # its buzz (above 1.5 kHz) is what a phone speaker plays (the far-side breath, low-passed at 1.4 and 1.6 kHz, reaches
+    # only into its lower edge); a little buzzier as fewer tubes remain
     n_on = np.sum(on, axis=0)
     hum_bright = hp(hum, 1500, 2)
     hum = hum + hum_bright * (1.0 + np.clip((6 - n_on) / 4, 0, 1) * 0.8)
@@ -489,16 +490,17 @@ def build():
     t_b = T.PUSH_END + 0.2
     k = 0
     events['far_breath'] = []                        # (start, length, kind): the hump under the lens breathes with it
-    # Seeds of the wet clicks, picked by search with a masking model (ERB bands; earphones at 65 dB SPL, a phone speaker,
-    # 500 Hz - 8 kHz, at 58 and at 50 dB SPL; four frame alignments). On earphones and on a phone at a normal level, every
-    # click that could be heard (from 2 dB under its threshold up) has the breath under it audible too, by 1 dB or more,
-    # and through most of the 50 ms before it: a click heard alone reads as a digital tick. On a phone turned down the
-    # breath is near its own threshold, so there a faint click (up to 3 dB over its threshold) may come without it. None
-    # that could be heard starts within 0.25 s before or 0.30 s after a light-out (a wet click by the relay click makes it
-    # sound doubled). Also: pitches spread, no even rhythm, loudest click under -30 dBFS. Exhales 7 and 6 clicks (6 and 5
-    # of them audible on earphones and on a phone), inhales 4 and 4 (3 and 4). A breath past these (a longer timeline)
-    # draws a seed of its own, not checked
-    out_seeds, in_seeds = (1028, 1384), (3095, 1481)
+    # Seeds of the wet clicks, picked by search with a masking model (ERB bands; earphones at 65 dB SPL; a phone speaker,
+    # 500 Hz - 8 kHz, at 58 and at 50 dB SPL, and two with less bass, 800 Hz - 8 kHz and 1 - 8 kHz, at 58; four frame
+    # alignments). On earphones and on a phone at a normal level, every click that could be heard (from 2 dB under its
+    # threshold up) has the breath under it audible too, by 1 dB or more, and in at least half of the 5 ms frames from
+    # 50 ms before it to 10 ms after: a click heard alone reads as a digital tick. On a phone turned down (50 dB SPL)
+    # the breath is near its own threshold, so there only a faint click (up to 3 dB over its threshold) may come without
+    # it; turned down further (45 dB SPL), clearer ones can (up to about 9 dB over, on the first exhale). Also: pitches
+    # spread and at least 5 % apart, no even rhythm, none as your own inhales start, the loudest click at about -32 dBFS
+    # (2 ms RMS). Exhales 7 and 7 clicks (6 and 4 of them audible on earphones and on a phone), inhales 3 and 4 (all
+    # audible). A breath past these (a longer timeline) draws a seed of its own, not checked
+    out_seeds, in_seeds = (1028, 61003), (3095, 1481)
     while t_b < T.HIT - 1.0:
         # brighter than it was (0.55, whose band stopped near 0.9 kHz): the band now reaches the door's low-pass at 1.4 kHz,
         # so a phone speaker plays the breath itself and not only the clicks on it; the low-pass keeps it muffled
@@ -558,9 +560,12 @@ def build():
     scare = sg.resample_poly(np.tanh(1.6 * sg.resample_poly(scare, 8, 1, axis=0)), 1, 8, axis=0)[:n_s]
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
-    # -2.5 dBTP of headroom for the platforms' re-encode: a 128 or 96 kbps AAC transcode of the final file stays under
-    # full scale (about -0.5 dBTP at most; the figure moves by about 1 dB with any change elsewhere in the mix). Only at
-    # 64 kbps do a few samples of the impact go over full scale, inside the distortion, unheard
+    # -2.5 dBTP of headroom for the platforms' re-encode. An AAC re-encode of the final file at 48 kHz stays under full
+    # scale at 128 and 96 kbps (about -0.5 dBTP at most); one at 44.1 kHz, which some platforms convert to, puts 1 to 3
+    # samples of the impact's first milliseconds over it even at 128 and 96 kbps (up to about +1 dBTP), and at 64 kbps
+    # about 10 to 30 samples go over at either rate. All are inside the impact's own distortion: clipped on playback, the
+    # error stays far under its masked threshold (masking model: 28 dB or more under at 128 / 96 kbps, 15 dB at 64).
+    # These figures can move by about 1 dB with any change elsewhere in the mix: measure again after one
     scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
 
