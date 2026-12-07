@@ -446,8 +446,9 @@ def build():
         g = base[k] * on[k] * comp
         g = uniform_filter1d(g, 96, mode='nearest')                  # 2 ms de-click
         hum += voices[k] * g
-    # its buzz (above 1.5 kHz) is what a phone speaker plays (the far-side breath, low-passed at 1.4 and 1.6 kHz, reaches
-    # only into its lower edge); a little buzzier as fewer tubes remain
+    # its buzz (above 1.5 kHz, up to about 2.9 kHz) is what a phone speaker plays; the far-side exhales (low-passed at
+    # 1.4 kHz) reach only into its lower edge, the inhales (1.6 kHz) into its lower half. A little buzzier as fewer tubes
+    # remain
     n_on = np.sum(on, axis=0)
     hum_bright = hp(hum, 1500, 2)
     hum = hum + hum_bright * (1.0 + np.clip((6 - n_on) / 4, 0, 1) * 0.8)
@@ -490,16 +491,17 @@ def build():
     t_b = T.PUSH_END + 0.2
     k = 0
     events['far_breath'] = []                        # (start, length, kind): the hump under the lens breathes with it
-    # Seeds of the wet clicks, picked by search with a masking model (ERB bands; earphones at 65 dB SPL; a phone speaker,
-    # 500 Hz - 8 kHz, at 58 and at 50 dB SPL, and two with less bass, 800 Hz - 8 kHz and 1 - 8 kHz, at 58; four frame
-    # alignments). On earphones and on a phone at a normal level, every click that could be heard (from 2 dB under its
-    # threshold up) has the breath under it audible too, by 1 dB or more, and in at least half of the 5 ms frames from
-    # 50 ms before it to 10 ms after: a click heard alone reads as a digital tick. On a phone turned down (50 dB SPL)
-    # the breath is near its own threshold, so there only a faint click (up to 3 dB over its threshold) may come without
-    # it; turned down further (45 dB SPL), clearer ones can (up to about 9 dB over, on the first exhale). Also: pitches
-    # spread and at least 5 % apart, no even rhythm, none as your own inhales start, the loudest click at about -32 dBFS
-    # (2 ms RMS). Exhales 7 and 7 clicks (6 and 4 of them audible on earphones and on a phone), inhales 3 and 4 (all
-    # audible). A breath past these (a longer timeline) draws a seed of its own, not checked
+    # Seeds of the wet clicks, picked by search with a masking model (ERB bands; earphones at 65 dB SPL in silence; a
+    # phone speaker, 500 Hz - 8 kHz, in a quiet bedroom (NC-25) at 58 and at 50 dB SPL, and two with less bass, 800 Hz -
+    # 8 kHz and 1 - 8 kHz, at 58; four frame alignments). On earphones and on a phone at a normal level, every click that
+    # could be heard (from 2 dB under its threshold up) has the breath under it audible too, by 1 dB or more, and in at
+    # least half of the 5 ms frames from 50 ms before it to 10 ms after: a click heard alone reads as a digital tick. At
+    # 50 dB SPL on the phone the breath is still audible under every click that is heard, but only just on the first
+    # exhale: just under that (or at a normal level in a noisier room, or on open earbuds turned well down) its clear
+    # clicks come without it, up to about 10 dB over their threshold, and at 45 dB SPL lone clicks come on all four
+    # breaths. Also: pitches spread and at least 5 % apart, no even rhythm, none as your own inhales start, the loudest
+    # click at about -32 dBFS (2 ms RMS). Exhales 7 and 7 clicks (6 and 4 of them audible on earphones and on a phone),
+    # inhales 3 and 4 (all audible). A breath past these (a longer timeline) draws a seed of its own, not checked
     out_seeds, in_seeds = (1028, 61003), (3095, 1481)
     while t_b < T.HIT - 1.0:
         # brighter than it was (0.55, whose band stopped near 0.9 kHz): the band now reaches the door's low-pass at 1.4 kHz,
@@ -560,12 +562,13 @@ def build():
     scare = sg.resample_poly(np.tanh(1.6 * sg.resample_poly(scare, 8, 1, axis=0)), 1, 8, axis=0)[:n_s]
     fade = int(0.004 * SR)
     scare[-fade:] *= rc_ramp(fade)[::-1, None]
-    # -2.5 dBTP of headroom for the platforms' re-encode. An AAC re-encode of the final file at 48 kHz stays under full
-    # scale at 128 and 96 kbps (about -0.5 dBTP at most); one at 44.1 kHz, which some platforms convert to, puts 1 to 3
-    # samples of the impact's first milliseconds over it even at 128 and 96 kbps (up to about +1 dBTP), and at 64 kbps
-    # about 10 to 30 samples go over at either rate. All are inside the impact's own distortion: clipped on playback, the
-    # error stays far under its masked threshold (masking model: 28 dB or more under at 128 / 96 kbps, 15 dB at 64).
-    # These figures can move by about 1 dB with any change elsewhere in the mix: measure again after one
+    # -2.5 dBTP of headroom for the platforms' re-encode. Measured with ffmpeg's AAC on the final file: at 48 kHz, 128 and
+    # 96 kbps stay under full scale (about -0.5 dBTP at most); at 44.1 kHz, which some platforms convert to, 1 to 3
+    # samples of the impact's first milliseconds go over even at 128 and 96 kbps (up to about +1 dBTP); at 64 kbps about
+    # 10 to 30 samples go over at either rate. All are inside the impact's own distortion: clipped on playback, the error
+    # stays under its masked threshold (masking model: about 28 dB under at 128 / 96 kbps, 14 at 64). These figures are
+    # fragile: an inaudible change (white noise at -90 dBFS) put up to about 10 samples over at 48 kHz 128 / 96 kbps too
+    # and cut the margins to about 20 and 10 dB. Measure again after any change in the mix
     scare = scare / (10 ** (true_peak(scare) / 20)) * db(-2.5)
     mix.add('scare', scare, T.HIT)
 
