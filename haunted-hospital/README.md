@@ -39,13 +39,28 @@ node capture.js --preview 21 52   # 指定した秒のフレームだけ PNG で
 
 - `render.html` … `render(t)` が時刻 t 秒のフレームを決定論的に描画。360×640 のレイキャスター(簡易3D)で廊下・病室・床・天井を描き、懐中電灯の光(手に持っているので向きが遅れて動く)、暗視モード、センサーノイズ、手ブレ・歩行の揺れ、グリッチ、砂嵐を加えて 3 倍に拡大し、REC 表示・日時・字幕を重ねる。壁・扉・床・天井・車椅子・ベッド・人影のテクスチャもすべて Canvas で生成。ブラウザで開くとプレビュー再生
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg(libx264)にパイプ。字幕タイミング `cues.json` を読み込み、足音などのタイミングを `events.json` に書き出す
-- `narrate.py` … Open JTalk(`pyopenjtalk-plus`)で読み上げ、スペクトル包絡を保ったまま声帯音を息の雑音に置き換えて「ささやき声」に加工。字幕(SRT と画面焼き込み用 JSON)も出力
+- `narrate.py` … ニューラル音声合成 Kokoro-82M(日本語男性ボイス `jm_kumo`)で読み上げ、息の成分(スペクトル包絡 × 雑音)を少し重ねて深夜の探索らしい小声に加工。台詞ごとに話速を自動調整し、字幕(SRT と画面焼き込み用 JSON)も出力。Kokoro が使えない環境では Open JTalk にフォールバック
 - `sound.py` … numpy/scipy だけで、部屋鳴り・隙間風・不穏なドローン・水滴・足音(カメラの移動距離から算出)・ノック・扉の音・懐中電灯の明滅音(映像と同じ乱数で同期)・心音・グリッチ・ジャンプスケア・転倒・砂嵐を合成し、廊下の残響を付けてナレーションとミックス(ナレーション中は環境音を下げる)
-- 必要なもの: Node.js + `playwright`(Chromium)、`ffmpeg`、日本語フォント(IPAゴシック)、Python 3 + `numpy` `scipy` `pyopenjtalk-plus`
+- 必要なもの: Node.js + `playwright`(Chromium)、`ffmpeg`、日本語フォント(IPAゴシック)、Python 3 + `numpy` `scipy` + Kokoro 一式(下記)または `pyopenjtalk-plus`
 
 ### ナレーションの声について
 
-この環境からは GitHub に接続できず、VOICEVOX CORE とその音声モデルを入手できなかったため、Open JTalk の声をささやき声に加工して使っています。
-VOICEVOX が使える環境なら、`narrate.py` の `tts()` を VOICEVOX(例: 青山龍星「囁き」スタイル)に置き換えると、より自然な声になります。その場合はクレジットに「VOICEVOX:青山龍星」と表記してください。
+声は Kokoro-82M(Hugging Face `hexgrad/Kokoro-82M`、Apache-2.0)の日本語男性ボイス `jm_kumo` です。初回実行時にモデル(約330MB)とボイスを Hugging Face から自動でダウンロードします。
+
+```bash
+NARRATOR_VOICE=jf_alpha python3 narrate.py   # 女性ボイスに変える(jf_alpha / jf_gongitsune / jf_nezumi / jf_tebukuro)
+NARRATOR_BREATH=0.6 python3 narrate.py       # ささやき感を強める(0=普通の声、1=完全なささやき声。既定 0.3)
+NARRATOR_ENGINE=openjtalk python3 narrate.py # 以前の Open JTalk のささやき声に戻す
+```
+
+声を変えたら、字幕のタイミングも変わるので `node capture.js` → `python3 sound.py` → `./export_upload.sh` の順に再実行してください。
+
+Kokoro のセットアップ(`kokoro` パッケージは numpy 1.26 を指定していて Python 3.13 では入らないため、依存を個別に入れます):
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install --no-deps kokoro misaki
+pip install loguru transformers huggingface_hub fugashi jaconv mojimoji unidic-lite regex
+```
 
 原稿は `narrate.py` の `SCRIPT`、カメラの動きは `render.html` の `KEYS`、出来事のタイミングは `render.html` の `T` で変えられます(音は `events.json` 経由で自動的に追従します)。
