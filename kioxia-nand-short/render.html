@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Kioxia NAND Short</title>
+<style>html,body{margin:0;background:#070b18;}canvas{display:block;}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="output/cues.js" onerror="window.CUES=null"></script>
+<script>
+// ------------------------------------------------------------
+// キオクシアのNANDフラッシュメモリがスゴすぎる (9:16 ショート / 約62秒)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"IPAPGothic","IPAGothic",sans-serif';
+const C = {
+  bg: '#070b18', bg2: '#0e1630', grid: '#1b2748',
+  ink: '#f4f6fb', ink2: '#b9c2d8', ink3: '#7a86a3',
+  cyan: '#3fd2ff', pink: '#ff6fae', gold: '#ffd25a', green: '#5cf2a6',
+};
+const FPS = 30;
+// シーン: [開始秒, 長さ] (narrate.py の SCENES と一致させる)
+const SC = [[0, 5], [5, 11], [16, 9.4], [25.4, 10.8], [36.2, 9.1], [45.3, 8.1], [53.4, 8.6]];
+const DURATION = 62;
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const back = t => { t = clamp(t); const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function text(str, x, y, { size = 48, weight = 'bold', color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, glow = 0, stroke = 0 } = {}) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = 'rgba(4,7,18,0.95)'; ctx.strokeText(str, x, y); }
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function rrect(x, y, w, h, r, fill, alpha = 1, strokeC = null, lw = 3) {
+  if (w <= 0 || h <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (strokeC) { ctx.strokeStyle = strokeC; ctx.lineWidth = lw; ctx.stroke(); }
+  ctx.restore();
+}
+function line(x1, y1, x2, y2, color, width = 2, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+function header(tag, title, a, color = C.cyan) {
+  const p = easeOut(a);
+  ctx.save(); ctx.font = `bold 40px ${FONT}`; const tw = ctx.measureText(tag).width; ctx.restore();
+  rrect(80, 232 - (1 - p) * 30, tw + 48, 64, 32, color, p);
+  text(tag, 104, 278 - (1 - p) * 30, { size: 40, color: C.bg, alpha: p });
+  text(title, 80, 400 - (1 - p) * 30, { size: 84, alpha: p });
+}
+function note(str, a, y = 1240) { text(str, W / 2, y, { size: 28, weight: 'normal', color: C.ink3, align: 'center', alpha: a }); }
+
+// ---------- 背景 ----------
+function background(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0b1430'); g.addColorStop(0.55, C.bg); g.addColorStop(1, '#05070f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 回路パターン風のグリッド
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = C.grid; ctx.lineWidth = 1.5;
+  const off = (t * 18) % 90;
+  for (let x = -90; x < W + 90; x += 90) { ctx.beginPath(); ctx.moveTo(x + off, 0); ctx.lineTo(x + off, H); ctx.stroke(); }
+  for (let y = -90; y < H + 90; y += 90) { ctx.beginPath(); ctx.moveTo(0, y + off); ctx.lineTo(W, y + off); ctx.stroke(); }
+  ctx.restore();
+  // 流れる光の粒(データ)
+  for (let i = 0; i < 26; i++) {
+    const sp = 60 + rnd(i) * 120;
+    const x = ((rnd(i + 50) * W) + (i % 2 ? 1 : 0) * 45) | 0;
+    const y = H - ((t * sp + rnd(i + 90) * H) % (H + 200)) + 100;
+    const gx = Math.round(x / 90) * 90 + off;
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = i % 3 ? C.cyan : C.pink;
+    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
+    ctx.fillRect(gx - 2, y, 4, 26); ctx.restore();
+  }
+}
+
+// ---------- 部品: チップ ----------
+function chip(cx, cy, s, a, layers = 0, glowC = C.cyan) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  // ピン
+  ctx.fillStyle = '#8b97b5';
+  const n = 8, pw = s * 0.05, pl = s * 0.12;
+  for (let i = 0; i < n; i++) {
+    const o = -s / 2 + s * (i + 0.5) / n - pw / 2;
+    ctx.fillRect(cx + o, cy - s / 2 - pl, pw, pl); ctx.fillRect(cx + o, cy + s / 2, pw, pl);
+    ctx.fillRect(cx - s / 2 - pl, cy + o, pl, pw); ctx.fillRect(cx + s / 2, cy + o, pl, pw);
+  }
+  ctx.shadowColor = glowC; ctx.shadowBlur = 50;
+  rrect(cx - s / 2, cy - s / 2, s, s, s * 0.08, '#141d38', 1, glowC, 5);
+  ctx.restore();
+  // ダイ表面の層
+  for (let i = 0; i < layers; i++) {
+    const y = cy - s * 0.32 + i * (s * 0.64 / Math.max(1, layers - 1));
+    line(cx - s * 0.32, y, cx + s * 0.32, y, i % 2 ? C.cyan : C.pink, 3, a * 0.8);
+  }
+}
+
+// ---------- シーン ----------
+function sceneTitle(t, a) {
+  const p = easeOut(t / 0.9);
+  chip(W / 2, 930, 330 * back(t / 0.8), a, Math.floor(clamp(t / 2.5) * 14), C.cyan);
+  text('キオクシアの', W / 2, 430 + (1 - p) * 40, { size: 82, align: 'center', alpha: a * p });
+  text('NAND', W / 2, 590 + (1 - p) * 40, { size: 170, align: 'center', color: C.cyan, alpha: a * p, glow: 40 });
+  text('フラッシュメモリが', W / 2, 700 + (1 - p) * 40, { size: 72, align: 'center', alpha: a * p });
+  const q = back(seg(t, 0.7, 0.6));
+  ctx.save(); ctx.translate(W / 2, 1250); ctx.rotate(-0.05); ctx.scale(q, q);
+  text('スゴすぎる!', 0, 0, { size: 150, align: 'center', color: C.gold, alpha: a, glow: 30, stroke: 16 });
+  ctx.restore();
+}
+
+function sceneOrigin(t, a) {
+  header('ルーツ', '日本生まれの技術', a);
+  const items = [
+    { y: '1984', d: ['東芝の舛岡富士雄氏らが', 'フラッシュメモリを発表'], c: C.ink2 },
+    { y: '1987', d: ['NAND型フラッシュメモリを', '東芝が発表'], c: C.cyan, big: true },
+    { y: '2017', d: ['東芝のメモリ事業が分社化', '「東芝メモリ」に'], c: C.ink2 },
+    { y: '2019', d: ['社名を「キオクシア」に変更'], c: C.pink, big: true },
+  ];
+  const x0 = 170, y0 = 560, gap = 170;
+  const pl = easeInOut(seg(t, 0.4, 3.5));
+  line(x0, y0 - 20, x0, y0 - 20 + pl * (gap * 3 + 40), C.grid, 8, a);
+  line(x0, y0 - 20, x0, y0 - 20 + pl * (gap * 3 + 40), C.cyan, 3, a);
+  // 原稿のタイミング: 0〜4.5秒で1987の話、5.5秒以降でキオクシアの話
+  const tim = [0.3, 0.9, 5.4, 6.4];
+  items.forEach((it, i) => {
+    const q = easeOut(seg(t, tim[i], 0.6));
+    const y = y0 + i * gap;
+    ctx.save(); ctx.globalAlpha = a * q; ctx.fillStyle = it.c; ctx.shadowColor = it.c; ctx.shadowBlur = it.big ? 30 : 0;
+    ctx.beginPath(); ctx.arc(x0, y, it.big ? 20 : 13, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    text(it.y, x0 + 60, y + 20, { size: it.big ? 76 : 58, color: it.c, alpha: a * q, glow: it.big ? 20 : 0 });
+    it.d.forEach((s, k) => text(s, x0 + (it.big ? 300 : 260), y - 6 + k * 52 + (it.d.length === 1 ? 26 : 0), { size: 42, weight: it.big ? 'bold' : 'normal', color: it.big ? C.ink : C.ink2, alpha: a * q }));
+  });
+  note('出典: キオクシア公式「沿革」ほか', a * seg(t, 1, 1), 1240);
+}
+
+function sceneBics(t, a) {
+  header('2007年', '3次元積層「BiCS」', a, C.pink);
+  const morph = easeInOut(seg(t, 2.2, 2.8));
+  // 平屋(2D):セルが横一列 → タワー(3D):縦に積層
+  const baseY = 1110, cell = 44, cols = 10;
+  const label2d = 1 - morph, label3d = morph;
+  const floors = Math.round(lerp(1, 12, morph));
+  for (let f = 0; f < floors; f++) {
+    const fp = easeOut(seg(morph * 12 - f, 0, 1));
+    for (let c = 0; c < cols; c++) {
+      const w2 = cell * 1.6, x2 = W / 2 - cols * w2 / 2 + c * w2;           // 2D: 横に広い
+      const w3 = cell, x3 = W / 2 - cols * w3 / 2 + c * w3;                 // 3D: 狭い敷地
+      const x = lerp(x2, x3, morph), w = lerp(w2, w3, morph);
+      const y = baseY - (f + 1) * (cell * 0.92) * (f === 0 ? 1 : fp);
+      const col = (f + c) % 2 ? C.cyan : '#2a7fd4';
+      rrect(x + 3, y, w - 6, cell * 0.8, 6, col, a * (f === 0 ? 1 : fp) * 0.9);
+    }
+  }
+  line(150, baseY + 6, W - 150, baseY + 6, C.ink3, 4, a);
+  text('平屋(2次元)', W / 2, baseY + 80, { size: 50, align: 'center', color: C.ink2, alpha: a * label2d });
+  text('タワマン(3次元)', W / 2, baseY + 80, { size: 50, align: 'center', color: C.pink, alpha: a * label3d, glow: 20 });
+  // 矢印
+  const ap = seg(t, 1.4, 0.6) * (1 - seg(t, 4.5, 0.5));
+  text('縦に積めば、同じ面積で大容量!', W / 2, 560, { size: 50, align: 'center', color: C.gold, alpha: a * easeOut(seg(t, 4.8, 0.6)) });
+  text('▼ 縦に積み上げる', W / 2, 560, { size: 46, align: 'center', color: C.ink2, alpha: a * ap });
+  note('BiCS = Bit Cost Scalable(キオクシアの3次元フラッシュメモリ技術)', a * seg(t, 1, 1), 1275);
+}
+
+function sceneLayers(t, a) {
+  header('最新・第10世代', '332層の超高層', a);
+  const gens = [['第2', 48], ['第3', 64], ['第4', 96], ['第5', 112], ['第6', 162], ['第8', 218], ['第10', 332]];
+  const x0 = 120, bw = 98, gap = 26, base = 1170, maxH = 400;
+  gens.forEach((g, i) => {
+    const q = easeOut(seg(t, 0.4 + i * 0.28, 0.9));
+    const h = (g[1] / 332) * maxH * q;
+    const x = x0 + i * (bw + gap);
+    const last = i === gens.length - 1;
+    const col = last ? C.gold : (i === 5 ? C.cyan : '#2f6fd0');
+    ctx.save(); if (last) { ctx.shadowColor = C.gold; ctx.shadowBlur = 40; }
+    rrect(x, base - h, bw, h, 10, col, a);
+    ctx.restore();
+    // 層の縞
+    for (let yy = base - 14; yy > base - h + 8; yy -= 18) line(x + 10, yy, x + bw - 10, yy, 'rgba(7,11,24,0.35)', 3, a);
+    text(String(Math.round(g[1] * q)), x + bw / 2, base - h - 18, { size: last ? 62 : 40, align: 'center', color: last ? C.gold : C.ink, alpha: a * q });
+    text(g[0], x + bw / 2, base + 52, { size: 36, align: 'center', color: C.ink2, alpha: a * q });
+  });
+  text('世代', x0 + 7 * (bw + gap) - 30, base + 52, { size: 30, weight: 'normal', color: C.ink3, alpha: a });
+  text('積層数(層)', x0, 730, { size: 34, weight: 'normal', color: C.ink3, alpha: a });
+  // 数字バッジ(「密度59%」「速度33%」の読み上げに合わせる)
+  const b1 = back(seg(t, 5.0, 0.5)), b2 = back(seg(t, 7.0, 0.5));
+  const badge = (x, y, s, l1, l2, col) => {
+    if (s <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    rrect(-220, -95, 440, 190, 30, 'rgba(7,11,24,0.92)', a, col, 5);
+    text(l1, 0, -25, { size: 38, align: 'center', color: C.ink2, alpha: a });
+    text(l2, 0, 68, { size: 88, align: 'center', color: col, alpha: a, glow: 24 });
+    ctx.restore();
+  };
+  badge(300, 560, b1, '記録密度', '+59%', C.green);
+  badge(780, 560, b2, '速度 4.8Gb/s', '+33%', C.pink);
+  note('第8世代(218層)比。第10世代は2026年サンプル出荷開始(キオクシア発表)', a * seg(t, 1, 1), 1280);
+}
+
+function wafer(cx, cy, r, col, a, label, pattern) {
+  ctx.save(); ctx.globalAlpha = a;
+  // 斜めから見た円盤(楕円)
+  ctx.fillStyle = '#0c1430'; ctx.beginPath(); ctx.ellipse(cx, cy + 22, r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 30;
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.clip();
+  ctx.strokeStyle = 'rgba(7,11,24,0.45)'; ctx.lineWidth = 3;
+  for (let x = cx - r; x < cx + r; x += pattern) { ctx.beginPath(); ctx.moveTo(x, cy - r); ctx.lineTo(x + r * 0.2, cy + r); ctx.stroke(); }
+  for (let y = cy - r * 0.32; y < cy + r * 0.32; y += pattern * 0.32) { ctx.beginPath(); ctx.moveTo(cx - r, y); ctx.lineTo(cx + r, y); ctx.stroke(); }
+  ctx.restore();
+  if (label) text(label, cx, cy - r * 0.32 - 30, { size: 44, align: 'center', color: col, alpha: a });
+}
+function sceneCBA(t, a) {
+  header('秘密の技術', 'CBA(貼り合わせ)', a, C.green);
+  const join = easeInOut(seg(t, 3.6, 1.6));
+  const cx = W / 2, r = 330;
+  const yTop = lerp(660, 860, join), yBot = lerp(1080, 880, join);
+  const lab = 1 - seg(t, 3.6, 0.6);
+  wafer(cx, yBot, r, '#2f6fd0', a * easeOut(seg(t, 0.3, 0.6)), '', 34);
+  text('メモリセル', cx, yBot + 170, { size: 44, align: 'center', color: C.cyan, alpha: a * lab * easeOut(seg(t, 0.3, 0.6)) });
+  wafer(cx, yTop, r, '#1fb37a', a * easeOut(seg(t, 1.0, 0.6)), '', 22);
+  text('CMOS回路', cx, yTop - 140, { size: 44, align: 'center', color: C.green, alpha: a * lab * easeOut(seg(t, 1.0, 0.6)) });
+  // それぞれ最適条件
+  text('別々の工場ラインで最適に製造', cx, 1240 - 10, { size: 40, align: 'center', color: C.ink2, alpha: a * lab * seg(t, 1.6, 0.6) });
+  // 接合の閃光
+  const fl = seg(t, 5.0, 0.2) * (1 - seg(t, 5.2, 0.9));
+  if (fl > 0) {
+    ctx.save(); ctx.globalAlpha = a * fl; const g = ctx.createRadialGradient(cx, 870, 0, cx, 870, 520);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 300, W, 1200); ctx.restore();
+  }
+  const done = easeOut(seg(t, 5.3, 0.6));
+  text('ピタッ!', cx, 640, { size: 110, align: 'center', color: C.gold, alpha: a * done, glow: 30, stroke: 12 });
+  text('高速 × 高密度', cx, 1150, { size: 64, align: 'center', color: C.ink, alpha: a * done });
+  note('CBA = CMOS directly Bonded to Array(第8世代から採用)', a * seg(t, 1, 1), 1240);
+}
+
+function sceneSSD(t, a) {
+  header('SSD 1台で', '245.76TB', a, C.gold);
+  // SSD 本体
+  const sp = back(seg(t, 0.2, 0.7));
+  ctx.save(); ctx.translate(W / 2, 700); ctx.rotate(-0.06); ctx.scale(sp, sp);
+  rrect(-330, -120, 660, 240, 26, '#18223f', a, C.gold, 5);
+  rrect(-300, -90, 210, 180, 12, '#0d1430', a, C.cyan, 3);
+  for (let i = 0; i < 4; i++) rrect(-60 + i * 92, -70, 74, 140, 8, '#26345c', a);
+  text('SSD', -195, 22, { size: 64, align: 'center', color: C.cyan, alpha: a });
+  ctx.restore();
+  // カウンター
+  const c = easeOut(seg(t, 0.6, 2.4));
+  text((245.76 * c).toFixed(2), W / 2 - 30, 1000, { size: 150, align: 'center', color: C.gold, alpha: a, glow: 30 });
+  text('TB', W / 2 + 250, 1000, { size: 70, color: C.gold, alpha: a });
+  // DVD 換算
+  const d = easeOut(seg(t, 3.6, 0.6));
+  const discs = Math.floor(seg(t, 3.6, 1.8) * 18);
+  for (let i = 0; i < discs; i++) {
+    const x = 150 + (i % 9) * 98, y = 1110 + Math.floor(i / 9) * 0; // 一列
+    if (i >= 9) continue;
+    ctx.save(); ctx.globalAlpha = a * 0.9;
+    const g = ctx.createLinearGradient(x - 40, 0, x + 40, 0);
+    g.addColorStop(0, '#c8d3ff'); g.addColorStop(0.5, '#ffe6f3'); g.addColorStop(1, '#b8f1ff');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  text('= DVD 約52,000枚分', W / 2, 1220 - 10, { size: 62, align: 'center', alpha: a * d });
+  note('KIOXIA LC9シリーズ(2025年発表)。DVD 4.7GB換算', a * seg(t, 1, 1), 1262);
+}
+
+function icon(kind, x, y, s, col, a) {
+  if (s <= 0.5 || a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+  ctx.shadowColor = col; ctx.shadowBlur = 20;
+  if (kind === 'phone') { ctx.beginPath(); ctx.roundRect(x - s * 0.3, y - s * 0.5, s * 0.6, s, 14); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + s * 0.38, 5, 0, 7); ctx.fill(); }
+  if (kind === 'ai') { ctx.font = `bold ${s * 0.5}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.beginPath(); ctx.roundRect(x - s * 0.45, y - s * 0.45, s * 0.9, s * 0.9, 16); ctx.stroke(); ctx.fillText('AI', x, y + 4); }
+  if (kind === 'cloud') { ctx.beginPath(); ctx.arc(x - s * 0.2, y + s * 0.05, s * 0.22, Math.PI * 0.5, Math.PI * 1.5); ctx.arc(x + s * 0.05, y - s * 0.12, s * 0.28, Math.PI, 0); ctx.arc(x + s * 0.3, y + s * 0.08, s * 0.19, Math.PI * 1.5, Math.PI * 0.5); ctx.closePath(); ctx.stroke(); }
+  if (kind === 'car') { ctx.beginPath(); ctx.roundRect(x - s * 0.45, y - s * 0.05, s * 0.9, s * 0.3, 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s * 0.28, y - s * 0.05); ctx.lineTo(x - s * 0.15, y - s * 0.3); ctx.lineTo(x + s * 0.18, y - s * 0.3); ctx.lineTo(x + s * 0.3, y - s * 0.05); ctx.stroke(); ctx.beginPath(); ctx.arc(x - s * 0.25, y + s * 0.27, s * 0.09, 0, 7); ctx.arc(x + s * 0.25, y + s * 0.27, s * 0.09, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function sceneOutro(t, a) {
+  const cx = W / 2, cy = 850;
+  const kinds = [['phone', C.cyan, 'スマホ'], ['ai', C.pink, 'AI'], ['cloud', C.green, 'クラウド'], ['car', C.gold, 'クルマ']];
+  kinds.forEach((k, i) => {
+    const ang = -Math.PI / 2 + i * Math.PI / 2 + Math.PI / 4 + t * 0.15;
+    const q = back(seg(t, 0.3 + i * 0.35, 0.6));
+    const x = cx + Math.cos(ang) * 330, y = cy + Math.sin(ang) * 250;
+    line(cx, cy, x, y, k[1], 4, a * 0.5 * q);
+    // データの粒
+    const f = (t * 0.8 + i * 0.25) % 1;
+    ctx.save(); ctx.globalAlpha = a * q; ctx.fillStyle = k[1]; ctx.shadowColor = k[1]; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(lerp(x, cx, f), lerp(y, cy, f), 9, 0, 7); ctx.fill(); ctx.restore();
+    rrect(x - 80, y - 80, 160, 160, 36, 'rgba(7,11,24,0.9)', a * clamp(q), k[1], 4);
+    icon(k[0], x, y - 5, 95 * q, k[1], a * clamp(q));
+    text(k[2], x, y + 125, { size: 38, align: 'center', color: C.ink2, alpha: a * clamp(q) });
+  });
+  chip(cx, cy, 180, a, 8, C.cyan);
+  const p = easeOut(seg(t, 2.8, 0.8));
+  text('デジタル社会を支える', cx, 330, { size: 66, align: 'center', alpha: a * p });
+  text('日本発の記憶技術', cx, 430, { size: 86, align: 'center', color: C.cyan, alpha: a * p, glow: 30 });
+  // クレジット
+  const cr = seg(t, 6.2, 0.8);
+  text('ナレーション  VOICEVOX:四国めたん', cx, 1300, { size: 30, weight: 'normal', align: 'center', color: C.ink3, alpha: a * cr });
+  text('BGM 自作 / 出典 キオクシア公式発表ほか', cx, 1345, { size: 30, weight: 'normal', align: 'center', color: C.ink3, alpha: a * cr });
+}
+
+const SCENES = [sceneTitle, sceneOrigin, sceneBics, sceneLayers, sceneCBA, sceneSSD, sceneOutro];
+
+// ---------- 字幕(narrate.py が出力する cues.js を読む) ----------
+function chunks(s) {
+  // 文(。!?)ごとに区切り、34 文字を超える文は中央に近い「、」で分ける
+  const sents = s.match(/[^。!?]+[。!?]?/g) || [s];
+  const out = [];
+  for (const x of sents) {
+    if (x.length <= 34) { out.push(x); continue; }
+    let best = -1;
+    for (let i = 0; i < x.length - 1; i++) if (x[i] === '、' && (best < 0 || Math.abs(i - x.length / 2) < Math.abs(best - x.length / 2))) best = i;
+    if (best < 0) out.push(x); else out.push(x.slice(0, best + 1), x.slice(best + 1));
+  }
+  return out;
+}
+function wrap(s, maxW) {
+  // 行数を決めてから各行の幅が均等になるように折り返す(1文字だけの行を作らない)
+  const n = Math.ceil(ctx.measureText(s).width / maxW);
+  const target = ctx.measureText(s).width / n;
+  const lines = []; let cur = '';
+  for (const ch of s) {
+    if (lines.length < n - 1 && ctx.measureText(cur + ch).width > target + 20 && cur && !'、。!?」%'.includes(ch) && !(/[0-9.]/.test(ch) && /[0-9.]$/.test(cur))) { lines.push(cur); cur = ch; } else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function subtitles(t) {
+  if (!window.CUES) return;
+  for (const c of window.CUES) {
+    if (t < c.start || t > c.end + 0.25) continue;
+    const ch = chunks(c.text.replace(/[。]$/, ''));
+    const total = ch.reduce((s, x) => s + x.length, 0);
+    let acc = c.start, cur = ch[ch.length - 1];
+    for (const x of ch) { const d = (c.end - c.start) * x.length / total; if (t < acc + d) { cur = x; break; } acc += d; }
+    cur = cur.replace(/[、。]$/, '');
+    ctx.save(); ctx.font = `bold 56px ${FONT}`;
+    const ls = wrap(cur, 940);
+    ctx.restore();
+    const y0 = 1440 - (ls.length - 1) * 38;
+    ls.forEach((l, i) => text(l, W / 2, y0 + i * 74, { size: 56, align: 'center', color: '#ffffff', stroke: 14 }));
+  }
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  background(t);
+  SC.forEach(([s, d], i) => {
+    if (t < s - 0.01 || t >= s + d + 0.35) return;
+    const lt = t - s;
+    const fadeIn = i === 0 ? 1 : clamp(lt / 0.35);
+    const fadeOut = i === SC.length - 1 ? 1 - seg(t, DURATION - 0.6, 0.6) : 1 - clamp((lt - d) / 0.35);
+    SCENES[i](lt, Math.min(fadeIn, fadeOut));
+  });
+  subtitles(t);
+  // 進行バー
+  rrect(0, H - 10, W * (t / DURATION), 10, 0, C.cyan, 0.8);
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+if (!navigator.webdriver) {
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>
