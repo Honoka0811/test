@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>thumbnail</title>
+<style>html,body{margin:0;background:#070b18}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ショート用サムネイル(1080×1920)。node で撮影: thumb.js
+const W = 1080, H = 1920, ctx = document.getElementById('c').getContext('2d');
+const F = '"IPAPGothic","IPAGothic",sans-serif';
+const C = { cyan: '#3fd2ff', pink: '#ff6fae', gold: '#ffd25a', ink: '#f4f6fb' };
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function T(s, x, y, size, color, { glow = 0, stroke = 0, align = 'center', rot = 0 } = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.font = `bold ${size}px ${F}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = '#04070f'; ctx.strokeText(s, 0, 0); }
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+  ctx.fillStyle = color; ctx.fillText(s, 0, 0); ctx.restore();
+}
+// 背景
+const g = ctx.createRadialGradient(W / 2, 1000, 50, W / 2, 1000, 1100);
+g.addColorStop(0, '#16306a'); g.addColorStop(0.5, '#0a1330'); g.addColorStop(1, '#04060f');
+ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+ctx.strokeStyle = 'rgba(63,210,255,0.10)'; ctx.lineWidth = 2;
+for (let x = 0; x <= W; x += 90) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+for (let y = 0; y <= H; y += 90) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+// 集中線
+ctx.save(); ctx.translate(W / 2, 1050);
+for (let i = 0; i < 90; i++) {
+  const a = i / 90 * Math.PI * 2 + rnd(i) * 0.03, w = 0.008 + rnd(i + 9) * 0.014;
+  ctx.fillStyle = i % 2 ? 'rgba(63,210,255,0.10)' : 'rgba(255,111,174,0.07)';
+  ctx.beginPath(); ctx.moveTo(Math.cos(a) * 380, Math.sin(a) * 380);
+  ctx.lineTo(Math.cos(a - w) * 1500, Math.sin(a - w) * 1500); ctx.lineTo(Math.cos(a + w) * 1500, Math.sin(a + w) * 1500); ctx.fill();
+}
+ctx.restore();
+// 積層タワー(332層のイメージ)
+const cx = W / 2, base = 1330, topY = 720, bw = 520;
+ctx.save(); ctx.shadowColor = C.cyan; ctx.shadowBlur = 80;
+ctx.fillStyle = '#0d1a3c'; ctx.fillRect(cx - bw / 2, topY, bw, base - topY); ctx.restore();
+const n = 34;
+for (let i = 0; i < n; i++) {
+  const y = base - (i + 1) * (base - topY) / n;
+  const grad = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+  const c1 = i % 2 ? C.cyan : '#2f7fe0';
+  grad.addColorStop(0, c1); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, c1);
+  ctx.globalAlpha = 0.55 + 0.45 * (i / n); ctx.fillStyle = grad;
+  ctx.fillRect(cx - bw / 2 + 10, y + 3, bw - 20, (base - topY) / n - 6);
+}
+ctx.globalAlpha = 1;
+// 上部コピー
+T('キオクシアの', W / 2, 250, 92, C.ink, { stroke: 14 });
+T('NANDフラッシュ', W / 2, 390, 124, C.cyan, { glow: 40, stroke: 16 });
+T('スゴすぎ問題', W / 2, 560, 140, C.gold, { glow: 30, stroke: 20, rot: -0.04 });
+// 巨大数字
+T('332', W / 2 - 60, 1120, 330, '#ffffff', { glow: 60, stroke: 26 });
+T('層', W / 2 + 300, 1120, 150, C.gold, { stroke: 18 });
+// 下部
+ctx.save(); ctx.fillStyle = C.pink; ctx.shadowColor = C.pink; ctx.shadowBlur = 30;
+ctx.beginPath(); ctx.roundRect(110, 1420, 860, 150, 75); ctx.fill(); ctx.restore();
+T('SSD 1台にDVD 5万枚分', W / 2, 1520, 70, '#ffffff', { stroke: 10 });
+T('日本発の技術', W / 2, 1680, 72, C.ink, { stroke: 12 });
+</script></body></html>

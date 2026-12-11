@@ -3,7 +3,8 @@
 縦型ショート動画(1080×1920 / 30fps / 62秒)。ナレーションは **VOICEVOX:四国めたん**(ノーマル)、BGMは自作(numpy合成・権利フリー)。
 
 - 完成動画: `output/kioxia_nand_metan.mp4`(H.264 + AAC ステレオ、約 -15 LUFS)
-- 字幕: `output/subtitles_ja.srt`(画面にも焼き込み済み)/ サムネイル: `output/thumbnail.jpg`
+- 字幕: `output/subtitles_ja.srt`(画面にも焼き込み済み)/ サムネイル: `output/thumbnail.jpg`(`thumbnail.html` を `node thumb.js` で撮影)
+- タイトル案・説明文・タグ: `metadata.md`
 - ナレーションのみ: `output/narration.wav` / BGMのみ: `output/bgm.wav`
 
 ## 構成
