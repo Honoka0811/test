@@ -90,12 +90,41 @@ const bgCv = document.createElement('canvas'); bgCv.width = W; bgCv.height = H;
   b.fillStyle = r; b.fillRect(0, 0, W, H);
 })();
 
-// ---------- 断面図のジオメトリ ----------
-const G = { x0: 100, x1: 980, subTop: 1050, subH: 64, L: 26, pairs: 8, cap: 30, stepW: 44,
-  holes: [150, 226, 302, 458, 534, 610], hw: 32, slitX: 380, slitW: 26 };
-G.top = G.subTop - G.pairs * 2 * G.L - G.cap;       // 積層の上面 = 604
-G.stairX = G.x1 - (G.pairs - 1) * G.stepW;          // 階段領域の左端 = 672
-const PANEL = { x: 50, y: 380, w: 980, h: 800 };
+// ---------- 構造図のジオメトリ ----------
+// 手前の面(z = 0)が断面。奥行き z を右上へ斜めに伸ばして(斜投影)、上面と側面も見せる。
+const G = { x0: 90, x1: 920, subTop: 1090, subH: 56, L: 22, pairs: 8, cap: 26, stepW: 40,
+  holes: [136, 202, 268, 412, 478, 544], hw: 30, slitX: 340, slitW: 24,
+  dw: 216, dx: 84, dy: -108,          // 奥行き dw を画面上の (dx, dy) に写す
+  rows: [0, 57, 114, 171], rowOff: 33 };  // 上面の穴の列(奥行き位置)と、奇数列の横ずらし(千鳥配置)
+G.ax = G.dx / G.dw; G.ay = G.dy / G.dw;
+G.top = G.subTop - G.pairs * 2 * G.L - G.cap;       // 積層の上面 = 712
+G.stairX = G.x1 - (G.pairs - 1) * G.stepW;          // 階段領域の左端 = 640
+const PANEL = { x: 50, y: 380, w: 980, h: 816 };
+
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+// 高さ y の水平面: 手前の辺 xa..xb から奥へ len だけ伸びる平行四辺形
+function topFace(xa, xb, y, fill, len = G.dw) {
+  const ox = G.ax * len, oy = G.ay * len;
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.lineTo(xb + ox, y + oy); ctx.lineTo(xa + ox, y + oy); ctx.closePath(); ctx.fill();
+}
+// x 一定の垂直面(右向きの側面): 画面上の高さ ya..yb
+function sideFace(x, ya, yb, fill, len = G.dw) {
+  if (yb - ya <= 0.01) return;
+  const ox = G.ax * len, oy = G.ay * len;
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(x, ya); ctx.lineTo(x + ox, ya + oy); ctx.lineTo(x + ox, yb + oy); ctx.lineTo(x, yb); ctx.closePath(); ctx.fill();
+}
+// 高さ y の水平面の上に (x, z) 座標で描く
+function onPlane(y, fn) { ctx.save(); ctx.transform(1, 0, G.ax, G.ay, 0, y); fn(); ctx.restore(); }
+function disc(x, z, r, fill, half) {
+  if (r <= 0) return;
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, z, r, 0, half ? Math.PI : 2 * Math.PI); ctx.fill();
+}
+// 上面に並ぶ穴の位置 [x, z, 手前の列か]
+const HOLE_TOPS = [];
+G.rows.forEach((z, k) => G.holes.forEach(hx => HOLE_TOPS.push([hx + (k % 2 ? G.rowOff : 0), z, k === 0])));
 
 // 時刻 t における構造の状態(各工程の進み具合)
 function stateAt(t) {
@@ -132,68 +161,128 @@ function stairCut(st, r) {
 }
 const stairSurfaceY = r => G.subTop - (r + 1) * 2 * G.L;   // 完成後の r 列目の段の上面
 
+const layerBox = j => j === 16 ? { y: G.top, h: G.cap } : { y: G.subTop - (j + 1) * G.L, h: G.L };
+// j 番目の層の、位置 x での材料の色(窒化膜はスリットからの距離に応じて 窒化膜 → 空洞 → タングステン)
+function layerColor(st, j, x) {
+  if (j === 16 || j % 2 === 0) return C.oxide;
+  const wob = 1 + 0.07 * Math.sin(j * 1.9);
+  const d = x > G.slitX ? x - (G.slitX + G.slitW / 2) : (G.slitX - G.slitW / 2) - x;
+  return st.wf * wob >= d ? C.w : st.rem * wob >= d ? C.void : C.nitride;
+}
+function sideStrips(st, x, ya, yb) {
+  for (let j = 0; j < 17; j++) {
+    const { y, h } = layerBox(j), a = Math.max(y, ya), b = Math.min(y + h, yb);
+    if (b > a) sideFace(x, a - 0.3, b + 0.3, shade(layerColor(st, j, x), 0.7));
+  }
+}
+function colorAtY(st, y, x) {
+  for (let j = 16; j >= 0; j--) { const b = layerBox(j); if (y >= b.y - 0.01 && y < b.y + b.h) return layerColor(st, j, x); }
+  return C.si;
+}
+
 function drawStructure(st, t) {
-  const { x0, x1, subTop, subH, L, top } = G;
+  const { x0, x1, subTop, subH, L, top, stepW } = G;
+  const slL = G.slitX - G.slitW / 2, slR = G.slitX + G.slitW / 2;
+  const built = st.dep >= 17;
+  const colTop = r => top + stairCut(st, r);
+  const a = clamp(st.film / 0.3), b = clamp((st.film - 0.3) / 0.3), cc = clamp((st.film - 0.6) / 0.4);
+  const tO = 5 * a, tC = 4 * b;
+
   // 基板
-  rect(x0 - 20, subTop, x1 - x0 + 40, subH, C.si);
-  rect(x0 - 20, subTop, x1 - x0 + 40, 4, '#6F7C9C');
+  topFace(x0 - 14, x1 + 14, subTop, shade(C.si, 1.2));
+  sideFace(x1 + 14, subTop, subTop + subH, C.siDark);
+  rect(x0 - 14, subTop, x1 - x0 + 28, subH, C.si);
+  rect(x0 - 14, subTop, x1 - x0 + 28, 3, '#7584A6');
   txt('シリコン基板', (x0 + x1) / 2, subTop + subH / 2 + 2, 28, '#C9D3EA', { align: 'center', baseline: 'middle', weight: 700 });
 
-  // 積層(酸化膜 / 窒化膜)。窒化膜はスリットからの距離に応じて 窒化膜 → 空洞 → タングステン と変わる
-  const slL = G.slitX - G.slitW / 2, slR = G.slitX + G.slitW / 2;
-  for (let j = 0; j < 17; j++) {
-    const f = clamp(st.dep - j);
-    if (f <= 0) break;
-    const isCap = j === 16, h = isCap ? G.cap : L;
-    const y = (isCap ? top : subTop - (j + 1) * L) - (1 - eOut(f)) * 46;
-    withAlpha(eOut(f), () => {
-      if (isCap || j % 2 === 0) {
-        rect(x0, y, x1 - x0, h, C.oxide);
-        rect(x0, y, x1 - x0, 2, 'rgba(255,255,255,0.22)');
-      } else {
-        const wob = 1 + 0.07 * Math.sin(j * 1.9);
-        const rem = st.rem * wob, wf = st.wf * wob;
-        rect(x0, y, x1 - x0, h, C.nitride);
-        if (rem > 0) {  // 空洞
-          rect(Math.max(x0, slL - rem), y, Math.min(rem, slL - x0), h, C.void);
-          rect(slR, y, Math.min(rem, x1 - slR), h, C.void);
-        }
-        if (wf > 0) {   // タングステン
-          rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), h, C.w);
-          rect(slR, y, Math.min(wf, x1 - slR), h, C.w);
-          rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), 3, C.wLight);
-          rect(slR, y, Math.min(wf, x1 - slR), 3, C.wLight);
-        }
-      }
-    });
+  if (!built) {
+    // 成膜中: 下から 1 層ずつ、正面・側面・上面を描く
+    for (let j = 0; j < 17; j++) {
+      const f = clamp(st.dep - j);
+      if (f <= 0) break;
+      const bx = layerBox(j), y = bx.y - (1 - eOut(f)) * 46, col = layerColor(st, j, x0);
+      withAlpha(eOut(f), () => {
+        sideFace(x1, y, y + bx.h, shade(col, 0.7));
+        topFace(x0, x1, y, shade(col, 1.13));
+        rect(x0, y, x1 - x0, bx.h, col);
+        if (col === C.oxide) rect(x0, y, x1 - x0, 2, 'rgba(255,255,255,0.22)');
+      });
+    }
+    return;
   }
 
-  // 階段(削った部分を消し、後の工程では層間絶縁膜で埋める)
-  if (st.stair > 0) {
-    for (let r = 0; r < 7; r++) {
-      const cut = stairCut(st, r);
-      if (cut <= 0) continue;
-      const cx = x1 - (r + 1) * G.stepW;
-      rect(cx, top - 1, G.stepW + (r === 0 ? 1 : 0), cut + 1, C.panel);
-      if (st.ild > 0) withAlpha(st.ild, () => rect(cx, top, G.stepW, cut, C.ild));
+  // ---- 奥行きのある面(上面・階段・側面) ----
+  topFace(x0, G.stairX, top, shade(C.oxide, 1.13));
+  for (let r = 6; r >= 0; r--) {
+    const xa = x1 - (r + 1) * stepW, yT = colTop(r);
+    sideStrips(st, xa, r === 6 ? top : colTop(r + 1), yT);                     // 段差(蹴上げ)
+    topFace(xa - 0.6, xa + stepW + 0.6, yT, shade(colorAtY(st, yT + 0.5, xa + stepW / 2), 1.13));  // 段の上面
+  }
+  sideStrips(st, x1, colTop(0), subTop);
+  if (st.ild > 0) withAlpha(st.ild, () => {       // 階段を埋める層間絶縁膜
+    topFace(G.stairX, x1, top, shade(C.ild, 1.18));
+    sideFace(x1, top, colTop(0), shade(C.ild, 0.72));
+  });
+  // 上面: スリットの溝と、びっしり並ぶメモリホール
+  onPlane(top, () => {
+    if (st.slit > 0) withAlpha(clamp(st.slit * 6), () => {
+      rect(slL, 0, G.slitW, G.dw, C.void);
+      if (st.liquid > 0) withAlpha(0.75 * st.liquid, () => rect(slL, 0, G.slitW, G.dw, C.liquid));
+      if (st.slitFill > 0) withAlpha(st.slitFill, () => rect(slL, 0, G.slitW, G.dw, shade(C.ild, 1.18)));
+    });
+    if (st.hole > 0) for (const [hx, z, front] of HOLE_TOPS) {
+      const R = G.hw / 2;
+      disc(hx, z, R, a > 0 ? C.ono : C.void, front);
+      if (a > 0) disc(hx, z, R - tO, b > 0 ? C.poly : C.void, front);
+      if (b > 0) { disc(hx, z, R - tO - tC, C.void, front); if (cc > 0) withAlpha(cc, () => disc(hx, z, R - tO - tC, '#C6D6EC', front)); }
+    }
+  });
+
+  // ---- 手前の断面 ----
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(G.stairX, top);
+  for (let r = 6; r >= 0; r--) { const xa = x1 - (r + 1) * stepW; ctx.lineTo(xa, colTop(r)); ctx.lineTo(xa + stepW, colTop(r)); }
+  ctx.lineTo(x1, subTop); ctx.lineTo(x0, subTop); ctx.closePath(); ctx.clip();
+  for (let j = 0; j < 17; j++) {
+    const { y, h } = layerBox(j);
+    if (j === 16 || j % 2 === 0) {
+      rect(x0, y, x1 - x0, h, C.oxide);
+      rect(x0, y, x1 - x0, 2, 'rgba(255,255,255,0.22)');
+    } else {
+      const wob = 1 + 0.07 * Math.sin(j * 1.9), rem = st.rem * wob, wf = st.wf * wob;
+      rect(x0, y, x1 - x0, h, C.nitride);
+      if (rem > 0) {  // 空洞
+        rect(Math.max(x0, slL - rem), y, Math.min(rem, slL - x0), h, C.void);
+        rect(slR, y, Math.min(rem, x1 - slR), h, C.void);
+      }
+      if (wf > 0) {   // タングステン
+        rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), h, C.w);
+        rect(slR, y, Math.min(wf, x1 - slR), h, C.w);
+        rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), 3, C.wLight);
+        rect(slR, y, Math.min(wf, x1 - slR), 3, C.wLight);
+      }
     }
   }
-  // レジスト(階段づくり用)
+  ctx.restore();
+  if (st.ild > 0) withAlpha(st.ild, () => {
+    for (let r = 0; r < 7; r++) rect(x1 - (r + 1) * stepW, top, stepW + 0.5, stairCut(st, r), C.ild);
+  });
+
+  // レジスト(階段づくり用の板)
   if (st.resist > 0) {
     let trim = 0; for (let k = 0; k < 7; k++) trim += clamp(clamp(st.stair - k) / 0.4);
-    const edge = x1 - G.stepW * trim, hgt = 50 - 3 * trim;
+    const edge = x1 - stepW * trim, hgt = 46 - 3 * trim;
     withAlpha(st.resist, () => {
-      rr(x0, top - hgt, edge - x0, hgt, [8, 8, 0, 0], C.resist);
-      txt('レジスト', x0 + 18, top - hgt / 2 + 1, 26, '#FFE9E2', { baseline: 'middle', weight: 700 });
+      sideFace(edge, top - hgt, top, shade(C.resist, 0.7));
+      topFace(x0, edge, top - hgt, shade(C.resist, 1.13));
+      rect(x0, top - hgt, edge - x0, hgt, C.resist);
+      txt('レジスト', x0 + 18, top - hgt / 2 + 1, 24, '#FFE9E2', { baseline: 'middle', weight: 700 });
     });
   }
 
-  // メモリホール(掘る → メモリ膜 → チャネル → コア)
+  // メモリホール(断面): 掘る → メモリ膜 → チャネル → コア
   const fullDepth = subTop - top + 14;
   if (st.hole > 0) {
     const depth = fullDepth * st.hole;
-    const a = clamp(st.film / 0.3), b = clamp((st.film - 0.3) / 0.3), cc = clamp((st.film - 0.6) / 0.4);
-    const tO = 5 * a, tC = 4 * b;
     for (const hx of G.holes) {
       const x = hx - G.hw / 2;
       rect(x, top, G.hw, depth, C.void);
@@ -207,36 +296,39 @@ function drawStructure(st, t) {
       }
     }
   }
-  // ハードマスクとプラズマ(メモリホールのエッチング中)
+  // ハードマスク(穴あけ用の型)とプラズマ
   if (st.mask > 0) withAlpha(st.mask, () => {
+    const mh = 14;
+    sideFace(G.stairX, top - mh, top, '#2B3246');
+    topFace(x0, G.stairX, top - mh, '#4B556F');
+    onPlane(top - mh, () => { for (const [hx, z, front] of HOLE_TOPS) disc(hx, z, G.hw / 2, C.void, front); });
     let px = x0;
-    for (const hx of G.holes.concat([G.stairX + 2 * G.hw])) {
-      const e = Math.min(hx - G.hw / 2, G.stairX);
-      rect(px, top - 16, e - px, 16, '#3A4257'); px = hx + G.hw / 2;
-      if (e === G.stairX) break;
-    }
-    txt('ハードマスク', G.stairX + 14, top - 2, 24, C.sub, { weight: 700 });
+    for (const hx of G.holes) { rect(px, top - mh, hx - G.hw / 2 - px, mh, '#3A4257'); px = hx + G.hw / 2; }
+    rect(px, top - mh, G.stairX - px, mh, '#3A4257');
   });
   if (st.plasma > 0) withAlpha(st.plasma, () => {
-    const g = ctx.createLinearGradient(0, top - 190, 0, top - 16);
-    g.addColorStop(0, 'rgba(197,107,255,0.0)'); g.addColorStop(0.35, 'rgba(197,107,255,0.42)'); g.addColorStop(1, 'rgba(255,126,182,0.10)');
-    ctx.fillStyle = g; ctx.fillRect(x0, top - 190, G.stairX - x0, 174);
-    txt('プラズマ（イオン）', (x0 + G.stairX) / 2, top - 128, 30, '#F1DBFF', { align: 'center', weight: 700 });
-    // イオンが穴の底へ向かって降る
+    const g = ctx.createLinearGradient(0, PANEL.y + 20, 0, top - 14);
+    g.addColorStop(0, 'rgba(197,107,255,0.0)'); g.addColorStop(0.4, 'rgba(197,107,255,0.40)'); g.addColorStop(1, 'rgba(255,126,182,0.12)');
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.moveTo(x0, PANEL.y + 20); ctx.lineTo(G.stairX + G.dx, PANEL.y + 20); ctx.lineTo(G.stairX + G.dx, top - 14 + G.dy);
+    ctx.lineTo(G.stairX, top - 14); ctx.lineTo(x0, top - 14); ctx.closePath(); ctx.fill();
+    txt('プラズマ（イオン）', (x0 + G.stairX + G.dx) / 2, PANEL.y + 96, 30, '#F1DBFF', { align: 'center', weight: 700 });
+    // イオンが穴へ向かって降る(手前の列は穴の底まで)
     ctx.lineCap = 'round'; ctx.lineWidth = 3;
-    G.holes.forEach((hx, i) => {
-      for (let k = 0; k < 4; k++) {
+    HOLE_TOPS.forEach(([hx, z, front], i) => {
+      const tx = hx + z * G.ax, ty = top - 14 + z * G.ay;
+      for (let k = 0; k < (front ? 4 : 2); k++) {
         const ph = (t * 1.9 + hash(i * 7 + k) * 3) % 1;
-        const y = lerp(top - 90, top + fullDepth * st.hole - 10, ph);
-        const xx = hx + (hash(i * 13 + k * 5) - 0.5) * 14;
+        const y = lerp(ty - 110, front ? top + fullDepth * st.hole - 10 : ty - 4, ph);
+        const xx = tx + (hash(i * 13 + k * 5) - 0.5) * 12;
         ctx.strokeStyle = `rgba(241,219,255,${0.85 * (1 - Math.abs(ph - 0.5) * 1.2)})`;
-        ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + 16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xx, y - 14); ctx.lineTo(xx, y); ctx.stroke();
       }
     });
     ctx.lineCap = 'butt';
   });
 
-  // スリット
+  // スリット(断面)
   if (st.slit > 0) {
     const d = (subTop - top + 8) * st.slit;
     rect(slL, top, G.slitW, d, C.void);
@@ -247,47 +339,56 @@ function drawStructure(st, t) {
         for (let j = 1; j < 16; j += 2) {
           const y = subTop - (j + 1) * L, rem = st.rem * (1 + 0.07 * Math.sin(j * 1.9));
           rect(Math.max(x0, slL - rem), y, Math.min(rem, slL - x0), L, C.liquid);
-          const rgt = Math.min(rem, x1 - Math.floor(j / 2) * G.stepW - slR);
-          rect(slR, y, Math.max(0, rgt), L, C.liquid);
+          rect(slR, y, Math.max(0, Math.min(rem, x1 - Math.floor(j / 2) * stepW - slR)), L, C.liquid);
         }
       });
     }
     if (st.slitFill > 0) withAlpha(st.slitFill, () => rect(slL, top, G.slitW, d, C.ild));
   }
 
-  // コンタクトと配線
-  const yM = top - 34;
+  // コンタクト(階段の各段へ降りる電極)
+  const yM = top - 34, mt = 14;
+  const stairXs = [6, 5, 4, 3, 2, 1, 0].map(r => x1 - (r + 0.5) * stepW);
   if (st.contacts > 0) {
     for (let r = 0; r < 7; r++) {
       const u = eOut(clamp(st.contacts * 7 / 3 - (6 - r) * 0.22));
       if (u <= 0) continue;
-      const cx = x1 - (r + 0.5) * G.stepW, y1 = lerp(yM, stairSurfaceY(r), u);
+      const cx = x1 - (r + 0.5) * stepW, y1 = lerp(yM, stairSurfaceY(r), u);
       rect(cx - 7, yM, 14, y1 - yM, '#1B2440');
       rect(cx - 5, yM, 10, y1 - yM, C.wLight);
     }
   }
-  if (st.wiring > 0) withAlpha(eOut(st.wiring), () => {
-    for (const hx of G.holes) { rect(hx - 4, yM, 8, 34, C.wLight); }
-    const xs = G.holes.concat([0, 1, 2, 3, 4, 5, 6].map(r => x1 - (r + 0.5) * G.stepW));
-    for (const x of xs) rr(x - 14, yM - 16, 28, 16, 3, C.metal);
+  // 配線: 奥行き方向に走る金属線(穴の列の上はビット線)
+  if (st.wiring > 0) withAlpha(clamp(st.wiring * 4), () => {
+    for (const hx of G.holes) rect(hx - 4, yM, 8, 34, C.wLight);
+    const len = G.dw * eOut(st.wiring);
+    const xs = G.holes.flatMap(h => [h, h + G.rowOff]).concat(stairXs);
+    for (const x of xs) {                       // 左から順に(右の線が左の線の側面を隠す)
+      sideFace(x + 7, yM - mt, yM, shade(C.metal, 0.62), len);
+      topFace(x - 7, x + 7, yM - mt, C.metal, len);
+      rect(x - 7, yM - mt, 14, mt, shade(C.metal, 0.82));
+    }
   });
   // 制御回路ウェハ(上から降りてきて貼り合わさる)
   if (st.cmos > 0) {
-    const yPad = yM - 16 - 14;                 // メモリ側パッド上面
-    const off = (1 - st.cmos) * -170;
-    const xs = [150, 302, 458, 610, x1 - 0.5 * G.stepW - 2 * G.stepW, x1 - 0.5 * G.stepW - 5 * G.stepW];
+    const yPad = yM - mt - 14;                 // メモリ側パッド上面
+    const off = (1 - st.cmos) * -190;
+    const xs = [G.holes[0], G.holes[2], G.holes[3], G.holes[5], stairXs[1], stairXs[4]];
     withAlpha(clamp(st.cmos * 3), () => { for (const x of xs) rr(x - 18, yPad, 36, 14, 3, C.cu); });
     ctx.save(); ctx.beginPath(); ctx.rect(PANEL.x, PANEL.y, PANEL.w, PANEL.h); ctx.clip();
     withAlpha(clamp(st.cmos * 2.5), () => {
-      const by = yPad - 14 + off, bh = 118, bt = by - bh + 14;
-      rr(x0 - 20, bt, x1 - x0 + 40, bh, [10, 10, 0, 0], C.si);
-      rect(x0 - 20, bt + bh - 40, x1 - x0 + 40, 40, '#44506C');
+      const bh = 112, bt = yPad + off - bh;
+      topFace(x0 - 14, x1 + 14, bt, shade(C.si, 1.2));
+      sideFace(x1 + 14, bt, bt + bh, C.siDark);
+      rect(x0 - 14, bt, x1 - x0 + 28, bh, C.si);
+      rect(x0 - 14, bt, x1 - x0 + 28, 3, '#7584A6');
+      rect(x0 - 14, bt + bh - 40, x1 - x0 + 28, 40, '#44506C');
       for (let i = 0; i < 11; i++) {           // トランジスタ風の模様
-        const tx = x0 + 20 + i * 80;
-        rect(tx, bt + bh - 62, 36, 8, '#8FA2C8'); rect(tx + 12, bt + bh - 76, 12, 14, C.resist);
+        const tx = x0 + 16 + i * 76;
+        rect(tx, bt + bh - 60, 36, 8, '#8FA2C8'); rect(tx + 12, bt + bh - 74, 12, 14, C.resist);
       }
-      for (const x of xs) rr(x - 18, by, 36, 14, 3, C.cu);
-      txt('制御回路（CMOS）ウェハ', (x0 + x1) / 2, bt + 34, 30, '#E4EAF7', { align: 'center', weight: 700 });
+      for (const x of xs) rr(x - 18, bt + bh - 14, 36, 14, 3, C.cu);
+      txt('制御回路（CMOS）ウェハ', (x0 + x1) / 2, bt + 32, 28, '#E4EAF7', { align: 'center', weight: 700 });
     });
     ctx.restore();
   }
@@ -300,7 +401,7 @@ function drawLegend(t) {
   ].filter(it => t >= it[2] && !(it[3] && t >= it[3]));
   let total = 0; const ws = items.map(it => { const w = 30 + tw(it[0], 26, 700); total += w; return w; });
   const gap = 30; total += gap * (items.length - 1);
-  let x = (W - total) / 2; const y = 1148;
+  let x = (W - total) / 2; const y = 1171;
   items.forEach((it, i) => {
     withAlpha(eOut(prog(t, it[2], it[2] + 0.3)), () => {
       rr(x, y - 11, 22, 22, 5, it[1]);
@@ -335,7 +436,7 @@ function topBar(t) {
 }
 function facts(list, t, t0s) {
   // list: [[ラベル, 値], ...] を横並びのカードで出す
-  const n = list.length, gap = 20, x0 = 50, w = (980 - gap * (n - 1)) / n, y = 1206, h = 150;
+  const n = list.length, gap = 20, x0 = 50, w = (980 - gap * (n - 1)) / n, y = 1212, h = 140;
   list.forEach((it, i) => {
     const u = eOut(prog(t, t0s[i], t0s[i] + 0.35));
     if (u <= 0) return;
@@ -343,8 +444,8 @@ function facts(list, t, t0s) {
       const x = x0 + i * (w + gap), yy = y + (1 - u) * 24;
       rr(x, yy, w, h, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
       rect(x + 22, yy + 26, 5, h - 52, C.accent);
-      txt(it[0], x + 44, yy + 54, 28, C.sub, { weight: 700 });
-      txt(it[1], x + 44, yy + 116, fitSize(it[1], 46, 700, w - 66), C.text, { weight: 700 });
+      txt(it[0], x + 44, yy + 50, 28, C.sub, { weight: 700 });
+      txt(it[1], x + 44, yy + 108, fitSize(it[1], 46, 700, w - 66), C.text, { weight: 700 });
     });
   });
 }
@@ -551,6 +652,7 @@ function sceneStep(s, t) {
   const st = stateAt(t);
   drawStructure(st, t);
   drawLegend(t);
+  txt('斜め上から見た図（手前の面が断面）', 1006, 418, 24, C.dim, { align: 'right', alpha: a });
   const { top, x0, x1 } = G;
 
   if (s.id === 's1') withAlpha(a, () => {
@@ -558,9 +660,9 @@ function sceneStep(s, t) {
     const dep = prog(t, c(3).t0 - 0.25, c(4).t1 + 0.1);
     if (dep > 0 && dep < 1) {
       const yTop = G.subTop - Math.min(16, st.dep) * G.L;
-      for (let i = 0; i < 70; i++) {
-        const ph = (t * 0.9 + hash(i)) % 1, x = x0 + hash(i + 100) * (x1 - x0);
-        const y = lerp(PANEL.y + 20, yTop - 6, ph);
+      for (let i = 0; i < 110; i++) {
+        const ph = (t * 0.9 + hash(i)) % 1, z = hash(i + 300) * G.dw, x = x0 + hash(i + 100) * (x1 - x0) + z * G.ax;
+        const y = lerp(PANEL.y + 20, yTop - 6 + z * G.ay, ph);
         ctx.globalAlpha = GA * 0.7 * Math.sin(ph * Math.PI);
         ctx.fillStyle = Math.floor(st.dep) % 2 === 0 ? C.oxide : C.nitride;
         ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
@@ -575,7 +677,7 @@ function sceneStep(s, t) {
       const v = big > 0 ? (big >= 1 ? '300層以上' : Math.round(lerp(16, 300, eInOut(big))) + '層') : nl + '層';
       txt(v, 124, 520, 50, big > 0 ? C.accent : C.text, { weight: 700 });
     });
-    withAlpha(prog(t, c(5).t0, c(5).t0 + 0.3), () => txt('※ 図は 8 ペア（16層）に簡略化', 980, 470, 26, C.dim, { align: 'right' }));
+    withAlpha(prog(t, c(5).t0, c(5).t0 + 0.3), () => txt('※ 図は 8 ペア（16層）に簡略化', 1006, 462, 26, C.dim, { align: 'right' }));
     facts([['交互に重ねる膜', 'SiO₂ と SiN'], ['最新世代の層数', '300層以上']], t, [c(3).t0, c(6).t0]);
   });
 
@@ -592,7 +694,7 @@ function sceneStep(s, t) {
       ctx.setLineDash([]);
       callout('各層に電極をつなぐ', 560, 440, x1 - 3.5 * G.stepW, top - 44, C.wLight, prog(u, 0, 0.2));
     }
-    callout('階段', 760, 700, x1 - 2.2 * G.stepW, G.subTop - 5.3 * 2 * G.L, C.accent,
+    callout('階段', 790, 470, x1 - 2.5 * G.stepW + 42, stairSurfaceY(2) - 54, C.accent,
       Math.min(prog(t, c(3).t0, c(3).t0 + 0.3), 1 - prog(t, c(4).t0 - 0.3, c(4).t0)));
     facts([['方法', 'トリム＆エッチ'], ['目的', '各層にコンタクト']], t, [c(2).t0, c(4).t0]);
   });
@@ -604,9 +706,9 @@ function sceneStep(s, t) {
       ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(hx - 16, top - 30); ctx.lineTo(hx - 16, top - 44); ctx.lineTo(hx + 16, top - 44); ctx.lineTo(hx + 16, top - 30); ctx.stroke();
       callout('直径 約100 nm', 250, 470, hx, top - 46, C.accent, 1);
-      arrow(650, top + 10, 650, G.subTop - 4, C.accent, 4, 14); arrow(650, G.subTop - 10, 650, top + 4, C.accent, 4, 14);
-      rr(676, 800, 250, 60, 12, '#0B1226', C.accent, 3);
-      txt('深さ 数µm 以上', 801, 832, 30, C.text, { align: 'center', baseline: 'middle', weight: 700 });
+      arrow(600, top + 10, 600, G.subTop - 4, C.accent, 4, 14); arrow(600, G.subTop - 10, 600, top + 4, C.accent, 4, 14);
+      rr(624, 870, 250, 60, 12, '#0B1226', C.accent, 3);
+      txt('深さ 数µm 以上', 749, 902, 30, C.text, { align: 'center', baseline: 'middle', weight: 700 });
     });
     const hard = eBack(prog(t, c(6).t0, c(6).t0 + 0.35));
     if (hard > 0) withAlpha(clamp(hard), () => {
@@ -621,7 +723,7 @@ function sceneStep(s, t) {
   if (s.id === 's4') withAlpha(a, () => {
     // 拡大図(穴の壁の断面。左が積層側、右が穴の中心)
     const u = eOut(prog(t, c(2).t0, c(2).t0 + 0.45));
-    const bx = 636, by = 640, bw = 336, bh = 300, hx = G.holes[5] + G.hw / 2, hy = 790;
+    const bx = 590, by = 776, bw = 336, bh = 280, hx = G.holes[5] + G.hw / 2, hy = 900;
     if (u > 0) withAlpha(u, () => {
       ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
       ctx.strokeRect(hx - 12, hy - 22, 16, 44);
@@ -660,10 +762,10 @@ function sceneStep(s, t) {
       ['① ブロック酸化膜', C.oxide, c(3).t0], ['② 電荷をためる膜（窒化膜）', C.ono, c(3).t0 + 0.35], ['③ トンネル酸化膜', '#C6D6EC', c(3).t0 + 0.7],
       ['④ チャネル（シリコン）', C.poly, c(4).t0], ['⑤ コア（酸化膜）', '#8FA6C8', c(5).t0],
     ];
-    const pos = [[70, 1238], [400, 1238], [70, 1296], [400, 1296], [760, 1296]];
+    const pos = [[70, 1254], [400, 1254], [70, 1312], [400, 1312], [760, 1312]];
     withAlpha(prog(t, c(3).t0 - 0.1, c(3).t0 + 0.2), () => {
-      rr(50, 1196, 980, 140, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
-      txt('外側 → 内側', 1006, 1240, 24, C.dim, { align: 'right', weight: 700 });
+      rr(50, 1212, 980, 140, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+      txt('外側 → 内側', 1006, 1256, 24, C.dim, { align: 'right', weight: 700 });
     });
     items.forEach((it, i) => withAlpha(eOut(prog(t, it[2], it[2] + 0.3)), () => {
       rr(pos[i][0], pos[i][1] - 13, 24, 24, 6, it[1]);
@@ -686,13 +788,13 @@ function sceneStep(s, t) {
   });
 
   if (s.id === 's5') withAlpha(a, () => {
-    callout('スリット（溝）', 150, 440, G.slitX, top - 6, C.accent,
+    callout('スリット（溝）', 150, 440, G.slitX + 110 * G.ax, top + 110 * G.ay, C.accent,
       Math.min(prog(t, c(2).t0 + 0.2, c(2).t0 + 0.5), 1 - prog(t, c(3).t0 - 0.1, c(3).t0 + 0.2)));
-    callout('熱リン酸を流し込む', 150, 440, G.slitX, top - 6, C.liquid,
+    callout('熱リン酸を流し込む', 150, 440, G.slitX + 110 * G.ax, top + 110 * G.ay, C.liquid,
       Math.min(prog(t, c(3).t0 + 0.2, c(3).t0 + 0.5), 1 - prog(t, c(5).t0 - 0.2, c(5).t0)));
-    callout('空洞', 130, 470, 200, G.subTop - 13.5 * G.L, C.text,
+    callout('空洞', 96, 530, 180, G.subTop - 13.5 * G.L, C.text,
       Math.min(prog(t, c(6).t0 - 0.1, c(6).t0 + 0.2), 1 - prog(t, s.t1 - 0.3, s.t1)));
-    callout('柱が層を支える', 500, 440, G.holes[3], top + 60, C.poly,
+    callout('柱が層を支える', 560, 440, G.holes[3], top + 60, C.poly,
       Math.min(prog(t, c(5).t0, c(5).t0 + 0.3), 1 - prog(t, s.t1 - 0.3, s.t1)));
     facts([['使う薬液', '熱リン酸 H₃PO₄'], ['溶けるのは', '窒化膜（SiN）だけ']], t, [c(3).t0, c(4).t0]);
   });
@@ -705,17 +807,19 @@ function sceneStep(s, t) {
         ctx.beginPath(); ctx.arc(hx, y, 36 * pulse, 0, 7); ctx.strokeStyle = C.text; ctx.lineWidth = 5; ctx.stroke();
       });
       callout('メモリセル = ワード線 × 柱の交点', 130, 440, hx, y - 38, C.text, u);
-      callout('ワード線', 690, 500, 520, G.subTop - 15.5 * G.L, C.w, u);
+      callout('ワード線', 700, 500, (G.holes[4] + G.holes[5]) / 2, G.subTop - 15.5 * G.L, C.w, u);
     }
     facts([['埋め込む金属', 'タングステン（W）'], ['できあがるもの', 'ワード線（ゲート）']], t, [c(2).t0, c(4).t0]);
   });
 
   if (s.id === 's7') withAlpha(a, () => {
-    callout('コンタクト', 690, 660, x1 - 1.5 * G.stepW, top + 150, C.wLight,
+    callout('コンタクト', 700, 440, x1 - 1.5 * G.stepW, top + 130, C.wLight,
       Math.min(prog(t, c(2).t0 + 0.3, c(2).t0 + 0.6), 1 - prog(t, c(4).t0 - 0.2, c(4).t0)));
+    callout('ビット線（奥へ走る配線）', 110, 440, G.holes[1] + 120 * G.ax, top - 48 + 120 * G.ay, C.metal,
+      Math.min(prog(t, c(3).t0 + 0.4, c(3).t0 + 0.7), 1 - prog(t, c(4).t0 - 0.2, c(4).t0)));
     const done = eBack(prog(t, c(6).t0, c(6).t0 + 0.35));
     if (done > 0) withAlpha(clamp(done), () => {
-      ctx.save(); ctx.translate(W / 2, 800); ctx.rotate(-0.05); ctx.scale(done, done);
+      ctx.save(); ctx.translate(W / 2, 880); ctx.rotate(-0.05); ctx.scale(done, done);
       rr(-190, -62, 380, 124, 22, C.accent);
       txt('完成！', 0, 6, 76, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
       ctx.restore();
@@ -730,10 +834,10 @@ function sceneSummary(t) {
   header('まとめ', '3D NANDの作り方', '積んで、掘って、埋めて、置き換える', a);
   withAlpha(a, () => {
     // 完成図(縮小)
-    const sc = 0.58, st = stateAt(SC.s7.t1 + 10);
+    const sc = 0.55, st = stateAt(SC.s7.t1 + 10);
     rr(230, 392, 620, 416, 22, C.panel, C.panelLine, 2);
-    ctx.save(); ctx.translate(W / 2 - 540 * sc, 402 - 420 * sc); ctx.scale(sc, sc);
-    ctx.beginPath(); ctx.rect(60, 420, 960, 700); ctx.clip();
+    ctx.save(); ctx.translate(W / 2 - 547 * sc, 600 - 788 * sc); ctx.scale(sc, sc);
+    ctx.beginPath(); ctx.rect(60, 400, 980, 770); ctx.clip();
     drawStructure(st, t);
     ctx.restore();
     const rows = [
