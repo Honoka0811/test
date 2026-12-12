@@ -1,0 +1,4 @@
+output/*.wav
+output/*_silent.mp4
+output/capture.log
+__pycache__/

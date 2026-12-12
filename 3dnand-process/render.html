@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>3D NAND の作り方 — ショート動画レンダラ</title>
+<style>
+  html, body { margin: 0; background: #05070d; }
+  canvas { display: block; margin: 0 auto; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+'use strict';
+// render(t) が時刻 t 秒のフレームを決定論的に描く。タイミングは timeline.js(ナレーション音声から生成)に従う。
+const TL = window.TIMELINE;
+const W = 1080, H = 1920;
+window.FPS = TL.fps; window.DURATION = TL.duration;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Noto Sans CJK JP", "Noto Sans JP", "IPAGothic", sans-serif';
+
+const C = {
+  bg0: '#0A0F1E', bg1: '#131C38', panel: '#111930', panelLine: '#26335A',
+  text: '#F3F6FB', sub: '#A3B3CF', dim: '#6B7A99', accent: '#5CE1E6', accent2: '#B892FF', warn: '#FF6B6B',
+  si: '#56627F', siDark: '#3E4963', oxide: '#9DB8DC', nitride: '#2FB38A', w: '#F5B83D', wLight: '#FFDD8F',
+  poly: '#B892FF', ono: '#FF7EB6', resist: '#D0604A', ild: '#5F779C', void: '#060A14', cu: '#E8884A',
+  metal: '#D5DDEC', liquid: '#4FD8E8', plasma: '#C56BFF',
+};
+
+// ---------- 小道具 ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const prog = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+const eOut = u => 1 - Math.pow(1 - u, 3);
+const eInOut = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const eBack = u => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+function font(size, weight = 400) { ctx.font = `${weight} ${size}px ${FONT}`; }
+function txt(s, x, y, size, color, o = {}) {
+  font(size, o.weight || 400);
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.baseline || 'alphabetic';
+  ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * GA;
+  if (o.stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = o.strokeW || 8; ctx.strokeStyle = o.stroke; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = color;
+  ctx.fillText(s, x, y);
+  ctx.globalAlpha = GA;
+}
+function tw(s, size, weight = 400) { font(size, weight); return ctx.measureText(s).width; }
+function fitSize(s, size, weight, maxW) { const w = tw(s, size, weight); return w > maxW ? Math.floor(size * maxW / w) : size; }
+function rr(x, y, w, h, r, fill, stroke, lw = 2) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function rect(x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+let GA = 1;  // 現在のグローバルα(入れ子で掛け合わせる)
+function withAlpha(a, fn) { if (a <= 0.001) return; const p = GA; GA = p * clamp(a); ctx.globalAlpha = GA; fn(); GA = p; ctx.globalAlpha = GA; }
+function arrow(x0, y0, x1, y1, color, lw = 4, head = 14) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * head * 0.6, y1 - Math.sin(a) * head * 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - Math.cos(a - 0.45) * head, y1 - Math.sin(a - 0.45) * head);
+  ctx.lineTo(x1 - Math.cos(a + 0.45) * head, y1 - Math.sin(a + 0.45) * head);
+  ctx.closePath(); ctx.fill(); ctx.lineCap = 'butt';
+}
+
+// ---------- タイムライン ----------
+const SC = {}; TL.scenes.forEach((s, i) => { s.i = i; SC[s.id] = s; });
+const sceneAt = t => TL.scenes.find(s => t < s.t1) || TL.scenes[TL.scenes.length - 1];
+const cue = (id, k) => SC[id].cues[k];
+// シーン内の要素用α(入り 0.3s / 出 0.22s)
+const sceneAlpha = (s, t) => Math.min(eOut(prog(t, s.t0, s.t0 + 0.3)), 1 - prog(t, s.t1 - 0.22, s.t1));
+
+// ---------- 背景 ----------
+const bgCv = document.createElement('canvas'); bgCv.width = W; bgCv.height = H;
+(() => {
+  const b = bgCv.getContext('2d');
+  const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.bg1); g.addColorStop(0.45, C.bg0); g.addColorStop(1, '#070A14');
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  b.strokeStyle = 'rgba(120,150,220,0.045)'; b.lineWidth = 1;
+  for (let x = 0; x <= W; x += 60) { b.beginPath(); b.moveTo(x + 0.5, 0); b.lineTo(x + 0.5, H); b.stroke(); }
+  for (let y = 0; y <= H; y += 60) { b.beginPath(); b.moveTo(0, y + 0.5); b.lineTo(W, y + 0.5); b.stroke(); }
+  const r = b.createRadialGradient(W / 2, 300, 50, W / 2, 300, 900);
+  r.addColorStop(0, 'rgba(92,225,230,0.10)'); r.addColorStop(1, 'rgba(92,225,230,0)');
+  b.fillStyle = r; b.fillRect(0, 0, W, H);
+})();
+
+// ---------- 断面図のジオメトリ ----------
+const G = { x0: 100, x1: 980, subTop: 1050, subH: 64, L: 26, pairs: 8, cap: 30, stepW: 44,
+  holes: [150, 226, 302, 458, 534, 610], hw: 32, slitX: 380, slitW: 26 };
+G.top = G.subTop - G.pairs * 2 * G.L - G.cap;       // 積層の上面 = 604
+G.stairX = G.x1 - (G.pairs - 1) * G.stepW;          // 階段領域の左端 = 672
+const PANEL = { x: 50, y: 380, w: 980, h: 800 };
+
+// 時刻 t における構造の状態(各工程の進み具合)
+function stateAt(t) {
+  const c = cue, st = {};
+  st.dep = 17 * prog(t, c('s1', 3).t0 - 0.25, c('s1', 4).t1 + 0.1);
+  st.resist = Math.min(eOut(prog(t, SC.s2.t0 + 0.25, SC.s2.t0 + 0.8)), 1 - prog(t, c('s2', 4).t0 - 0.2, c('s2', 4).t0 + 0.25));
+  st.stair = 7 * prog(t, c('s2', 2).t0, c('s2', 3).t1 + 0.1);
+  st.ild = eOut(prog(t, SC.s3.t0 + 0.05, SC.s3.t0 + 0.6));
+  st.mask = Math.min(eOut(prog(t, SC.s3.t0 + 0.4, SC.s3.t0 + 0.9)), 1 - prog(t, c('s3', 6).t0, c('s3', 6).t0 + 0.5));
+  st.hole = eInOut(prog(t, c('s3', 2).t0, c('s3', 3).t1));
+  st.plasma = Math.min(prog(t, c('s3', 2).t0 - 0.3, c('s3', 2).t0), 1 - prog(t, c('s3', 3).t1, c('s3', 3).t1 + 0.4));
+  st.film = 0.3 * prog(t, c('s4', 3).t0, c('s4', 3).t1) + 0.3 * prog(t, c('s4', 4).t0, c('s4', 4).t1)
+          + 0.4 * prog(t, c('s4', 5).t0, c('s4', 5).t0 + 1.1);
+  st.slit = eInOut(prog(t, c('s5', 2).t0, c('s5', 2).t1));
+  st.liquid = Math.min(prog(t, c('s5', 3).t0, c('s5', 3).t1 - 0.2), 1 - prog(t, c('s5', 6).t0, c('s5', 6).t1));
+  st.rem = 640 * eOut(prog(t, c('s5', 4).t0, c('s5', 5).t1));
+  st.wf = 640 * eInOut(prog(t, c('s6', 2).t0 + 0.2, c('s6', 2).t1 + 0.25));
+  st.slitFill = prog(t, c('s6', 3).t0, c('s6', 3).t1 + 0.3);
+  st.contacts = prog(t, c('s7', 2).t0, c('s7', 2).t1 + 0.1);
+  st.wiring = prog(t, c('s7', 3).t0, c('s7', 3).t1 + 0.1);
+  st.cmos = eOut(prog(t, c('s7', 5).t0, c('s7', 5).t1 - 0.2));
+  return st;
+}
+
+// 階段: 右から r 番目の列で削られた量(px)
+function stairCut(st, r) {
+  let px = 0;
+  for (let k = r; k < 7; k++) {
+    const f = clamp(st.stair - k);
+    const e = clamp((f - 0.4) / 0.6);
+    px += e * (k === r ? G.cap + 2 * G.L : 2 * G.L);
+  }
+  return px;
+}
+const stairSurfaceY = r => G.subTop - (r + 1) * 2 * G.L;   // 完成後の r 列目の段の上面
+
+function drawStructure(st, t) {
+  const { x0, x1, subTop, subH, L, top } = G;
+  // 基板
+  rect(x0 - 20, subTop, x1 - x0 + 40, subH, C.si);
+  rect(x0 - 20, subTop, x1 - x0 + 40, 4, '#6F7C9C');
+  txt('シリコン基板', (x0 + x1) / 2, subTop + subH / 2 + 2, 28, '#C9D3EA', { align: 'center', baseline: 'middle', weight: 700 });
+
+  // 積層(酸化膜 / 窒化膜)。窒化膜はスリットからの距離に応じて 窒化膜 → 空洞 → タングステン と変わる
+  const slL = G.slitX - G.slitW / 2, slR = G.slitX + G.slitW / 2;
+  for (let j = 0; j < 17; j++) {
+    const f = clamp(st.dep - j);
+    if (f <= 0) break;
+    const isCap = j === 16, h = isCap ? G.cap : L;
+    const y = (isCap ? top : subTop - (j + 1) * L) - (1 - eOut(f)) * 46;
+    withAlpha(eOut(f), () => {
+      if (isCap || j % 2 === 0) {
+        rect(x0, y, x1 - x0, h, C.oxide);
+        rect(x0, y, x1 - x0, 2, 'rgba(255,255,255,0.22)');
+      } else {
+        const wob = 1 + 0.07 * Math.sin(j * 1.9);
+        const rem = st.rem * wob, wf = st.wf * wob;
+        rect(x0, y, x1 - x0, h, C.nitride);
+        if (rem > 0) {  // 空洞
+          rect(Math.max(x0, slL - rem), y, Math.min(rem, slL - x0), h, C.void);
+          rect(slR, y, Math.min(rem, x1 - slR), h, C.void);
+        }
+        if (wf > 0) {   // タングステン
+          rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), h, C.w);
+          rect(slR, y, Math.min(wf, x1 - slR), h, C.w);
+          rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), 3, C.wLight);
+          rect(slR, y, Math.min(wf, x1 - slR), 3, C.wLight);
+        }
+      }
+    });
+  }
+
+  // 階段(削った部分を消し、後の工程では層間絶縁膜で埋める)
+  if (st.stair > 0) {
+    for (let r = 0; r < 7; r++) {
+      const cut = stairCut(st, r);
+      if (cut <= 0) continue;
+      const cx = x1 - (r + 1) * G.stepW;
+      rect(cx, top - 1, G.stepW + (r === 0 ? 1 : 0), cut + 1, C.panel);
+      if (st.ild > 0) withAlpha(st.ild, () => rect(cx, top, G.stepW, cut, C.ild));
+    }
+  }
+  // レジスト(階段づくり用)
+  if (st.resist > 0) {
+    let trim = 0; for (let k = 0; k < 7; k++) trim += clamp(clamp(st.stair - k) / 0.4);
+    const edge = x1 - G.stepW * trim, hgt = 50 - 3 * trim;
+    withAlpha(st.resist, () => {
+      rr(x0, top - hgt, edge - x0, hgt, [8, 8, 0, 0], C.resist);
+      txt('レジスト', x0 + 18, top - hgt / 2 + 1, 26, '#FFE9E2', { baseline: 'middle', weight: 700 });
+    });
+  }
+
+  // メモリホール(掘る → メモリ膜 → チャネル → コア)
+  const fullDepth = subTop - top + 14;
+  if (st.hole > 0) {
+    const depth = fullDepth * st.hole;
+    const a = clamp(st.film / 0.3), b = clamp((st.film - 0.3) / 0.3), cc = clamp((st.film - 0.6) / 0.4);
+    const tO = 5 * a, tC = 4 * b;
+    for (const hx of G.holes) {
+      const x = hx - G.hw / 2;
+      rect(x, top, G.hw, depth, C.void);
+      if (a > 0) {
+        rect(x, top, G.hw, depth, C.ono);
+        rect(x + tO, top, G.hw - 2 * tO, depth - tO, b > 0 ? C.poly : C.void);
+        if (b > 0) {
+          rect(x + tO + tC, top, G.hw - 2 * (tO + tC), depth - tO - tC, C.void);
+          if (cc > 0) withAlpha(cc, () => rect(x + tO + tC, top, G.hw - 2 * (tO + tC), depth - tO - tC, '#C6D6EC'));
+        }
+      }
+    }
+  }
+  // ハードマスクとプラズマ(メモリホールのエッチング中)
+  if (st.mask > 0) withAlpha(st.mask, () => {
+    let px = x0;
+    for (const hx of G.holes.concat([G.stairX + 2 * G.hw])) {
+      const e = Math.min(hx - G.hw / 2, G.stairX);
+      rect(px, top - 16, e - px, 16, '#3A4257'); px = hx + G.hw / 2;
+      if (e === G.stairX) break;
+    }
+    txt('ハードマスク', G.stairX + 14, top - 2, 24, C.sub, { weight: 700 });
+  });
+  if (st.plasma > 0) withAlpha(st.plasma, () => {
+    const g = ctx.createLinearGradient(0, top - 190, 0, top - 16);
+    g.addColorStop(0, 'rgba(197,107,255,0.0)'); g.addColorStop(0.35, 'rgba(197,107,255,0.42)'); g.addColorStop(1, 'rgba(255,126,182,0.10)');
+    ctx.fillStyle = g; ctx.fillRect(x0, top - 190, G.stairX - x0, 174);
+    txt('プラズマ（イオン）', (x0 + G.stairX) / 2, top - 128, 30, '#F1DBFF', { align: 'center', weight: 700 });
+    // イオンが穴の底へ向かって降る
+    ctx.lineCap = 'round'; ctx.lineWidth = 3;
+    G.holes.forEach((hx, i) => {
+      for (let k = 0; k < 4; k++) {
+        const ph = (t * 1.9 + hash(i * 7 + k) * 3) % 1;
+        const y = lerp(top - 90, top + fullDepth * st.hole - 10, ph);
+        const xx = hx + (hash(i * 13 + k * 5) - 0.5) * 14;
+        ctx.strokeStyle = `rgba(241,219,255,${0.85 * (1 - Math.abs(ph - 0.5) * 1.2)})`;
+        ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + 16); ctx.stroke();
+      }
+    });
+    ctx.lineCap = 'butt';
+  });
+
+  // スリット
+  if (st.slit > 0) {
+    const d = (subTop - top + 8) * st.slit;
+    rect(slL, top, G.slitW, d, C.void);
+    if (st.liquid > 0) {
+      withAlpha(0.75 * st.liquid, () => rect(slL, top + d * (1 - st.liquid), G.slitW, d * st.liquid, C.liquid));
+      // 空洞に入り込んだ薬液
+      if (st.rem > 0 && st.wf <= 0) withAlpha(0.22 * st.liquid, () => {
+        for (let j = 1; j < 16; j += 2) {
+          const y = subTop - (j + 1) * L, rem = st.rem * (1 + 0.07 * Math.sin(j * 1.9));
+          rect(Math.max(x0, slL - rem), y, Math.min(rem, slL - x0), L, C.liquid);
+          const rgt = Math.min(rem, x1 - Math.floor(j / 2) * G.stepW - slR);
+          rect(slR, y, Math.max(0, rgt), L, C.liquid);
+        }
+      });
+    }
+    if (st.slitFill > 0) withAlpha(st.slitFill, () => rect(slL, top, G.slitW, d, C.ild));
+  }
+
+  // コンタクトと配線
+  const yM = top - 34;
+  if (st.contacts > 0) {
+    for (let r = 0; r < 7; r++) {
+      const u = eOut(clamp(st.contacts * 7 / 3 - (6 - r) * 0.22));
+      if (u <= 0) continue;
+      const cx = x1 - (r + 0.5) * G.stepW, y1 = lerp(yM, stairSurfaceY(r), u);
+      rect(cx - 7, yM, 14, y1 - yM, '#1B2440');
+      rect(cx - 5, yM, 10, y1 - yM, C.wLight);
+    }
+  }
+  if (st.wiring > 0) withAlpha(eOut(st.wiring), () => {
+    for (const hx of G.holes) { rect(hx - 4, yM, 8, 34, C.wLight); }
+    const xs = G.holes.concat([0, 1, 2, 3, 4, 5, 6].map(r => x1 - (r + 0.5) * G.stepW));
+    for (const x of xs) rr(x - 14, yM - 16, 28, 16, 3, C.metal);
+  });
+  // 制御回路ウェハ(上から降りてきて貼り合わさる)
+  if (st.cmos > 0) {
+    const yPad = yM - 16 - 14;                 // メモリ側パッド上面
+    const off = (1 - st.cmos) * -170;
+    const xs = [150, 302, 458, 610, x1 - 0.5 * G.stepW - 2 * G.stepW, x1 - 0.5 * G.stepW - 5 * G.stepW];
+    withAlpha(clamp(st.cmos * 3), () => { for (const x of xs) rr(x - 18, yPad, 36, 14, 3, C.cu); });
+    ctx.save(); ctx.beginPath(); ctx.rect(PANEL.x, PANEL.y, PANEL.w, PANEL.h); ctx.clip();
+    withAlpha(clamp(st.cmos * 2.5), () => {
+      const by = yPad - 14 + off, bh = 118, bt = by - bh + 14;
+      rr(x0 - 20, bt, x1 - x0 + 40, bh, [10, 10, 0, 0], C.si);
+      rect(x0 - 20, bt + bh - 40, x1 - x0 + 40, 40, '#44506C');
+      for (let i = 0; i < 11; i++) {           // トランジスタ風の模様
+        const tx = x0 + 20 + i * 80;
+        rect(tx, bt + bh - 62, 36, 8, '#8FA2C8'); rect(tx + 12, bt + bh - 76, 12, 14, C.resist);
+      }
+      for (const x of xs) rr(x - 18, by, 36, 14, 3, C.cu);
+      txt('制御回路（CMOS）ウェハ', (x0 + x1) / 2, bt + 34, 30, '#E4EAF7', { align: 'center', weight: 700 });
+    });
+    ctx.restore();
+  }
+}
+
+function drawLegend(t) {
+  const items = [
+    ['酸化膜', C.oxide, cue('s1', 3).t0], ['窒化膜', C.nitride, cue('s1', 3).t0 + 0.5, cue('s6', 2).t1 + 0.3],
+    ['メモリ膜', C.ono, cue('s4', 3).t0], ['チャネル', C.poly, cue('s4', 4).t0], ['タングステン', C.w, cue('s6', 2).t0],
+  ].filter(it => t >= it[2] && !(it[3] && t >= it[3]));
+  let total = 0; const ws = items.map(it => { const w = 30 + tw(it[0], 26, 700); total += w; return w; });
+  const gap = 30; total += gap * (items.length - 1);
+  let x = (W - total) / 2; const y = 1148;
+  items.forEach((it, i) => {
+    withAlpha(eOut(prog(t, it[2], it[2] + 0.3)), () => {
+      rr(x, y - 11, 22, 22, 5, it[1]);
+      txt(it[0], x + 30, y + 1, 26, C.sub, { baseline: 'middle', weight: 700 });
+    });
+    x += ws[i] + gap;
+  });
+}
+
+// ---------- 共通 UI ----------
+function header(pill, title, sub, a) {
+  withAlpha(a, () => {
+    const pw = tw(pill, 34, 700) + 44;
+    rr(60, 168, pw, 58, 29, C.accent);
+    txt(pill, 60 + pw / 2, 198, 34, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+    const ts = fitSize(title, 78, 700, 960);
+    txt(title, 60, 318, ts, C.text, { weight: 700 });
+    txt(sub, 62, 366, fitSize(sub, 34, 400, 960), C.sub);
+  });
+}
+function topBar(t) {
+  // ステップ進捗(7 本のバー)とクレジット
+  const sc = sceneAt(t), n = 7, x0 = 60, w = 960, gap = 10, bw = (w - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const s = SC['s' + (i + 1)];
+    rr(x0 + i * (bw + gap), 92, bw, 8, 4, 'rgba(163,179,207,0.22)');
+    const u = prog(t, s.t0, s.t1);
+    if (u > 0) rr(x0 + i * (bw + gap), 92, Math.max(8, bw * u), 8, 4, C.accent);
+  }
+  txt('3D NANDの作り方', 60, 140, 28, C.sub, { weight: 700 });
+  txt('音声  VOICEVOX:四国めたん', 1020, 140, 26, C.dim, { align: 'right' });
+}
+function facts(list, t, t0s) {
+  // list: [[ラベル, 値], ...] を横並びのカードで出す
+  const n = list.length, gap = 20, x0 = 50, w = (980 - gap * (n - 1)) / n, y = 1206, h = 150;
+  list.forEach((it, i) => {
+    const u = eOut(prog(t, t0s[i], t0s[i] + 0.35));
+    if (u <= 0) return;
+    withAlpha(u, () => {
+      const x = x0 + i * (w + gap), yy = y + (1 - u) * 24;
+      rr(x, yy, w, h, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+      rect(x + 22, yy + 26, 5, h - 52, C.accent);
+      txt(it[0], x + 44, yy + 54, 28, C.sub, { weight: 700 });
+      txt(it[1], x + 44, yy + 116, fitSize(it[1], 46, 700, w - 66), C.text, { weight: 700 });
+    });
+  });
+}
+// 字幕: 1 行に収まらなければ中央付近で 2 行に折る
+const NO_START = '、。，．・？！」』）ーっゃゅょぁぃぅぇぉッャュョァィゥェォんをはがにのでもとへ';
+function wrapCaption(s, size, maxW) {
+  if (tw(s, size, 700) <= maxW) return [s];
+  // 文節の切れ目(ひらがな → 漢字・カタカナ・英数字)を優先し、左右の幅がなるべく揃う位置で折る
+  let best = null;
+  const full = tw(s, size, 700);
+  for (let i = 2; i < s.length - 1; i++) {
+    if (NO_START.includes(s[i])) continue;
+    if (/[A-Za-z0-9]/.test(s[i]) && /[A-Za-z0-9]/.test(s[i - 1])) continue;
+    const phrase = /[ぁ-ん]/.test(s[i - 1]) && !/[ぁ-ん]/.test(s[i]);
+    const d = Math.abs(tw(s.slice(0, i), size, 700) - tw(s.slice(i), size, 700)) + (phrase ? 0 : full);
+    if (!best || d < best.d) best = { i, d };
+  }
+  return [s.slice(0, best.i), s.slice(best.i)];
+}
+function captions(t) {
+  const sc = sceneAt(t);
+  const c = sc.cues.find(c => t >= c.t0 - 0.03 && t < c.show1);
+  if (!c) return;
+  const size = 60, lines = wrapCaption(c.text, size, 900), lh = 82;
+  const u = eOut(prog(t, c.t0 - 0.03, c.t0 + 0.1));
+  const cy = 1476, wMax = Math.max(...lines.map(l => tw(l, size, 700)));
+  withAlpha(lerp(0.3, 1, u), () => {
+    const bh = lines.length * lh + 36;
+    rr(W / 2 - wMax / 2 - 36, cy - bh / 2, wMax + 72, bh, 22, 'rgba(5,8,16,0.72)');
+    lines.forEach((l, i) => {
+      const y = cy + (i - (lines.length - 1) / 2) * lh + 3 + (1 - u) * 8;
+      txt(l, W / 2, y, size, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700, stroke: 'rgba(5,8,16,0.9)', strokeW: 8 });
+    });
+  });
+}
+function panel(a) {
+  withAlpha(a, () => rr(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 26, C.panel, C.panelLine, 2));
+}
+function callout(text, x, y, tx, ty, color, a, size = 30) {
+  // (tx,ty) を指す吹き出しラベル
+  withAlpha(a, () => {
+    const w = tw(text, size, 700) + 36, h = size + 26;
+    ctx.strokeStyle = color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(clamp(tx, x + 16, x + w - 16), y + h / 2); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty, 6, 0, 7); ctx.fillStyle = color; ctx.fill();
+    rr(x, y, w, h, 12, '#0B1226', color, 3);
+    txt(text, x + 18, y + h / 2 + 2, size, C.text, { baseline: 'middle', weight: 700 });
+  });
+}
+
+// ---------- シーン: タイトル ----------
+function isoSlab(cx, cy, a, b, h, top, left, right) {
+  ctx.fillStyle = left; ctx.beginPath(); ctx.moveTo(cx - a, cy); ctx.lineTo(cx, cy + b); ctx.lineTo(cx, cy + b + h); ctx.lineTo(cx - a, cy + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = right; ctx.beginPath(); ctx.moveTo(cx + a, cy); ctx.lineTo(cx, cy + b); ctx.lineTo(cx, cy + b + h); ctx.lineTo(cx + a, cy + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(cx, cy - b); ctx.lineTo(cx + a, cy); ctx.lineTo(cx, cy + b); ctx.lineTo(cx - a, cy); ctx.closePath(); ctx.fill();
+}
+function sceneTitle(t) {
+  const s = SC.title, a = sceneAlpha(s, t), c = k => cue('title', k);
+  withAlpha(a, () => {
+    // タイトル文字
+    const u1 = eBack(prog(t, c(1).t0 - 0.15, c(1).t0 + 0.35));
+    withAlpha(prog(t, c(1).t0 - 0.15, c(1).t0 + 0.1), () => {
+      ctx.save(); ctx.translate(W / 2, 330); ctx.scale(0.8 + 0.2 * u1, 0.8 + 0.2 * u1);
+      font(200, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const g = ctx.createLinearGradient(-420, 0, 420, 0); g.addColorStop(0, C.accent); g.addColorStop(1, C.accent2);
+      ctx.fillStyle = g; ctx.fillText('3D NAND', 0, 60);
+      ctx.restore();
+    });
+    const u5 = eOut(prog(t, c(5).t0, c(5).t0 + 0.4));
+    withAlpha(u5, () => {
+      txt('はこうして作られる', W / 2, 510 + (1 - u5) * 20, 84, C.text, { align: 'center', weight: 700 });
+    });
+    // 冒頭: スマホと SSD
+    const u0 = Math.min(eOut(prog(t, s.t0 + 0.2, s.t0 + 0.7)), 1 - prog(t, c(1).t0 - 0.3, c(1).t0 - 0.1));
+    withAlpha(u0, () => {
+      txt('身近なデバイスの中にある', W / 2, 330, 52, C.text, { align: 'center', weight: 700 });
+      txt('データを記憶する半導体', W / 2, 400, 40, C.sub, { align: 'center', weight: 700 });
+    });
+    const uIcon = Math.min(eOut(prog(t, s.t0 + 0.2, s.t0 + 0.7)), 1 - prog(t, c(3).t0 - 0.3, c(3).t0));
+    withAlpha(uIcon, () => {
+      // スマホ
+      rr(215, 560, 200, 380, 30, '#18223F', C.sub, 6); rr(235, 598, 160, 286, 10, '#22305A');
+      ctx.beginPath(); ctx.arc(315, 912, 11, 0, 7); ctx.fillStyle = C.sub; ctx.fill();
+      rr(265, 700, 100, 64, 8, C.accent); txt('NAND', 315, 733, 26, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+      txt('スマホ', 315, 1000, 44, C.text, { align: 'center', weight: 700 });
+      // SSD
+      rr(555, 650, 320, 220, 18, '#18223F', C.sub, 6); rr(590, 690, 130, 84, 8, C.accent);
+      txt('NAND', 655, 733, 30, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+      rr(740, 690, 100, 84, 8, '#22305A');
+      for (let i = 0; i < 7; i++) rect(585 + i * 38, 870, 22, 26, C.w);
+      txt('SSD', 715, 1000, 44, C.text, { align: 'center', weight: 700 });
+      // チップへの矢印
+      arrow(315, 1030, 440, 1130, C.accent, 5, 18); arrow(715, 1030, 640, 1130, C.accent, 5, 18);
+    });
+    // 中央: 積み上がる層のタワー(チップの中身)
+    const cx = W / 2, baseY = 1220, aa = 300, bb = 86, hh = 12, N = 34;
+    const grow = prog(t, c(3).t0 - 0.1, c(4).t1);
+    const shown = N * eInOut(grow);
+    isoSlab(cx, baseY + 40, aa + 46, bb + 13, 40, '#2A3558', '#1A2342', '#141B36');
+    txt('NANDフラッシュメモリ', cx - 150, baseY + 122, 26, '#8FA2C8', { weight: 700, align: 'center' });
+    for (let i = 0; i < N; i++) {
+      const f = clamp(shown - i);
+      if (f <= 0) break;
+      const y = baseY - i * hh - (1 - eOut(f)) * 60;
+      const ox = i % 2 === 0;
+      withAlpha(eOut(f), () => isoSlab(cx, y, aa, bb, hh,
+        ox ? '#B9CEEA' : '#FFD27A', ox ? '#7C97BF' : '#D99A22', ox ? '#6682AB' : '#B67E12'));
+    }
+    // 最上面のメモリホール
+    if (shown >= N - 0.5) withAlpha(prog(shown, N - 0.5, N), () => {
+      const y = baseY - (N - 1) * hh;
+      ctx.fillStyle = '#1A2342';
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+        if (Math.abs(i) + Math.abs(j) > 4) continue;
+        const px = cx + (i - j) * 37, py = y + (i + j) * 10.6;
+        ctx.beginPath(); ctx.ellipse(px, py, 11, 5, 0, 0, 7); ctx.fill();
+      }
+    });
+    // 層数カウンタ
+    withAlpha(prog(t, c(3).t0, c(3).t0 + 0.3), () => {
+      const n = Math.round(lerp(1, 300, eInOut(grow)));
+      const label = grow >= 1 ? '300層以上' : n + '層';
+      rr(690, 640, 300, 110, 20, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+      txt('積み上げる層の数', 840, 680, 26, C.sub, { align: 'center', weight: 700 });
+      txt(label, 840, 732, 48, C.accent, { align: 'center', weight: 700 });
+    });
+    // 7 ステップ
+    const u6 = eOut(prog(t, c(6).t0, c(6).t0 + 0.4));
+    withAlpha(u6, () => {
+      rr(190, 560, 700, 64, 32, 'rgba(92,225,230,0.14)', C.accent, 2);
+      txt('製造プロセスを 7ステップ で解説', W / 2, 594, 36, C.text, { align: 'center', baseline: 'middle', weight: 700 });
+    });
+  });
+}
+
+// ---------- シーン: なぜ 3D か ----------
+function sceneWhy(t) {
+  const s = SC.why, a = sceneAlpha(s, t), c = k => cue('why', k);
+  header('なぜ「3D」？', '平面の微細化は、もう限界', 'そこでセルを「縦」に積むことにした', a);
+  withAlpha(a, () => {
+    // 上: 平面 NAND
+    rr(50, 400, 980, 420, 26, C.panel, C.panelLine, 2);
+    txt('これまで', 90, 462, 30, C.sub, { weight: 700 });
+    txt('平面（2D）NAND', 230, 462, 36, C.text, { weight: 700 });
+    const shrink = eInOut(prog(t, c(0).t0 + 0.6, c(1).t1));
+    const limit = prog(t, c(2).t0, c(2).t0 + 0.3);
+    const n = Math.round(lerp(6, 22, shrink)), pitch = 840 / n, cw = pitch * 0.68;
+    rect(100, 730, 880, 44, C.si);
+    for (let i = 0; i < n; i++) {
+      const jx = limit > 0 ? Math.sin(t * 40 + i * 2.1) * 2.5 * limit : 0;
+      const x = 120 + i * pitch + (pitch - cw) / 2 + jx, hgt = Math.min(cw * 1.25, 120);
+      rect(x, 730 - hgt, cw, hgt * 0.55, limit > 0 ? C.warn : C.w);
+      rect(x, 730 - hgt * 0.45, cw, hgt * 0.45, C.oxide);
+    }
+    txt('セルを小さくして、たくさん並べる', 100, 560, 30, C.sub, { alpha: 1 - limit });
+    withAlpha(eBack(limit), () => {
+      rr(580, 500, 380, 74, 16, C.warn);
+      txt('これ以上は小さくできない', 770, 538, 28, '#2A0A0A', { align: 'center', baseline: 'middle', weight: 700 });
+    });
+    txt(`${n} 個`, 960, 462, 36, limit > 0 ? C.warn : C.accent, { align: 'right', weight: 700 });
+
+    // 下: 3D NAND
+    const u3 = eOut(prog(t, c(3).t0 - 0.2, c(3).t0 + 0.3));
+    withAlpha(u3, () => {
+      rr(50, 850, 980, 500, 26, C.panel, C.panelLine, 2);
+      txt('いま', 90, 912, 30, C.sub, { weight: 700 });
+      txt('3D NAND', 170, 912, 36, C.text, { weight: 700 });
+      rect(100, 1270, 620, 44, C.si);
+      const rows = 9 * eInOut(prog(t, c(3).t0 + 0.2, c(4).t1));
+      for (let r = 0; r < 9; r++) {
+        const f = clamp(rows - r); if (f <= 0) break;
+        withAlpha(eOut(f), () => {
+          const y = 1270 - (r + 1) * 36 - (1 - eOut(f)) * 30;
+          for (let i = 0; i < 8; i++) {
+            const x = 116 + i * 74;
+            rect(x, y, 60, 16, C.w); rect(x, y + 16, 60, 20, C.oxide);
+          }
+        });
+      }
+      const nr = Math.max(1, Math.min(9, Math.ceil(rows)));
+      arrow(790, 1270, 790, 960, C.accent, 6, 22);
+      txt('縦に積む', 830, 1060, 40, C.accent, { weight: 700 });
+      txt('面積はそのまま', 830, 1130, 28, C.sub, { weight: 700 });
+      txt('層の数だけ', 830, 1172, 28, C.sub, { weight: 700 });
+      txt('容量が増える', 830, 1214, 28, C.sub, { weight: 700 });
+      txt(`${8 * nr} 個`, 960, 912, 36, C.accent, { align: 'right', weight: 700 });
+    });
+  });
+}
+
+// ---------- シーン: 各ステップ ----------
+const STEPS = {
+  s1: ['交互に積層する', '成膜（CVD）で酸化膜と窒化膜を交互に重ねる'],
+  s2: ['階段をつくる', 'レジストを縮めながら、1段ずつエッチング'],
+  s3: ['メモリホールを掘る', '高アスペクト比（HAR）エッチング'],
+  s4: ['メモリ膜とチャネル', 'ALD（原子層堆積）で穴の内壁に成膜'],
+  s5: ['窒化膜を取り除く', 'スリットを掘り、熱リン酸でウェットエッチング'],
+  s6: ['ワード線をつくる', '空洞をタングステンで埋める ＝ ゲート置換'],
+  s7: ['配線して貼り合わせる', 'コンタクト形成 → ウェハボンディング'],
+};
+function sceneStep(s, t) {
+  const n = +s.id[1], a = sceneAlpha(s, t), c = k => cue(s.id, k);
+  header(`STEP ${n} / 7`, STEPS[s.id][0], STEPS[s.id][1], a);
+  const st = stateAt(t);
+  drawStructure(st, t);
+  drawLegend(t);
+  const { top, x0, x1 } = G;
+
+  if (s.id === 's1') withAlpha(a, () => {
+    // 降ってくる原料ガスの粒
+    const dep = prog(t, c(3).t0 - 0.25, c(4).t1 + 0.1);
+    if (dep > 0 && dep < 1) {
+      const yTop = G.subTop - Math.min(16, st.dep) * G.L;
+      for (let i = 0; i < 70; i++) {
+        const ph = (t * 0.9 + hash(i)) % 1, x = x0 + hash(i + 100) * (x1 - x0);
+        const y = lerp(PANEL.y + 20, yTop - 6, ph);
+        ctx.globalAlpha = GA * 0.7 * Math.sin(ph * Math.PI);
+        ctx.fillStyle = Math.floor(st.dep) % 2 === 0 ? C.oxide : C.nitride;
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = GA;
+    }
+    const nl = Math.min(16, Math.floor(st.dep));
+    const big = prog(t, c(5).t0, c(6).t0 + 0.5);
+    withAlpha(prog(t, c(3).t0, c(3).t0 + 0.3), () => {
+      rr(100, 420, 330, 120, 20, 'rgba(24,34,64,0.94)', C.panelLine, 2);
+      txt(big > 0 ? '実際のチップは' : '積んだ層の数', 124, 462, 26, C.sub, { weight: 700 });
+      const v = big > 0 ? (big >= 1 ? '300層以上' : Math.round(lerp(16, 300, eInOut(big))) + '層') : nl + '層';
+      txt(v, 124, 520, 50, big > 0 ? C.accent : C.text, { weight: 700 });
+    });
+    withAlpha(prog(t, c(5).t0, c(5).t0 + 0.3), () => txt('※ 図は 8 ペア（16層）に簡略化', 980, 470, 26, C.dim, { align: 'right' }));
+    facts([['交互に重ねる膜', 'SiO₂ と SiN'], ['最新世代の層数', '300層以上']], t, [c(3).t0, c(6).t0]);
+  });
+
+  if (s.id === 's2') withAlpha(a, () => {
+    // 完成した段に下ろす電極のプレビュー(点線)
+    const u = prog(t, c(4).t0, c(5).t1);
+    if (u > 0) {
+      ctx.setLineDash([8, 8]); ctx.lineWidth = 4; ctx.strokeStyle = C.wLight;
+      for (let r = 0; r < 7; r++) {
+        const f = eOut(clamp(u * 3 - (6 - r) * 0.25)); if (f <= 0) continue;
+        const cx = x1 - (r + 0.5) * G.stepW;
+        ctx.beginPath(); ctx.moveTo(cx, top - 40); ctx.lineTo(cx, lerp(top - 40, stairSurfaceY(r), f)); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      callout('各層に電極をつなぐ', 560, 440, x1 - 3.5 * G.stepW, top - 44, C.wLight, prog(u, 0, 0.2));
+    }
+    callout('階段', 760, 700, x1 - 2.2 * G.stepW, G.subTop - 5.3 * 2 * G.L, C.accent,
+      Math.min(prog(t, c(3).t0, c(3).t0 + 0.3), 1 - prog(t, c(4).t0 - 0.3, c(4).t0)));
+    facts([['方法', 'トリム＆エッチ'], ['目的', '各層にコンタクト']], t, [c(2).t0, c(4).t0]);
+  });
+
+  if (s.id === 's3') withAlpha(a, () => {
+    const u = prog(t, c(4).t0, c(4).t0 + 0.3) * (1 - prog(t, s.t1 - 0.3, s.t1));
+    if (u > 0) withAlpha(u, () => {
+      const hx = G.holes[4];
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(hx - 16, top - 30); ctx.lineTo(hx - 16, top - 44); ctx.lineTo(hx + 16, top - 44); ctx.lineTo(hx + 16, top - 30); ctx.stroke();
+      callout('直径 約100 nm', 250, 470, hx, top - 46, C.accent, 1);
+      arrow(650, top + 10, 650, G.subTop - 4, C.accent, 4, 14); arrow(650, G.subTop - 10, 650, top + 4, C.accent, 4, 14);
+      rr(676, 800, 250, 60, 12, '#0B1226', C.accent, 3);
+      txt('深さ 数µm 以上', 801, 832, 30, C.text, { align: 'center', baseline: 'middle', weight: 700 });
+    });
+    const hard = eBack(prog(t, c(6).t0, c(6).t0 + 0.35));
+    if (hard > 0) withAlpha(clamp(hard), () => {
+      ctx.save(); ctx.translate(800, 486); ctx.rotate(-0.07); ctx.scale(hard, hard);
+      rr(-170, -46, 340, 92, 16, C.warn);
+      txt('最大の難所', 0, 4, 52, '#2A0A0A', { align: 'center', baseline: 'middle', weight: 700 });
+      ctx.restore();
+    });
+    facts([['穴の直径', '約100 nm'], ['アスペクト比', '50:1 以上'], ['ウェハ1枚に', '約1兆個']], t, [c(4).t0, c(5).t0, c(6).t0]);
+  });
+
+  if (s.id === 's4') withAlpha(a, () => {
+    // 拡大図(穴の壁の断面。左が積層側、右が穴の中心)
+    const u = eOut(prog(t, c(2).t0, c(2).t0 + 0.45));
+    const bx = 636, by = 640, bw = 336, bh = 300, hx = G.holes[5] + G.hw / 2, hy = 790;
+    if (u > 0) withAlpha(u, () => {
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
+      ctx.strokeRect(hx - 12, hy - 22, 16, 44);
+      ctx.beginPath(); ctx.moveTo(hx + 4, hy - 22); ctx.lineTo(bx, by + 12); ctx.moveTo(hx + 4, hy + 22); ctx.lineTo(bx, by + bh - 12); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 18); ctx.clip();
+      rect(bx, by, bw, bh, C.void);
+      // 左端: 積層(酸化膜 / 窒化膜)
+      for (let i = 0; i < 5; i++) rect(bx, by + i * 60, 66, 60, i % 2 === 0 ? C.oxide : C.nitride);
+      const a1 = clamp(st.film / 0.3), b1 = clamp((st.film - 0.3) / 0.3), c1 = clamp((st.film - 0.6) / 0.4);
+      const g = [clamp(a1 * 3), clamp(a1 * 3 - 1), clamp(a1 * 3 - 2), b1, c1];
+      const cols = [C.oxide, C.ono, '#C6D6EC', C.poly, '#8FA6C8'], ws = [46, 52, 40, 56, 76];
+      let x = bx + 66;
+      rect(x, by, 3, bh, '#0B1226');
+      for (let i = 0; i < 5; i++) {
+        if (g[i] > 0) {
+          rect(x, by, ws[i] * (i === 4 ? 1 : eOut(g[i])), bh, cols[i]);
+          if (i === 4) withAlpha(1 - g[i], () => rect(x, by, ws[i], bh, C.void));
+          rect(x, by, 2, bh, 'rgba(11,18,38,0.55)');
+          withAlpha(clamp(g[i] * 2 - 0.6), () => {
+            ctx.beginPath(); ctx.arc(x + ws[i] / 2, by + 60 + i * 34, 17, 0, 7); ctx.fillStyle = '#0B1226'; ctx.fill();
+            txt(String(i + 1), x + ws[i] / 2, by + 61 + i * 34, 22, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700 });
+          });
+        }
+        x += ws[i];
+      }
+      ctx.restore();
+      rr(bx, by, bw, bh, 18, null, C.accent, 4);
+      txt('積層', bx + 33, by + bh - 22, 22, '#0B1226', { align: 'center', weight: 700 });
+      txt('中心', bx + bw - 38, by + bh - 22, 22, st.film > 0.7 ? '#0B1226' : C.sub, { align: 'center', weight: 700 });
+      const lw = tw('穴の壁の拡大図', 26, 700) + 44;
+      rr(bx + bw / 2 - lw / 2, by - 58, lw, 46, 23, '#0B1226', C.accent, 2);
+      txt('穴の壁の拡大図', bx + bw / 2, by - 34, 26, C.text, { align: 'center', baseline: 'middle', weight: 700 });
+    });
+    // 膜の凡例(外側 → 内側)
+    const items = [
+      ['① ブロック酸化膜', C.oxide, c(3).t0], ['② 電荷をためる膜（窒化膜）', C.ono, c(3).t0 + 0.35], ['③ トンネル酸化膜', '#C6D6EC', c(3).t0 + 0.7],
+      ['④ チャネル（シリコン）', C.poly, c(4).t0], ['⑤ コア（酸化膜）', '#8FA6C8', c(5).t0],
+    ];
+    const pos = [[70, 1238], [400, 1238], [70, 1296], [400, 1296], [760, 1296]];
+    withAlpha(prog(t, c(3).t0 - 0.1, c(3).t0 + 0.2), () => {
+      rr(50, 1196, 980, 140, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+      txt('外側 → 内側', 1006, 1240, 24, C.dim, { align: 'right', weight: 700 });
+    });
+    items.forEach((it, i) => withAlpha(eOut(prog(t, it[2], it[2] + 0.3)), () => {
+      rr(pos[i][0], pos[i][1] - 13, 24, 24, 6, it[1]);
+      txt(it[0], pos[i][0] + 34, pos[i][1], 27, C.text, { baseline: 'middle', weight: 700 });
+    }));
+    // ALD: 1 原子層ずつ
+    const al = prog(t, c(5).t0, c(5).t0 + 0.3) * (1 - prog(t, s.t1 - 0.3, s.t1));
+    if (al > 0) withAlpha(al, () => {
+      rr(100, 420, 420, 150, 20, 'rgba(24,34,64,0.94)', C.panelLine, 2);
+      txt('ALD = 1原子層ずつ成膜', 124, 462, 28, C.accent, { weight: 700 });
+      const layers = 1 + Math.floor(prog(t, c(5).t0, c(6).t1) * 3.999);
+      for (let L = 0; L < layers; L++) for (let i = 0; i < 14; i++) {
+        const isTop = L === layers - 1, f = isTop ? clamp((prog(t, c(5).t0, c(6).t1) * 3.999 % 1) * 14 - i) : 1;
+        if (f <= 0) continue;
+        ctx.globalAlpha = GA * f; ctx.fillStyle = [C.oxide, C.ono, '#C6D6EC', C.poly][L];
+        ctx.beginPath(); ctx.arc(138 + i * 26, 548 - L * 22, 10, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = GA;
+    });
+  });
+
+  if (s.id === 's5') withAlpha(a, () => {
+    callout('スリット（溝）', 150, 440, G.slitX, top - 6, C.accent,
+      Math.min(prog(t, c(2).t0 + 0.2, c(2).t0 + 0.5), 1 - prog(t, c(3).t0 - 0.1, c(3).t0 + 0.2)));
+    callout('熱リン酸を流し込む', 150, 440, G.slitX, top - 6, C.liquid,
+      Math.min(prog(t, c(3).t0 + 0.2, c(3).t0 + 0.5), 1 - prog(t, c(5).t0 - 0.2, c(5).t0)));
+    callout('空洞', 130, 470, 200, G.subTop - 13.5 * G.L, C.text,
+      Math.min(prog(t, c(6).t0 - 0.1, c(6).t0 + 0.2), 1 - prog(t, s.t1 - 0.3, s.t1)));
+    callout('柱が層を支える', 500, 440, G.holes[3], top + 60, C.poly,
+      Math.min(prog(t, c(5).t0, c(5).t0 + 0.3), 1 - prog(t, s.t1 - 0.3, s.t1)));
+    facts([['使う薬液', '熱リン酸 H₃PO₄'], ['溶けるのは', '窒化膜（SiN）だけ']], t, [c(3).t0, c(4).t0]);
+  });
+
+  if (s.id === 's6') withAlpha(a, () => {
+    const u = Math.min(prog(t, c(4).t0, c(4).t0 + 0.3), 1 - prog(t, s.t1 - 0.3, s.t1));
+    if (u > 0) {
+      const hx = G.holes[1], y = G.subTop - 9.5 * G.L, pulse = 1 + 0.08 * Math.sin(t * 8);
+      withAlpha(u, () => {
+        ctx.beginPath(); ctx.arc(hx, y, 36 * pulse, 0, 7); ctx.strokeStyle = C.text; ctx.lineWidth = 5; ctx.stroke();
+      });
+      callout('メモリセル = ワード線 × 柱の交点', 130, 440, hx, y - 38, C.text, u);
+      callout('ワード線', 690, 500, 520, G.subTop - 15.5 * G.L, C.w, u);
+    }
+    facts([['埋め込む金属', 'タングステン（W）'], ['できあがるもの', 'ワード線（ゲート）']], t, [c(2).t0, c(4).t0]);
+  });
+
+  if (s.id === 's7') withAlpha(a, () => {
+    callout('コンタクト', 690, 660, x1 - 1.5 * G.stepW, top + 150, C.wLight,
+      Math.min(prog(t, c(2).t0 + 0.3, c(2).t0 + 0.6), 1 - prog(t, c(4).t0 - 0.2, c(4).t0)));
+    const done = eBack(prog(t, c(6).t0, c(6).t0 + 0.35));
+    if (done > 0) withAlpha(clamp(done), () => {
+      ctx.save(); ctx.translate(W / 2, 800); ctx.rotate(-0.05); ctx.scale(done, done);
+      rr(-190, -62, 380, 124, 22, C.accent);
+      txt('完成！', 0, 6, 76, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+      ctx.restore();
+    });
+    facts([['回路との接続', 'ウェハボンディング'], ['別の方式も', '回路をセルの下に作る']], t, [c(5).t0, c(5).t0 + 1.2]);
+  });
+}
+
+// ---------- シーン: まとめ ----------
+function sceneSummary(t) {
+  const s = SC.summary, a = eOut(prog(t, s.t0, s.t0 + 0.3)), c = k => cue('summary', k);
+  header('まとめ', '3D NANDの作り方', '積んで、掘って、埋めて、置き換える', a);
+  withAlpha(a, () => {
+    // 完成図(縮小)
+    const sc = 0.58, st = stateAt(SC.s7.t1 + 10);
+    rr(230, 392, 620, 416, 22, C.panel, C.panelLine, 2);
+    ctx.save(); ctx.translate(W / 2 - 540 * sc, 402 - 420 * sc); ctx.scale(sc, sc);
+    ctx.beginPath(); ctx.rect(60, 420, 960, 700); ctx.clip();
+    drawStructure(st, t);
+    ctx.restore();
+    const rows = [
+      ['積む', '酸化膜と窒化膜を交互に', C.oxide, c(0).t0],
+      ['掘る', '階段・メモリホール・スリット', C.accent, c(1).t0],
+      ['埋める', 'メモリ膜とチャネル', C.poly, c(2).t0],
+      ['置き換える', '窒化膜 → タングステン', C.w, c(3).t0],
+    ];
+    rows.forEach((r, i) => {
+      const u = eOut(prog(t, r[3] - 0.05, r[3] + 0.3));
+      if (u <= 0) return;
+      withAlpha(u, () => {
+        const y = 838 + i * 110, x = 50 + (1 - u) * 40;
+        rr(x, y, 980, 96, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+        rect(x, y + 18, 8, 60, r[2]);
+        txt(r[0], x + 36, y + 50, 56, r[2], { baseline: 'middle', weight: 700 });
+        txt(r[1], x + 350, y + 51, fitSize(r[1], 38, 700, 600), C.text, { baseline: 'middle', weight: 700 });
+      });
+    });
+    withAlpha(prog(t, c(4).t0, c(4).t0 + 0.4), () => {
+      txt('※ チャージトラップ型・ゲート置換方式の模式図です。', W / 2, 1318, 25, C.dim, { align: 'center' });
+      txt('寸法・層数・工程順は実際の製品と異なります。', W / 2, 1354, 25, C.dim, { align: 'center' });
+    });
+  });
+}
+
+// ---------- フレーム描画 ----------
+window.render = function (t) {
+  t = clamp(t, 0, TL.duration - 1e-4);
+  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]);
+  ctx.drawImage(bgCv, 0, 0);
+  const s = sceneAt(t);
+  topBar(t);
+  if (s.id === 'title') sceneTitle(t);
+  else if (s.id === 'why') sceneWhy(t);
+  else if (s.id === 'summary') sceneSummary(t);
+  else {
+    panel(Math.min(eOut(prog(t, SC.s1.t0, SC.s1.t0 + 0.3)), 1 - prog(t, SC.s7.t1 - 0.22, SC.s7.t1)));
+    withAlpha(1 - prog(t, SC.s7.t1 - 0.22, SC.s7.t1), () => sceneStep(s, t));
+  }
+  captions(t);
+  // 全体のフェードイン / アウト
+  const f = Math.min(prog(t, 0, 0.35), 1 - prog(t, TL.duration - 0.5, TL.duration));
+  if (f < 1) { ctx.globalAlpha = 1 - f; ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+};
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+(async () => {
+  await document.fonts.load(`700 40px ${FONT}`); await document.fonts.load(`400 40px ${FONT}`);
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(+q.get('t')); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % TL.duration); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
