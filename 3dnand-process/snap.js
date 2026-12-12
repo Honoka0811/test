@@ -1,4 +1,5 @@
 // 確認用: 指定した時刻のフレームを PNG で書き出す。 使い方: node snap.js 出力ディレクトリ 秒 [秒 ...]
+// 秒の代わりに thumb と書くと、サムネイル(thumbnail.png)を書き出す。
 const { chromium } = require('playwright');
 const path = require('path'); const fs = require('fs');
 (async () => {
@@ -11,6 +12,11 @@ const path = require('path'); const fs = require('fs');
   await page.goto('file://' + path.join(__dirname, 'render.html'));
   await page.evaluate(() => document.fonts.ready);
   for (const t of ts) {
+    if (t === 'thumb') {   // サムネイル
+      const url = await page.evaluate(() => { window.renderThumb(); return document.getElementById('c').toDataURL('image/png'); });
+      fs.writeFileSync(path.join(dir, 'thumbnail.png'), Buffer.from(url.split(',')[1], 'base64'));
+      continue;
+    }
     const url = await page.evaluate(t => { window.render(t); return document.getElementById('c').toDataURL('image/png'); }, +t);
     fs.writeFileSync(path.join(dir, `f_${(+t).toFixed(2).padStart(6, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
   }

@@ -906,6 +906,47 @@ window.render = function (t) {
   if (f < 1) { ctx.globalAlpha = 1 - f; ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 };
 
+// ---------- サムネイル(縦 1080×1920) ----------
+window.renderThumb = function () {
+  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]);
+  ctx.drawImage(bgCv, 0, 0);
+  const glow = ctx.createRadialGradient(W / 2, 880, 80, W / 2, 880, 760);
+  glow.addColorStop(0, 'rgba(92,225,230,0.20)'); glow.addColorStop(1, 'rgba(92,225,230,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // タイトル
+  const pw = tw('半導体のしくみ', 44, 700) + 64;
+  rr(W / 2 - pw / 2, 150, pw, 78, 39, C.accent);
+  txt('半導体のしくみ', W / 2, 191, 44, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+  font(224, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const g = ctx.createLinearGradient(120, 0, 960, 0); g.addColorStop(0, C.accent); g.addColorStop(1, C.accent2);
+  ctx.lineJoin = 'round'; ctx.lineWidth = 18; ctx.strokeStyle = '#05070d'; ctx.strokeText('3D NAND', W / 2, 446);
+  ctx.fillStyle = g; ctx.fillText('3D NAND', W / 2, 446);
+  txt('はこうして作られる', W / 2, 570, 100, '#FFFFFF', { align: 'center', weight: 700, stroke: '#05070d', strokeW: 16 });
+  // 立体図(ワード線まで出来た状態)を大きく
+  const st = stateAt(SC.s6.t1 - 0.05), sc = 1.0;
+  ctx.save(); ctx.translate(W / 2 - 547 * sc, 1010 - 880 * sc); ctx.scale(sc, sc);
+  drawStructure(st, 0);
+  ctx.restore();
+  const P = (x, y) => [W / 2 + (x - 547) * sc, 1010 + (y - 880) * sc];
+  const [hx, hy] = P(G.holes[4] + G.rowOff + 114 * G.ax, G.top + 114 * G.ay);
+  callout('メモリホール', 430, 640, hx, hy, C.ono, 1, 40);
+  const [wx, wy] = P(190, G.subTop - 11.5 * G.L);
+  callout('ワード線', 60, 1262, wx, wy, C.w, 1, 40);
+  const [sx, sy] = P(G.x1 - 2.5 * G.stepW, stairSurfaceY(2) - 150);
+  callout('階段', 800, 1262, sx, sy + 190, C.oxide, 1, 40);
+  // キャッチコピー
+  rr(70, 1372, 940, 150, 28, '#FFD23F');
+  txt('300層を 積む・掘る・埋める', W / 2, 1450, 70, '#1A1203', { align: 'center', baseline: 'middle', weight: 700 });
+  txt('製造プロセスを7ステップで解説', W / 2, 1606, 54, '#FFFFFF', { align: 'center', weight: 700, stroke: '#05070d', strokeW: 12 });
+  // バッジ
+  ctx.save(); ctx.translate(905, 690); ctx.rotate(0.14);
+  ctx.beginPath(); ctx.arc(0, 0, 108, 0, 7); ctx.fillStyle = C.warn; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  txt('約100秒', 0, -18, 48, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700 });
+  txt('でわかる', 0, 36, 38, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700 });
+  ctx.restore();
+};
+
 // ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
 (async () => {
   await document.fonts.load(`700 40px ${FONT}`); await document.fonts.load(`400 40px ${FONT}`);

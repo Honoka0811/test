@@ -5,7 +5,8 @@
 
 - 完成動画: `output/3dnand_process_short.mp4`(ナレーション + BGM、-14 LUFS)
 - 字幕: `output/subtitles_ja.srt`(動画にも焼き込み済み)
-- サムネイル: `output/thumbnail.png`
+- サムネイル: `output/thumbnail.jpg`(`node snap.js output thumb` で作り直せる)
+- 投稿用のタイトル案・説明文案・タグ: `metadata.md`
 
 ## 構成
 
