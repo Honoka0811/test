@@ -145,7 +145,9 @@ function stateAt(t) {
   st.slitFill = prog(t, c('s6', 3).t0, c('s6', 3).t1 + 0.3);
   st.contacts = prog(t, c('s7', 2).t0, c('s7', 2).t1 + 0.1);
   st.wiring = prog(t, c('s7', 3).t0, c('s7', 3).t1 + 0.1);
-  st.cmos = eOut(prog(t, c('s7', 5).t0, c('s7', 5).t1 - 0.2));
+  st.cmos = eOut(prog(t, c('s7', 4).t0, c('s7', 5).t0 + 0.6));       // 回路ウェハが上に現れる(まだ離れている)
+  st.bond = eInOut(prog(t, c('s7', 8).t0, c('s7', 8).t1 - 0.1));    // 降りてきて貼り合わさる
+  st.heat = Math.min(prog(t, c('s7', 6).t0, c('s7', 6).t0 + 0.4), 1 - prog(t, c('s7', 7).t1, c('s7', 7).t1 + 0.4));
   return st;
 }
 
@@ -369,10 +371,28 @@ function drawStructure(st, t) {
       rect(x - 7, yM - mt, 14, mt, shade(C.metal, 0.82));
     }
   });
+  // セル側の工程は高温(回路を別ウェハで作る理由)
+  if (st.heat > 0) withAlpha(st.heat, () => {
+    const g = ctx.createLinearGradient(0, top, 0, subTop);
+    const k = 0.30 + 0.08 * Math.sin(t * 6);
+    g.addColorStop(0, `rgba(255,90,60,${k * 0.5})`); g.addColorStop(1, `rgba(255,90,60,${k})`);
+    ctx.fillStyle = g; ctx.fillRect(x0, top, x1 - x0, subTop - top);
+    ctx.strokeStyle = 'rgba(255,170,140,0.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {             // 立ちのぼる熱
+      const hx = x0 + 70 + i * 140, ph = (t * 0.7 + i * 0.37) % 1, yb = lerp(subTop - 30, top + 40, ph);
+      ctx.globalAlpha = GA * Math.sin(ph * Math.PI);
+      ctx.beginPath(); ctx.moveTo(hx, yb);
+      ctx.bezierCurveTo(hx + 16, yb - 14, hx - 16, yb - 28, hx, yb - 42); ctx.stroke();
+    }
+    ctx.globalAlpha = GA; ctx.lineCap = 'butt';
+    const lw = tw('セルづくりは高温', 40, 700) + 64;
+    rr((x0 + x1) / 2 - lw / 2, 868, lw, 76, 18, C.warn);
+    txt('セルづくりは高温', (x0 + x1) / 2, 908, 40, '#2A0A0A', { align: 'center', baseline: 'middle', weight: 700 });
+  });
   // 制御回路ウェハ(上から降りてきて貼り合わさる)
   if (st.cmos > 0) {
     const yPad = yM - mt - 14;                 // メモリ側パッド上面
-    const off = (1 - st.cmos) * -190;
+    const off = (1 - st.cmos) * -190 + (1 - st.bond) * -72;
     const xs = [G.holes[0], G.holes[2], G.holes[3], G.holes[5], stairXs[1], stairXs[4]];
     withAlpha(clamp(st.cmos * 3), () => { for (const x of xs) rr(x - 18, yPad, 36, 14, 3, C.cu); });
     ctx.save(); ctx.beginPath(); ctx.rect(PANEL.x, PANEL.y, PANEL.w, PANEL.h); ctx.clip();
@@ -652,7 +672,7 @@ function sceneStep(s, t) {
   const st = stateAt(t);
   drawStructure(st, t);
   drawLegend(t);
-  txt('斜め上から見た図（手前の面が断面）', 1006, 418, 24, C.dim, { align: 'right', alpha: a });
+  txt('斜め上から見た図（手前の面が断面）', 1006, 418, 24, C.dim, { align: 'right', alpha: a * (1 - st.cmos) });
   const { top, x0, x1 } = G;
 
   if (s.id === 's1') withAlpha(a, () => {
@@ -817,14 +837,16 @@ function sceneStep(s, t) {
       Math.min(prog(t, c(2).t0 + 0.3, c(2).t0 + 0.6), 1 - prog(t, c(4).t0 - 0.2, c(4).t0)));
     callout('ビット線（奥へ走る配線）', 110, 440, G.holes[1] + 120 * G.ax, top - 48 + 120 * G.ay, C.metal,
       Math.min(prog(t, c(3).t0 + 0.4, c(3).t0 + 0.7), 1 - prog(t, c(4).t0 - 0.2, c(4).t0)));
-    const done = eBack(prog(t, c(6).t0, c(6).t0 + 0.35));
+    const done = eBack(prog(t, c(9).t0, c(9).t0 + 0.35));
     if (done > 0) withAlpha(clamp(done), () => {
       ctx.save(); ctx.translate(W / 2, 880); ctx.rotate(-0.05); ctx.scale(done, done);
       rr(-190, -62, 380, 124, 22, C.accent);
       txt('完成！', 0, 6, 76, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
       ctx.restore();
     });
-    facts([['回路との接続', 'ウェハボンディング'], ['別の方式も', '回路をセルの下に作る']], t, [c(5).t0, c(5).t0 + 1.2]);
+    callout('別のウェハで作った回路', 110, 588, 420, 552, C.accent,
+      Math.min(prog(t, c(5).t0 + 0.5, c(5).t0 + 0.8), 1 - prog(t, c(6).t0 - 0.2, c(6).t0)));
+    facts([['最新世代の方式', 'ウェハを貼り合わせる'], ['別々に作る理由', '高熱から回路を守る']], t, [c(4).t0, c(6).t0]);
   });
 }
 
