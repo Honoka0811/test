@@ -1,0 +1,5 @@
+fonts/*.ttf
+output/dram_process_silent.mp4
+output/mix.wav
+output/frames/
+__pycache__/
