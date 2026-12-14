@@ -37,6 +37,7 @@ const C = {
   charge: '#62F0C0',                                  // 電荷・良品
   hik: '#B98CFF', euv: '#A98BFF',                     // 高誘電率膜・EUV光
   top: '#A9BEDF', cap: '#5A6B8C', bad: '#FF6B6B',
+  bl: '#5CC8FF', plug: '#C99A4A',                     // ビット線・接続用の柱
 };
 
 // ---------- ユーティリティ ----------
@@ -160,13 +161,14 @@ function wrapCaption(str) {
     for (let k = 0; k < words.length - 1; k++) {
       i += words[k].length;
       const prev = words[k], next = words[k + 1];
-      if (isHira(next[0]) || isPunct(next[0]) || next[0] === 'ー') continue;   // 行頭に助詞・句読点を置かない
+      if (isPunct(next[0]) || next[0] === 'ー' || (isHira(next[0]) && !isPunct(prev))) continue;   // 行頭に助詞・句読点を置かない(読点の直後は可)
       const wl = m(str.slice(0, i)), wr = m(str.slice(i));
       if (wl > CAP_MAXW || wr > CAP_MAXW) continue;
       let sc = Math.abs(wl - wr);
       if (isPunct(prev)) sc -= 400;                         // 読点の直後が最良
       else if ([...prev].every(isHira)) sc -= 60;           // 助詞の直後
-      else sc += 260;                                       // 複合語の途中かもしれない
+      else if (isHira(prev[prev.length - 1]) && !/[一-龥]/.test(next[0])) sc += 100;   // 「高い｜キャパシタ」のような修飾
+      else sc += 300;                                       // 複合語の途中かもしれない
       if (!best || sc < best.sc) best = { sc, i };
     }
     if (best) out = [str.slice(0, best.i), str.slice(best.i)];
@@ -258,6 +260,46 @@ function siliconBlock(x, y, w, h, alpha = 1) {
   ctx.restore();
 }
 
+// 完成形のセルの断面図(400×600 の座標を k 倍して描く)。st は部位ごとの濃さ(0..1)
+function drawCell(ox, oy, k, st) {
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  const A = (v, f) => { if (v > 0) { ctx.save(); ctx.globalAlpha *= v; f(); ctx.restore(); } };
+  rr(0, 0, 400, 440, 0, C.panel, .85, C.line, 2 / k);                 // 層と層の間を埋める絶縁膜
+  A(st.sub, () => siliconBlock(0, 440, 400, 160));
+  A(st.tr, () => [150, 250].forEach(x => {                            // 埋め込みワード線(トランジスタ)
+    trenchPath(x, 439, 46, 108); ctx.fillStyle = C.ox; ctx.fill();
+    trenchPath(x, 439, 34, 102); ctx.fillStyle = C.cap; ctx.fill();
+    ctx.save(); trenchPath(x, 439, 34, 102); ctx.clip(); ctx.fillStyle = C.metal; ctx.fillRect(x - 20, 482, 40, 70); ctx.restore();
+  }));
+  A(st.bl, () => {                                                    // ビット線と、キャパシタへの柱
+    rr(188, 404, 24, 37, 0, C.bl); rr(146, 372, 108, 34, 5, C.bl);
+    [95, 305].forEach(x => { rr(x - 12, 330, 24, 111, 0, C.plug); rr(x - 32, 320, 64, 13, 3, C.plug); });
+  });
+  A(st.cap, () => {                                                   // キャパシタ
+    [95, 305].forEach(x => { rr(x - 30, 60, 60, 261, 0, C.metal); rr(x - 23, 60, 46, 254, 0, C.hik); rr(x - 17, 60, 34, 248, 0, C.top); });
+    rr(40, 44, 320, 17, 0, C.top);
+  });
+  A(st.wire, () => { rr(190, 16, 20, 30, 0, C.cu); rr(50, 0, 300, 18, 4, C.cu); });   // 金属配線
+  ctx.restore();
+}
+// 画面右上のミニ断面図: いま全体のどこを作っているかを示す
+const STACK = ['sub', 'tr', 'bl', 'cap', 'wire'], STACK_MID = { sub: 545, tr: 490, bl: 385, cap: 190, wire: 12 };
+function miniStack(cur, lt) {
+  const a = eo(seg(lt, 0.15, 0.5)), ox = 902, oy = 226, k = 0.27, idx = STACK.indexOf(cur), st = {};
+  STACK.forEach((g, i) => {
+    if (cur === 'all') { const ph = (lt * 0.9) % 1 * 6 - 0.5; st[g] = lerp(.3, 1, clamp(1 - Math.abs(ph - i))); }
+    else st[g] = i < idx ? .7 : i === idx ? 1 : .14;
+  });
+  ctx.save(); ctx.globalAlpha *= a;
+  drawCell(ox, oy, k, st);
+  if (idx >= 0) {
+    const y = oy + STACK_MID[cur] * k, b = 3 * Math.sin(lt * 5);
+    arrowHead(ox - 8 + b, y, 0, 18, C.amber);
+    T('いまここ', ox - 32 + b, y + 1, { size: 24, w: 900, color: C.amber, align: 'right', base: 'middle' });
+  } else if (cur === 'all') T('すべての層で使う', 1010, oy + 600 * k + 22, { size: 22, w: 900, color: C.amber, align: 'right', base: 'middle' });
+  ctx.restore();
+}
+
 // ---------- シーン ----------
 const SCENE = {
   // 1. タイトル
@@ -309,27 +351,29 @@ const SCENE = {
   // 2. メモリセルのしくみ(1T1C)
   cell(lt, s) {
     header('しくみ', 'メモリセルは 1T1C', 'トランジスタ1個 ＋ キャパシタ1個', lt);
-    const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c4 = s.c(4);
+    const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c4 = s.c(4), c5 = s.c(5), c6 = s.c(6);
     const a = eo(seg(lt, 0.2, 0.5));
-    const on = seg(lt, c3, 0.25) * (1 - seg(lt, c4 + 0.1, 0.3));         // ワード線オン
-    const q = eo(seg(lt, c3 + 0.45, 0.7)) * (1 - eo(seg(lt, c4 + 0.1, 0.6)));  // キャパシタの電荷
-    const wire = C.ink2, BLx = 250, WLy = 560, chY = 790, capX = 700;
+    const on = seg(lt, c3, 0.25) * (1 - seg(lt, c6 + 0.1, 0.3));               // ワード線オン
+    const q = eo(seg(lt, c4 + 0.45, 0.7)) * (1 - eo(seg(lt, c6 + 0.1, 0.6)));  // キャパシタの電荷
+    const wire = C.ink2, wl = on > .5 ? C.amber : '#B08A3C', BLx = 250, WLy = 560, chY = 790, capX = 700;
     ctx.save(); ctx.translate(-56, 0);
     ctx.save(); ctx.globalAlpha *= a;
-    // ワード線
+    // ワード線(スイッチの開閉)
     ctx.save(); if (on > 0) { ctx.shadowColor = C.amber; ctx.shadowBlur = 26 * on; }
-    ln(110, WLy, 970, WLy, on > 0.5 ? C.amber : wire, 7); ctx.restore();
-    T('ワード線', 970, WLy - 22, { size: 30, w: 700, color: on > .5 ? C.amber : C.ink2, align: 'right' });
-    // ビット線
-    ln(BLx, 480, BLx, 1000, wire, 7);
-    T('ビット線', BLx + 20, 500, { size: 30, w: 700, color: C.ink2 });
+    ln(110, WLy, 970, WLy, wl, 7); ctx.restore();
+    T('ワード線', 970, WLy - 22, { size: 34, w: 900, color: wl, align: 'right' });
+    T('スイッチを開閉', 970, WLy + 46, { size: 26, w: 700, color: C.ink3, align: 'right' });
+    // ビット線(データの通り道)
+    ln(BLx, 470, BLx, 1000, C.bl, 7);
+    T('ビット線', BLx + 20, 496, { size: 34, w: 900, color: C.bl });
+    T('データの通り道', BLx + 164, 494, { size: 26, w: 700, color: C.ink3 });
     // トランジスタ
     poly([[BLx, chY + 30], [410, chY + 30], [410, chY]], wire, 6);
     poly([[510, chY], [510, chY + 30], [capX, chY + 30], [capX, 880]], wire, 6);
-    ln(400, chY, 520, chY, on > .5 ? C.charge : wire, 10);            // チャネル
-    ln(400, chY - 26, 520, chY - 26, on > .5 ? C.amber : wire, 8);    // ゲート
-    ln(460, chY - 26, 460, WLy, on > .5 ? C.amber : wire, 6);
-    dot(460, WLy, 10, on > .5 ? C.amber : wire); dot(BLx, chY + 30, 10, wire);
+    ln(400, chY, 520, chY, on > .5 ? C.charge : wire, 10);       // チャネル
+    ln(400, chY - 26, 520, chY - 26, wl, 8);                     // ゲート
+    ln(460, chY - 26, 460, WLy, wl, 6);
+    dot(460, WLy, 10, wl); dot(BLx, chY + 30, 10, C.bl);
     // キャパシタ
     if (q > 0) { ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 40; rr(capX - 86, 886, 172, 30, 4, C.charge, .55 * q); ctx.restore(); }
     ln(capX - 90, 880, capX + 90, 880, q > .3 ? C.charge : wire, 12);
@@ -344,16 +388,16 @@ const SCENE = {
     T('＝スイッチ役', 558, chY - 18, { size: 30, w: 700, color: C.ink2, alpha: t1 });
     rr(capX - 112, 852, 224, 98, 16, null, t2, C.charge, 4);
     T('キャパシタ', capX + 130, 888, { size: 40, w: 900, color: C.charge, alpha: t2 });
-    T('＝電気をためる', capX + 132, 932, { size: 30, w: 700, color: C.ink2, alpha: t2 * (1 - 0) });
+    T('＝電気をためる', capX + 132, 932, { size: 30, w: 700, color: C.ink2, alpha: t2 });
     // 流れ込む電荷
-    const fl = seg(lt, c3 + 0.1, 0.2) * (1 - seg(lt, c3 + 1.15, 0.25));
+    const fl = seg(lt, c4 + 0.05, 0.2) * (1 - seg(lt, c4 + 1.5, 0.3));
     if (fl > 0) {
       const path = [[BLx, 600], [BLx, chY + 30], [410, chY + 30], [410, chY], [510, chY], [510, chY + 30], [capX, chY + 30], [capX, 876]];
-      for (let k = 0; k < 9; k++) { const p = along(path, ((lt - c3) * .9 + k / 9) % 1); dot(p[0], p[1], 9, C.charge, fl); }
+      for (let k = 0; k < 9; k++) { const p = along(path, ((lt - c4) * .8 + k / 9) % 1); dot(p[0], p[1], 9, C.charge, fl); }
     }
     ctx.restore();
     // 1 / 0
-    const s1 = eo(seg(lt, c3 + 0.05, 0.35)), s0 = eo(seg(lt, c4 + 0.05, 0.35));
+    const s1 = eo(seg(lt, c5 + 0.05, 0.35)), s0 = eo(seg(lt, c6 + 0.05, 0.35));
     const box = (x, digit, label, act, col) => {
       rr(x, 1040, 410, 150, 22, C.panel, lerp(.55, 1, act), act > .5 ? col : C.line, act > .5 ? 4 : 2);
       T(digit, x + 78, 1118, { size: 118, w: 900, color: act > .5 ? col : C.ink3, align: 'center', base: 'middle', alpha: lerp(.5, 1, act) });
@@ -365,9 +409,53 @@ const SCENE = {
     ctx.restore();
   },
 
+  // 2b. 実物の構造(完成形の断面図)
+  structure(lt, s) {
+    header('しくみ', '実物はタテに積む', '完成したセルの断面(模式図)', lt);
+    const c2 = s.c(2), c3 = s.c(3), c4 = s.c(4), c6 = s.c(6);
+    const a = eo(seg(lt, 0.2, 0.5));
+    const rTr = eo(seg(lt, c2 - 0.1, 0.5)), rBl = eo(seg(lt, c3 - 0.1, 0.5)), rCap = eo(seg(lt, c4 - 0.1, 0.7));
+    const ox = 150, oy = 462, k = 1.3, Y = u => oy + u * k, X = u => ox + u * k;
+    ctx.save(); ctx.globalAlpha *= a;
+    drawCell(ox, oy, k, { sub: 1, tr: lerp(.2, 1, rTr), bl: lerp(.2, 1, rBl), cap: lerp(.2, 1, rCap), wire: 0 });
+    T('シリコン基板', X(200), Y(578), { size: 28, w: 700, color: '#DCE6FA', align: 'center' });
+    ctx.restore();
+    // ラベル(回路図と同じ色)
+    const lab = (title, sub, col, uy, ux, al) => {
+      if (al <= 0) return;
+      const y = Y(uy), x0 = X(ux), tx_ = 706;
+      ln(x0, y, tx_ - 16, y, col, 3, al); dot(x0, y, 8, col, al);
+      T(title, tx_, y + 2, { size: 44, w: 900, color: col, base: 'middle', alpha: al });
+      T(sub, tx_ + 2, y + 48, { size: 27, w: 700, color: C.ink2, base: 'middle', alpha: al });
+    };
+    lab('トランジスタ', 'ワード線で開閉するスイッチ', C.amber, 500, 262, rTr);
+    lab('ビット線', 'データの通り道', C.bl, 388, 250, rBl);
+    lab('キャパシタ', '電気をためる', C.charge, 170, 335, rCap);
+    T('実際はもっと細長い', 708, Y(170) + 90, { size: 24, w: 700, color: C.ink3, base: 'middle', alpha: rCap * seg(lt, c4 + 0.9, 0.4) });
+    // つながり: ビット線 → スイッチ → 柱 → キャパシタ
+    const fl = seg(lt, c4 + 1.3, 0.4) * (1 - seg(lt, c6 - 0.2, 0.3));
+    if (fl > 0) [[-1, 95], [1, 305]].forEach(([d, px]) => {
+      const tx_ = 200 + d * 50, o = 34, pts = [[200, 388], [200, 452], [tx_ - d * o, 452], [tx_ - d * o, 520]];
+      for (let i = 1; i <= 9; i++) { const an = d < 0 ? i * Math.PI / 10 : Math.PI - i * Math.PI / 10; pts.push([tx_ + Math.cos(an) * o, 520 + Math.sin(an) * o]); }
+      pts.push([tx_ + d * o, 520], [tx_ + d * o, 452], [px, 452], [px, 300]);
+      const P = pts.map(([x, y]) => [X(x), Y(y)]);
+      for (let i = 0; i < 7; i++) { const p = along(P, ((lt - c4) * .45 + i / 7) % 1); dot(p[0], p[1], 8, C.charge, fl); }
+    });
+    // 作る順番
+    const ar = eo(seg(lt, c6, 0.6));
+    if (ar > 0) {
+      const y1 = Y(596), y0 = lerp(y1, Y(40), ar);
+      ln(92, y1, 92, y0, C.amber, 6, ar); arrowHead(92, y0 - 14, -Math.PI / 2, 26, C.amber, ar);
+      ctx.save(); ctx.translate(54, (Y(596) + Y(40)) / 2); ctx.rotate(-Math.PI / 2);
+      T('下から順に作る', 0, 0, { size: 34, w: 900, color: C.amber, align: 'center', base: 'middle', alpha: seg(lt, c6 + 0.3, 0.4) });
+      ctx.restore();
+    }
+  },
+
   // 3. シリコンウェハー
   wafer(lt, s) {
     header('STEP 1', 'シリコンウェハー', 'すべての出発点', lt);
+    miniStack('sub', lt);
     const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3);
     const m = eio(seg(lt, c1 - 0.1, 0.9));      // インゴット → ウェハー
     // インゴット
@@ -416,6 +504,7 @@ const SCENE = {
   // 4. 成膜 → 露光 → エッチング
   cycle(lt, s) {
     header('STEP 2', '成膜→露光→エッチング', 'この3つを何十回もくり返す', lt);
+    miniStack('all', lt);
     const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c4 = s.c(4);
     const a = eo(seg(lt, 0.2, 0.5));
     const dep = seg(lt, c1, c2 - c1 - 0.05), lit = seg(lt, c2, c3 - c2), etc = seg(lt, c3, c4 - c3 - 0.25);
@@ -514,95 +603,119 @@ const SCENE = {
   // 5. トランジスタ(埋め込みワード線)
   transistor(lt, s) {
     header('STEP 3', 'トランジスタを作る', 'スイッチをシリコンの中に埋め込む', lt);
-    const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c4 = s.c(4);
+    miniStack('tr', lt);
+    const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c5 = s.c(5), c6 = s.c(6), c7 = s.c(7), c8 = s.c(8);
     const a = eo(seg(lt, 0.2, 0.5));
-    const X0 = 110, X1 = 970, top = 660, bot = 1130, tx = [300, 540, 780], tw_ = 104, D = 300;
+    const X0 = 110, X1 = 970, top = 690, bot = 1130, tx = [400, 680], tw_ = 104, D = 290, half = tw_ / 2;
     const etch = eio(seg(lt, c1, c2 - c1 - 0.1));
     const liner = seg(lt, c2, 0.3), fill = eo(seg(lt, c2 + 0.25, 0.85)), capf = eo(seg(lt, c2 + 1.05, 0.5));
+    const io = eo(seg(lt, c5, 0.5));                       // 出入り口(不純物層)の強調
     ctx.save(); ctx.globalAlpha *= a;
     siliconBlock(X0, top, X1 - X0, bot - top);
     T('シリコン', X0 + 22, bot - 36, { size: 30, w: 700, color: '#DCE6FA' });
-    // ソース/ドレイン(表面の不純物層)
-    const sd = eo(seg(lt, c4 - 0.2, 0.5));
-    if (sd > 0) { ctx.save(); ctx.globalAlpha *= sd * .55; ctx.fillStyle = C.siHi; ctx.fillRect(X0, top, X1 - X0, 56); ctx.restore(); }
-    // 溝
+    // 溝の両側の出入り口: 中央はビット線へ、外側はキャパシタへ
+    const regs = [[X0, tx[0] - half, C.charge], [tx[0] + half, tx[1] - half, C.bl], [tx[1] + half, X1, C.charge]];
+    if (io > 0) regs.forEach(([x0, x1, col]) => { ctx.save(); ctx.globalAlpha *= io * .5; ctx.fillStyle = col; ctx.fillRect(x0, top, x1 - x0, 62); ctx.restore(); });
+    // 溝 → ゲート絶縁膜 → 金属(ワード線) → 絶縁キャップ
     const d = D * etch;
     if (d > 0) tx.forEach(cx => {
       ctx.save();
-      trenchPath(cx, top - 1, tw_, d + 1); ctx.fillStyle = liner > 0 ? C.ox : C.hole; ctx.globalAlpha *= 1; ctx.fill();
+      trenchPath(cx, top - 1, tw_, d + 1); ctx.fillStyle = C.hole; ctx.fill();
       if (liner > 0) {
-        if (liner < 1) { trenchPath(cx, top - 1, tw_, d + 1); ctx.fillStyle = C.hole; ctx.globalAlpha *= (1 - liner); ctx.fill(); ctx.globalAlpha /= (1 - liner); }
+        ctx.save(); ctx.globalAlpha *= liner; trenchPath(cx, top - 1, tw_, d + 1); ctx.fillStyle = C.ox; ctx.fill(); ctx.restore();
         trenchPath(cx, top - 1, tw_ - 16, d + 1 - 8); ctx.fillStyle = C.hole; ctx.fill();
         trenchPath(cx, top - 1, tw_ - 16, d + 1 - 8); ctx.clip();
-        const mh = 190 * fill, by = top + D - 8;
+        const mh = 185 * fill, by = top + D - 8;
         const mg = ctx.createLinearGradient(cx - 50, 0, cx + 50, 0); mg.addColorStop(0, '#C9811F'); mg.addColorStop(.5, '#FFC663'); mg.addColorStop(1, '#C9811F');
         ctx.fillStyle = mg; ctx.fillRect(cx - 60, by - mh, 120, mh + 4);
-        const ch = (D - 8 - 190) * capf;
-        ctx.fillStyle = C.cap; ctx.fillRect(cx - 60, by - 190 - ch, 120, ch);
+        const ch = (D - 8 - 185) * capf;
+        ctx.fillStyle = C.cap; ctx.fillRect(cx - 60, by - 185 - ch, 120, ch);
       }
       ctx.restore();
     });
-    // エッチング中のイオン
     if (etch > 0 && etch < 1) for (let i = 0; i < 24; i++) {
-      const cx = tx[i % 3] + (rnd(i + 3) - .5) * 70, ph = (lt * 2.4 + rnd(i + 40)) % 1, y = lerp(540, top + d, ph);
+      const cx = tx[i % 2] + (rnd(i + 3) - .5) * 70, ph = (lt * 2.4 + rnd(i + 40)) % 1, y = lerp(570, top + d, ph);
       ln(cx, y - 20, cx, y, C.amber, 4, Math.sin(ph * Math.PI));
     }
     ctx.restore();
-    // ラベル
-    const l1 = eo(seg(lt, c2 + 0.1, 0.3)), l2 = eo(seg(lt, c3 - 0.1, 0.35)), l3 = eo(seg(lt, c2 + 1.2, 0.3));
-    T('ゲート絶縁膜', 838, 580, { size: 32, w: 900, color: C.ox, align: 'center', alpha: l1 });
-    poly([[838, 594], [838, 800], [tx[2] + tw_ / 2 - 3, 800]], C.ox, 3, l1 * .9); dot(tx[2] + tw_ / 2 - 3, 800, 7, C.ox, l1);
-    callout('絶縁キャップ', tx[0], 580, top + 50, '#C7D3EA', l3);
-    callout('ワード線（金属）', tx[1], 500, top + 190, C.amber, l2, 38);
-    // 電流の通り道
-    const pa = eo(seg(lt, c4 + 0.1, 0.5));
-    if (pa > 0) {
-      const cx = tx[1], o = tw_ / 2 + 20, yb = top + D - tw_ / 2, pts = [[cx - o - 34, top + 28], [cx - o, top + 28], [cx - o, yb]];
-      for (let k = 1; k <= 14; k++) { const an = Math.PI - k * Math.PI / 15; pts.push([cx + Math.cos(an) * o, yb + Math.sin(an) * o]); }
-      pts.push([cx + o, yb], [cx + o, top + 28], [cx + o + 34, top + 28]);
-      const n = Math.max(2, Math.round(pts.length * pa));
-      ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 18;
-      poly(pts.slice(0, n), C.charge, 7, pa, [18, 14], -lt * 60); ctx.restore();
-      T('電流は溝の底を回りこむ → 微細でも漏れにくい', W / 2, 1200, { size: 34, w: 700, color: C.ink, align: 'center', alpha: pa });
+    // 部位のラベル(前半)
+    const off = 1 - seg(lt, c5 - 0.25, 0.3);
+    const l1 = eo(seg(lt, c2 + 0.1, 0.3)) * off, l2 = eo(seg(lt, c3 - 0.1, 0.35)) * off, l3 = eo(seg(lt, c2 + 1.2, 0.3)) * off;
+    callout('ワード線（金属）', tx[0], 520, top + 200, C.amber, l2, 38);
+    T('絶縁キャップ', 222, 600, { size: 32, w: 900, color: '#C7D3EA', align: 'center', alpha: l3 });
+    poly([[222, 614], [222, top + 46], [tx[0] - half + 14, top + 46]], '#C7D3EA', 3, l3 * .9); dot(tx[0] - half + 14, top + 46, 7, '#C7D3EA', l3);
+    T('ゲート絶縁膜', 858, 600, { size: 32, w: 900, color: C.ox, align: 'center', alpha: l1 });
+    poly([[858, 614], [858, 820], [tx[1] + half - 3, 820]], C.ox, 3, l1 * .9); dot(tx[1] + half - 3, 820, 7, C.ox, l1);
+    // 出入り口とつながる先(後半)
+    if (io > 0) {
+      const mids = [(X0 + tx[0] - half) / 2, 540, (tx[1] + half + X1) / 2];
+      mids.forEach(x => T('出入り口', x, top + 33, { size: 28, w: 900, color: '#08131F', align: 'center', base: 'middle', alpha: io }));
+      const up = (x, col, str, al) => {
+        if (al <= 0) return;
+        const y1 = top - 14, y0 = lerp(y1, 618, al);
+        ln(x, y1, x, y0, col, 7, al); arrowHead(x, y0 - 12, -Math.PI / 2, 24, col, al);
+        T(str, x, 580, { size: 38, w: 900, color: col, align: 'center', alpha: al });
+      };
+      const aB = eo(seg(lt, c7, 0.45)), aC = eo(seg(lt, c8, 0.45));
+      up(mids[1], C.bl, 'ビット線へ', aB);
+      up(mids[0], C.charge, 'キャパシタへ', aC); up(mids[2], C.charge, 'キャパシタへ', aC);
+      // 電流の通り道: 中央 → 溝の底を回りこむ → 外側
+      const pa = eo(seg(lt, c6 + 0.2, 0.6));
+      if (pa > 0) tx.forEach((cx, ti) => {
+        const dir = ti === 0 ? -1 : 1, o = half + 20, yb = top + D - half;
+        const pts = [[cx - dir * (o + 30), top + 80], [cx - dir * o, top + 80], [cx - dir * o, yb]];
+        for (let k = 1; k <= 14; k++) { const an = dir < 0 ? k * Math.PI / 15 : Math.PI - k * Math.PI / 15; pts.push([cx + Math.cos(an) * o, yb + Math.sin(an) * o]); }
+        pts.push([cx + dir * o, yb], [cx + dir * o, top + 80], [cx + dir * (o + 30), top + 80]);
+        const n = Math.max(2, Math.round(pts.length * pa));
+        ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 18;
+        poly(pts.slice(0, n), C.charge, 7, pa, [18, 14], -lt * 60); ctx.restore();
+      });
+      T('2つのセルが、1本のビット線を分け合う', W / 2, 1200, { size: 34, w: 700, color: C.ink, align: 'center', alpha: aC });
     }
   },
 
   // 6. キャパシタ
   capacitor(lt, s) {
     header('STEP 4', 'キャパシタを作る', '最大の難関：とにかく細く、深く', lt);
-    const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3), c4 = s.c(4), c5 = s.c(5);
+    miniStack('cap', lt);
+    const c2 = s.c(2), c3 = s.c(3), c4 = s.c(4), c5 = s.c(5), c6 = s.c(6), c7 = s.c(7);
     const a = eo(seg(lt, 0.2, 0.5));
-    const X0 = 90, X1 = 840, top = 520, bot = 1090, hx = [165, 315, 465, 615, 765], hw = 50, D = bot - top;
+    const X0 = 90, X1 = 840, top = 500, bot = 1040, sy = 1112, hx = [195, 375, 555, 735], hw = 50, D = bot - top;
     const grow = eo(seg(lt, 0.4, c2 - 0.6)), etch = eio(seg(lt, c2 + 0.2, c4 - c2 - 0.5));
     const e1 = eo(seg(lt, c4 + 0.1, 0.7)), e2 = eo(seg(lt, c4 + 0.9, 0.7)), e3 = eo(seg(lt, c5 + 0.05, 0.8));
+    const zoom = back(seg(lt, c6 - 0.1, 0.55));
     ctx.save(); ctx.globalAlpha *= a;
-    // 下地(トランジスタ層)
-    siliconBlock(X0, bot, X1 - X0, 84);
-    for (let x = X0 + 30; x < X1 - 10; x += 50) { rr(x - 9, bot + 30, 18, 40, 9, C.metal); }
-    hx.forEach(x => rr(x - 34, bot - 2, 68, 14, 3, C.metal));
-    T('トランジスタ層', X1 + 14, bot + 46, { size: 24, w: 700, color: C.ink3, base: 'middle' });
+    // 下地: トランジスタ(埋め込みワード線)・ビット線・キャパシタへの柱
+    rr(X0, bot, X1 - X0, sy - bot, 0, C.panel, .9, C.line, 2);
+    siliconBlock(X0, sy, X1 - X0, 84);
+    [285, 645].forEach(cx => {
+      [-45, 45].forEach(o => { rr(cx + o - 17, sy - 1, 34, 58, 15, C.cap); rr(cx + o - 13, sy + 22, 26, 31, 12, C.metal); });
+      rr(cx - 10, sy - 24, 20, 25, 0, C.bl); rr(cx - 52, sy - 52, 104, 30, 5, C.bl);
+    });
+    hx.forEach(x => { rr(x - 12, bot + 8, 24, sy - bot - 7, 0, C.plug); rr(x - 34, bot - 2, 68, 14, 3, C.plug); });
+    T('ビット線', X1 + 14, sy - 37, { size: 24, w: 900, color: C.bl, base: 'middle' });
+    T('ワード線', X1 + 14, sy + 38, { size: 24, w: 900, color: C.amber, base: 'middle' });
     // 厚い絶縁膜
     const mt = bot - D * grow;
     ctx.save(); ctx.globalAlpha *= .34; ctx.fillStyle = C.ox; ctx.fillRect(X0, mt, X1 - X0, bot - mt - 2); ctx.restore();
     ctx.save(); ctx.strokeStyle = C.ox; ctx.globalAlpha *= .7; ctx.lineWidth = 2; ctx.strokeRect(X0, mt, X1 - X0, bot - mt - 2); ctx.restore();
     T('絶縁膜を厚く積む', (X0 + X1) / 2, mt - 22, { size: 34, w: 900, color: C.ox, align: 'center', alpha: seg(lt, 0.5, 0.3) * (1 - seg(lt, c2 - 0.3, 0.3)) });
-    // 穴
+    // 穴 → 下部電極 → 高誘電率の膜 → 上部電極
     const d = (D - 2) * etch;
-    if (d > 0) hx.forEach((x, i) => {
+    if (d > 0) hx.forEach(x => {
       ctx.fillStyle = C.hole; ctx.fillRect(x - hw / 2, top, hw, d);
       if (e1 > 0) { ctx.save(); ctx.globalAlpha *= e1; ctx.fillStyle = C.metal; ctx.fillRect(x - hw / 2, top, hw, d); ctx.fillStyle = C.hole; ctx.fillRect(x - hw / 2 + 9, top, hw - 18, d - 9); ctx.restore(); }
       if (e2 > 0) { ctx.save(); ctx.globalAlpha *= e2; ctx.fillStyle = C.hik; ctx.fillRect(x - hw / 2 + 9, top, hw - 18, d - 9); ctx.fillStyle = C.hole; ctx.fillRect(x - hw / 2 + 16, top, hw - 32, d - 16); ctx.restore(); }
       if (e3 > 0) { ctx.save(); ctx.globalAlpha *= e3; ctx.fillStyle = C.top; ctx.fillRect(x - hw / 2 + 16, top, hw - 32, d - 16); ctx.restore(); }
     });
     if (e3 > 0) rr(X0, top - 34 * e3, X1 - X0, 34 * e3 + 1, 0, C.top, e3);
-    // エッチングのイオン / ALD の原子
-    if (etch > 0 && etch < 1) for (let i = 0; i < 25; i++) {
-      const x = hx[i % 5] + (rnd(i + 5) - .5) * 26, ph = (lt * 1.7 + rnd(i + 20)) % 1, y = lerp(top + 14, top + d, ph);
+    if (etch > 0 && etch < 1) for (let i = 0; i < 24; i++) {
+      const x = hx[i % 4] + (rnd(i + 5) - .5) * 26, ph = (lt * 1.7 + rnd(i + 20)) % 1, y = lerp(top + 14, top + d, ph);
       ln(x, y - 22, x, y, C.amber, 4, Math.sin(ph * Math.PI));
     }
     const ald = seg(lt, c4, 0.2) * (1 - seg(lt, c5, 0.4));
-    if (ald > 0) for (let i = 0; i < 50; i++) {
-      const x = hx[i % 5] + (rnd(i + 5) - .5) * 14, ph = (lt * .8 + rnd(i + 20)) % 1, y = lerp(top - 70, bot - 30, ph);
+    if (ald > 0) for (let i = 0; i < 48; i++) {
+      const x = hx[i % 4] + (rnd(i + 5) - .5) * 14, ph = (lt * .8 + rnd(i + 20)) % 1, y = lerp(top - 70, bot - 30, ph);
       dot(x + Math.sin(lt * 5 + i) * 3, y, 5, lt < c4 + 0.9 ? '#FFD591' : '#D9C2FF', ald * Math.sin(ph * Math.PI));
     }
     ctx.restore();
@@ -613,27 +726,50 @@ const SCENE = {
     ln(x + hw / 2 + 46, top - 30, x + hw / 2 + 4, top - 30, C.amber, 3, da); arrowHead(x + hw / 2, top - 30, Math.PI, 14, C.amber, da);
     T('直径 数十nm', x + hw / 2 + 60, top - 20, { size: 36, w: 900, color: C.amber, alpha: da });
     // 深さ
-    const dp = eo(seg(lt, c3, 0.4)), dx = 940, dh = d * dp;
+    const dp = eo(seg(lt, c3, 0.4)) * (1 - seg(lt, c6 - 0.3, 0.3)), dx = 940, dh = d * eo(seg(lt, c3, 0.4));
     if (dp > 0) {
       ln(dx, top, dx, top + Math.max(dh, 4), C.amber, 4, dp); ln(dx - 18, top, dx + 18, top, C.amber, 4, dp);
       ln(dx - 18, top + dh, dx + 18, top + dh, C.amber, 4, dp);
       arrowHead(dx, top, -Math.PI / 2, 16, C.amber, dp); arrowHead(dx, top + dh, Math.PI / 2, 16, C.amber, dp);
       ctx.save(); ctx.translate(dx - 42, top + D / 2); ctx.rotate(-Math.PI / 2);
-      T('深さは直径の数十倍', 0, 0, { size: 34, w: 900, color: C.amber, align: 'center', base: 'middle', alpha: seg(lt, c3 + 0.5, 0.4) });
+      T('深さは直径の数十倍', 0, 0, { size: 34, w: 900, color: C.amber, align: 'center', base: 'middle', alpha: dp * seg(lt, c3 + 0.5, 0.4) });
       ctx.restore();
+    }
+    // 拡大図: 電極 | 膜 | 電極 のサンドイッチ
+    if (zoom > 0) {
+      const lx = 800, ly = 770, lr = 172 * zoom, sx = hx[2], sy_ = 640, ss = 64;
+      rr(sx - ss / 2, sy_ - ss / 2, ss, ss, 6, null, zoom, C.amber, 4);
+      ln(sx + ss / 2, sy_ - ss / 2, lx - lr * .55, ly - lr * .84, C.amber, 3, zoom * .7);
+      ln(sx + ss / 2, sy_ + ss / 2, lx - lr * .85, ly + lr * .53, C.amber, 3, zoom * .7);
+      ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#31535F'; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);                // 周りの絶縁膜
+      const bands = [[-138, 50, C.metal], [-88, 38, C.hik], [-50, 100, C.top], [50, 38, C.hik], [88, 50, C.metal]];
+      bands.forEach(([bx, bw, col]) => { ctx.fillStyle = col; ctx.fillRect(lx + bx, ly - lr, bw, lr * 2); });
+      const qa = seg(lt, c6 + 0.7, 0.5);
+      for (let j = -3; j <= 3; j++) {
+        const y = ly + j * 46 + 4;
+        [-113, 113].forEach(bx => T('＋', lx + bx, y, { size: 34, w: 900, color: '#3A2200', align: 'center', base: 'middle', alpha: qa }));
+        [-25, 25].forEach(bx => T('−', lx + bx, y, { size: 38, w: 900, color: '#1D2C4A', align: 'center', base: 'middle', alpha: qa }));
+      }
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = C.amber; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const la = seg(lt, c6 + 0.4, 0.3), str = '電極｜膜｜電極', sw = tw(str, 34, 900) + 44;
+      rr(lx - sw / 2, ly + 172 + 14, sw, 56, 28, 'rgba(6,10,22,0.92)', la, C.amber, 2);
+      T(str, lx, ly + 172 + 43, { size: 34, w: 900, color: C.ink, align: 'center', base: 'middle', alpha: la });
     }
     // 凡例
     const items = [['下部電極', C.metal, e1], ['高誘電率の膜', C.hik, e2], ['上部電極', C.top, e3]];
-    let lx = 90;
+    let lx_ = 90;
     items.forEach(([str, col, al]) => {
-      rr(lx, 1206, 30, 30, 6, col, al); T(str, lx + 40, 1222, { size: 30, w: 900, color: C.ink, base: 'middle', alpha: al });
-      lx += 40 + tw(str, 30, 900) + 44;
+      rr(lx_, 1212, 30, 30, 6, col, al); T(str, lx_ + 40, 1228, { size: 30, w: 900, color: C.ink, base: 'middle', alpha: al });
+      lx_ += 40 + tw(str, 30, 900) + 44;
     });
   },
 
   // 7. 配線・検査・パッケージ
   finish(lt, s) {
     header('STEP 5', '配線・検査・パッケージ', 'つないで、確かめて、切り分ける', lt);
+    miniStack('wire', lt);
     const c1 = s.c(1), c2 = s.c(2), c3 = s.c(3);
     const a = eo(seg(lt, 0.2, 0.5));
     // A: 多層配線
