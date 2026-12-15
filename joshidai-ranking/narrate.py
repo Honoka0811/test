@@ -77,6 +77,11 @@ SCENES = [
         ('そして第1位は、お茶の水女子大学!', 'そして第1位は、お茶の水女子大学!'),
         ('国立で、女子大の最難関です', '国立で、女子大の最難関です。'),
     ]),
+    # 番外編: 医療系は総合的な女子大と同じ物差しで並べにくいので、順位には入れず別枠で紹介する(rank=0 は写真などのキー)
+    dict(type='extra', rank=0, name='東京女子医科大学', kind='私立', pref='東京', desc='日本で唯一の女子医科大学', group='医療', lines=[
+        ('番外編 医学部なら、東京女子医科大学', '番外編。医学部なら、東京女子医科大学。'),
+        ('日本で唯一の女子医科大学です', 'にほんで唯一の、女子医科大学です。'),
+    ]),
     dict(type='outro', notes=['順位はあくまで目安', '学部・入試方式で難易度は変わる', '共学化・統合が進行中 → 最新情報を確認'], lines=[
         ('順位はあくまで目安です', '順位はあくまで目安です。'),
         ('学部や入試方式で、難易度は変わります', '学部や入試方式で、難易度は変わります。'),
@@ -150,9 +155,9 @@ for si, sc in enumerate(SCENES):
     t += TAIL if si < len(SCENES) - 1 else END_HOLD
     if sc['type'] == 'rank' and len(sc['lines']) == 1: t += SOLO_HOLD
     s = {k: v for k, v in sc.items() if k != 'lines'}
-    if sc['type'] == 'rank' and str(sc['rank']) in PHOTO_CREDITS:
+    if sc['type'] in ('rank', 'extra') and str(sc['rank']) in PHOTO_CREDITS:
         c = PHOTO_CREDITS[str(sc['rank'])]
-        s['photo'] = dict(file=c['file'], credit=c['credit'])
+        s['photo'] = dict(file=c['file'], credit=c['credit'], credit_top=bool(c.get('credit_top')))
     s.update(start=round(start, 3), dur=round(t - start, 3), lines=local)
     scenes.append(s)
 TOTAL = round(np.ceil(t * 30) / 30, 3)

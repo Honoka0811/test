@@ -41,6 +41,9 @@ for sc in TL['scenes']:
             bgm.add(sfx, sc['start'] + l0 + dt, bgm.ding(note, 0.7), 0.6)
         continue
     bgm.add(sfx, sc['start'] - 0.12, bgm.whoosh(rng), 0.35)
+    if sc['type'] == 'extra':                                                  # 番外編: 2 音のチャイム
+        t_num = sc['start'] + sc['lines'][0]['start'] - 0.12
+        bgm.add(sfx, t_num, bgm.ding(79), 0.7); bgm.add(sfx, t_num + 0.14, bgm.ding(86), 0.7)
     if sc['type'] == 'rank':
         t_num = sc['start'] + sc['lines'][0]['start'] - 0.12                   # render.html の tNum と同じ
         if sc['rank'] == 1: bgm.add(sfx, t_num, bgm.fanfare(), 1.0)

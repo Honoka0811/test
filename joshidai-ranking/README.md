@@ -1,7 +1,7 @@
 # 女子大限定 大学ランキング TOP10 — ショート動画
 
 日本の女子大学を入試難易度と一般的な評価で並べた TOP10 を、10位から1位へカウントダウン形式で紹介する
-縦型ショート動画(1080×1920 / 30fps / 約60秒)です。ナレーションは VOICEVOX:四国めたん。
+縦型ショート動画(1080×1920 / 30fps / 約66秒)です。ナレーションは VOICEVOX:四国めたん。
 各大学のキャンパス写真(Wikimedia Commons)入りで、どんな大学かイメージできるようにしています。
 
 - **アップロード用一式: `upload/`**(最終mp4・字幕SRT・サムネイルJPG・タイトル/説明文/タグの `metadata.md`)
@@ -22,6 +22,9 @@
 | 8 | 神戸女学院大学 | 私立 | 兵庫 | 関西私立女子大の上位 |
 | 9 | 昭和女子大学 | 私立 | 東京 | 就職実績で近年評価が高い |
 | 10 | 聖心女子大学 | 私立 | 東京 | 伝統のある名門校 |
+| 番外編 | 東京女子医科大学 | 私立 | 東京 | 日本で唯一の女子医科大学(医学部・看護学部) |
+
+東京女子医科大学は医学部・看護学部だけの大学で、総合的な女子大と同じ物差しで並べにくいため、順位には入れず 1位のあとに「番外編」として紹介しています。
 
 公式の統一ランキングは存在しないため、入試難易度(偏差値)と一般的な評価にもとづく**目安**です。
 学部・入試方式で難易度は変わり、3〜5位や6〜8位の中の並びはほぼ横並びです。動画内にも「目安」と明記しています。
@@ -75,6 +78,7 @@ cd joshidai-ranking
 | 8 | 神戸女学院大学 文学館 | Miya | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Commons](https://commons.wikimedia.org/wiki/File:Vories_kc_01.jpg) |
 | 9 | 昭和女子大学 正門 | Abasaa | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Showa_Women%27s_University.JPG) |
 | 10 | 聖心女子大学 | Syced | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | [Commons](https://commons.wikimedia.org/wiki/File:University_of_the_Sacred_Heart.jpg) |
+| 番外編 | 東京女子医科大学 弥生記念講堂 | Kentin | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Commons](https://commons.wikimedia.org/wiki/File:Twmu_hospital_yayoi_memorial_hall_diabetes_center_wakamatsucho_shinjuku_tokyo_2009.JPG) |
 
 いずれもトリミングして使用しています。CC BY / CC BY-SA の写真は**撮影者とライセンスの表示が必須**です(説明文のクレジットを消さないでください)。
 CC BY-SA は「継承」条件があり、写真を加工したものを配布する場合は同じライセンスで提供する必要があります。

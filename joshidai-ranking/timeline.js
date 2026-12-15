@@ -1,7 +1,7 @@
 // narrate.py が生成(手で編集しない)
 window.TIMELINE = {
  "fps": 30,
- "duration": 59.767,
+ "duration": 65.5,
  "voice": "VOICEVOX:四国めたん",
  "scenes": [
   {
@@ -31,7 +31,8 @@ window.TIMELINE = {
    "group": null,
    "photo": {
     "file": "photos/10.jpg",
-    "credit": "写真: Syced"
+    "credit": "写真: Syced",
+    "credit_top": false
    },
    "start": 5.895,
    "dur": 4.215,
@@ -58,7 +59,8 @@ window.TIMELINE = {
    "group": null,
    "photo": {
     "file": "photos/9.jpg",
-    "credit": "写真: Abasaa"
+    "credit": "写真: Abasaa",
+    "credit_top": false
    },
    "start": 10.11,
    "dur": 5.246,
@@ -85,7 +87,8 @@ window.TIMELINE = {
    "group": "関西",
    "photo": {
     "file": "photos/8.jpg",
-    "credit": "写真: Miya / CC BY-SA 3.0"
+    "credit": "写真: Miya / CC BY-SA 3.0",
+    "credit_top": false
    },
    "start": 15.356,
    "dur": 3.045,
@@ -107,7 +110,8 @@ window.TIMELINE = {
    "group": "関西",
    "photo": {
     "file": "photos/7.jpg",
-    "credit": "写真: Doujo koho / CC BY-SA 3.0"
+    "credit": "写真: Doujo koho / CC BY-SA 3.0",
+    "credit_top": false
    },
    "start": 18.4,
    "dur": 2.782,
@@ -129,7 +133,8 @@ window.TIMELINE = {
    "group": "関西",
    "photo": {
     "file": "photos/6.jpg",
-    "credit": "写真: Corpse Reviver / CC BY-SA 3.0"
+    "credit": "写真: Corpse Reviver / CC BY-SA 3.0",
+    "credit_top": false
    },
    "start": 21.183,
    "dur": 5.056,
@@ -156,7 +161,8 @@ window.TIMELINE = {
    "group": "御三家",
    "photo": {
     "file": "photos/5.jpg",
-    "credit": "写真: Kakidai / CC BY-SA 4.0"
+    "credit": "写真: Kakidai / CC BY-SA 4.0",
+    "credit_top": false
    },
    "start": 26.239,
    "dur": 3.775,
@@ -183,7 +189,8 @@ window.TIMELINE = {
    "group": "御三家",
    "photo": {
     "file": "photos/4.jpg",
-    "credit": "写真: Kakidai / CC BY-SA 4.0"
+    "credit": "写真: Kakidai / CC BY-SA 4.0",
+    "credit_top": false
    },
    "start": 30.014,
    "dur": 2.843,
@@ -205,7 +212,8 @@ window.TIMELINE = {
    "group": "御三家",
    "photo": {
     "file": "photos/3.jpg",
-    "credit": "写真: Hykw-a4 / CC BY-SA 3.0"
+    "credit": "写真: Hykw-a4 / CC BY-SA 3.0",
+    "credit_top": false
    },
    "start": 32.856,
    "dur": 8.221,
@@ -237,7 +245,8 @@ window.TIMELINE = {
    "group": null,
    "photo": {
     "file": "photos/2.jpg",
-    "credit": "写真: 663highland / CC BY 2.5"
+    "credit": "写真: 663highland / CC BY 2.5",
+    "credit_top": false
    },
    "start": 41.077,
    "dur": 4.146,
@@ -264,7 +273,8 @@ window.TIMELINE = {
    "group": null,
    "photo": {
     "file": "photos/1.jpg",
-    "credit": "写真: Abasaa"
+    "credit": "写真: Abasaa",
+    "credit_top": false
    },
    "start": 45.223,
    "dur": 5.031,
@@ -282,14 +292,42 @@ window.TIMELINE = {
    ]
   },
   {
+   "type": "extra",
+   "rank": 0,
+   "name": "東京女子医科大学",
+   "kind": "私立",
+   "pref": "東京",
+   "desc": "日本で唯一の女子医科大学",
+   "group": "医療",
+   "photo": {
+    "file": "photos/0.jpg",
+    "credit": "写真: Kentin / CC BY-SA 3.0",
+    "credit_top": true
+   },
+   "start": 50.255,
+   "dur": 5.759,
+   "lines": [
+    {
+     "start": 0.3,
+     "end": 3.226,
+     "text": "番外編 医学部なら、東京女子医科大学"
+    },
+    {
+     "start": 3.366,
+     "end": 5.539,
+     "text": "日本で唯一の女子医科大学です"
+    }
+   ]
+  },
+  {
    "type": "outro",
    "notes": [
     "順位はあくまで目安",
     "学部・入試方式で難易度は変わる",
     "共学化・統合が進行中 → 最新情報を確認"
    ],
-   "start": 50.255,
-   "dur": 9.512,
+   "start": 56.014,
+   "dur": 9.486,
    "lines": [
     {
      "start": 0.3,
@@ -432,21 +470,33 @@ window.TIMELINE = {
   },
   {
    "start": 50.555,
-   "end": 51.943,
+   "end": 53.481,
+   "text": "番外編 医学部なら、東京女子医科大学",
+   "scene": 11
+  },
+  {
+   "start": 53.621,
+   "end": 55.794,
+   "text": "日本で唯一の女子医科大学です",
+   "scene": 11
+  },
+  {
+   "start": 56.314,
+   "end": 57.702,
    "text": "順位はあくまで目安です",
-   "scene": 11
+   "scene": 12
   },
   {
-   "start": 52.083,
-   "end": 54.671,
+   "start": 57.842,
+   "end": 60.431,
    "text": "学部や入試方式で、難易度は変わります",
-   "scene": 11
+   "scene": 12
   },
   {
-   "start": 54.811,
-   "end": 58.837,
+   "start": 60.571,
+   "end": 64.597,
    "text": "共学化や統合も進んでいるので、最新情報を確認してくださいね",
-   "scene": 11
+   "scene": 12
   }
  ]
 };

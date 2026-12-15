@@ -36,8 +36,10 @@ const MEDAL = {
   3: { hi: '#EDB07C', lo: '#A4551D', main: '#C5793A', soft: '#FBE3CF' },
 };
 const NORMAL = { hi: C.pinkHi, lo: C.pinkLo, main: C.pink, soft: C.pinkSoft };
-const pal = r => MEDAL[r] || NORMAL;
+const EXTRA = { hi: '#A891FF', lo: '#5A3FCB', main: '#7B5BE6', soft: '#E7E0FF' };   // 番外編(rank 0)
+const pal = r => r === 0 ? EXTRA : (MEDAL[r] || NORMAL);
 const RANKS = TL.scenes.filter(s => s.type === 'rank').sort((a, b) => a.rank - b.rank);
+const EXTRAS = TL.scenes.filter(s => s.type === 'extra');
 
 // ---------- ユーティリティ ----------
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -198,7 +200,7 @@ function confetti(cx, cy, lt) {
 // ---------- 写真 ----------
 const PH = {};                                // 順位 → Image(photos/<順位>.jpg)
 function loadPhotos() {
-  return Promise.all(RANKS.filter(s => s.photo).map(s => new Promise(res => {
+  return Promise.all(RANKS.concat(EXTRAS).filter(s => s.photo).map(s => new Promise(res => {
     const im = new Image(); im.onload = () => { PH[s.rank] = im; res(); }; im.onerror = () => res(); im.src = s.photo.file;
   })));
 }
@@ -207,15 +209,15 @@ function cover(im, x, y, w, h, zoom = 1, pan = 0) {
   ctx.drawImage(im, x + (w - dw) / 2 + pan * (dw - w) / 2, y + (h - dh) / 2, dw, dh);
 }
 // 白フチ付きの写真カード。credit を渡すと右下に出典を入れる
-function photoCard(rank, x, y, w, h, { alpha = 1, zoom = 1, pan = 0, r = 34, border = 10, credit = null } = {}) {
+function photoCard(rank, x, y, w, h, { alpha = 1, zoom = 1, pan = 0, r = 34, border = 10, credit = null, creditTop = false } = {}) {
   const im = PH[rank]; if (!im) return;
   rrect(x - border, y - border, w + border * 2, h + border * 2, r + border, C.white, { alpha, shadow: { color: 'rgba(58,29,63,0.24)', blur: 34, y: 14 } });
   ctx.save(); rpath(x, y, w, h, r); ctx.clip(); setA(alpha);
   cover(im, x, y, w, h, zoom, pan);
   if (credit) {
-    const cw = tw(credit, 22) + 30;
-    rrect(x + w - cw - 12, y + h - 46, cw, 34, 17, 'rgba(30,15,35,0.62)', { alpha });
-    text(credit, x + w - 12 - cw / 2, y + h - 28, { size: 22, color: C.white, align: 'center', base: 'middle', alpha });
+    const cw = tw(credit, 22) + 30, cy = creditTop ? y + 12 : y + h - 46;
+    rrect(x + w - cw - 12, cy, cw, 34, 17, 'rgba(30,15,35,0.62)', { alpha });
+    text(credit, x + w - 12 - cw / 2, cy + 18, { size: 22, color: C.white, align: 'center', base: 'middle', alpha });
   }
   ctx.restore();
 }
@@ -277,7 +279,7 @@ function sceneTitle(sc, lt) {
 function sceneRank(sc, lt, t) {
   const r = sc.rank, p = pal(r), l0 = sc.lines[0].start;
   const tNum = l0 - 0.12;                               // 順位の数字が出る
-  const tName = l0 + (r === 1 ? 1.05 : 0.62);           // 大学名が出る(「第◯位、」の後)
+  const tName = l0 + (r === 0 ? 1.45 : r === 1 ? 1.05 : 0.62);           // 大学名が出る(「第◯位、」の後)
   const tDesc = sc.lines[1] ? sc.lines[1].start - 0.12 : tName + 0.55;
   header(); ladder(r, lt);
 
@@ -287,7 +289,7 @@ function sceneRank(sc, lt, t) {
   const pp = seg(lt, tName - 0.1, 0.42);
   if (hasPhoto && pp > 0) {
     const k = clamp((lt - tName) / Math.max(sc.dur - tName, 1));
-    at(CX, PY + PHH / 2, 0.9 + 0.1 * easeOut(pp), 0, () => photoCard(r, PX, PY, PW, PHH, { alpha: easeOut(pp), zoom: 1.03 + 0.07 * k, pan: (r % 2 ? 1 : -1) * (0.6 - 1.2 * k), credit: sc.photo.credit }));
+    at(CX, PY + PHH / 2, 0.9 + 0.1 * easeOut(pp), 0, () => photoCard(r, PX, PY, PW, PHH, { alpha: easeOut(pp), zoom: 1.03 + 0.07 * k, pan: (r % 2 ? 1 : -1) * (0.6 - 1.2 * k), credit: sc.photo.credit, creditTop: sc.photo.credit_top }));
   }
 
   // 円盤 + 放射
@@ -311,9 +313,13 @@ function sceneRank(sc, lt, t) {
       ctx.restore();
     });
   }
-  // 第◯位
+  // 第◯位(番外編は「番外編」の文字)
   const np = seg(lt, tNum, 0.36);
-  if (np > 0) {
+  if (np > 0 && r === 0) {
+    at(CX, dcy + 10, lerp(2.6, 1, easeBack(np)), -0.05, () => {
+      text('番外編', CX, dcy + 52, { size: 150, fam: HEAD, color: vgrad(dcy - 70, dcy + 52, p.hi, p.lo), align: 'center', alpha: clamp(np * 3), stroke: C.white, sw: 24, shadow: { color: 'rgba(58,29,63,0.22)', blur: 26, y: 14 } });
+    });
+  } else if (np > 0) {
     const num = String(r), nSize = num.length > 1 ? 330 : 380;
     const wA = tw('第', 104, HEAD), wN = tw(num, nSize, HEAD, -6), wB = tw('位', 132, HEAD), gap = 10;
     const x0 = CX - (wA + wN + wB + gap * 2) / 2, base = dcy + 128;
@@ -344,6 +350,7 @@ function sceneRank(sc, lt, t) {
     const kindBg = sc.kind === '国立' ? C.teal : C.violet;
     const tags = [{ s: sc.kind, bg: kindBg, fg: C.white, pad: 34 }, { s: sc.pref, bg: C.white, fg: C.ink, pad: 30, pin: true }];
     if (sc.group === '御三家') tags.push({ s: '女子大御三家', bg: '#FFF0BF', fg: '#8A5A00', pad: 30 });
+    if (sc.group === '医療') tags.push({ s: '医学部・看護学部', bg: '#E7E0FF', fg: '#4B2FB0', pad: 30 });
     if (sc.group === '関西') tags.push({ s: '関西', bg: '#E4F6F0', fg: '#0B6B5A', pad: 30 });
     const ws = tags.map(g => tw(g.s, sz) + g.pad * 2 + (g.pin ? 36 : 0)), total = ws.reduce((a, b) => a + b, 0) + 18 * (tags.length - 1);
     let x = CX - total / 2;
@@ -369,15 +376,16 @@ function sceneRank(sc, lt, t) {
 function sceneOutro(sc, lt) {
   header();
   text('TOP10 まとめ', CX, 338, { size: 76, fam: HEAD, color: C.ink, align: 'center', alpha: easeOut(seg(lt, 0.05, 0.3)), stroke: C.white, sw: 14 });
-  const x = 90, y0 = 384, w = W - 180, rowH = 62, h = rowH * 10 + 32;
+  const LIST = RANKS.concat(EXTRAS);
+  const x = 90, y0 = 384, w = W - 180, rowH = LIST.length > 10 ? 57 : 62, h = rowH * LIST.length + 32;
   const cp = easeOut(seg(lt, 0.08, 0.35));
   rrect(x, y0 + 30 * (1 - cp), w, h, 40, C.white, { alpha: cp, shadow: { color: 'rgba(58,29,63,0.16)', blur: 34, y: 14 } });
-  RANKS.forEach((s, i) => {
+  LIST.forEach((s, i) => {
     const p = easeOut(seg(lt, 0.22 + i * 0.07, 0.3)); if (p <= 0) return;
     const y = y0 + 16 + i * rowH + rowH / 2, pl = pal(s.rank), dx = 40 * (1 - p);
     if (i % 2 === 0) rrect(x + 16, y - rowH / 2 + 3, w - 32, rowH - 6, 18, '#FFF3F7', { alpha: p });
     circle(x + 66 + dx, y, 24, pl.main, p);
-    text(String(s.rank), x + 66 + dx, y + 2, { size: s.rank === 10 ? 26 : 30, fam: HEAD, color: C.white, align: 'center', base: 'middle', alpha: p });
+    text(s.rank === 0 ? '番外' : String(s.rank), x + 66 + dx, y + 2, { size: s.rank === 0 ? 20 : s.rank === 10 ? 26 : 30, fam: HEAD, color: C.white, align: 'center', base: 'middle', alpha: p });
     const im = PH[s.rank];
     if (im) { ctx.save(); rpath(x + 102 + dx, y - 24, 78, 48, 10); ctx.clip(); setA(p); cover(im, x + 102 + dx, y - 24, 78, 48); ctx.restore(); }
     text(s.name, x + (im ? 196 : 112) + dx, y + 3, { size: 42, fam: HEAD, color: C.ink, base: 'middle', alpha: p });
@@ -409,7 +417,7 @@ function render(t, opt = {}) {
   GA = Math.min(fin, 1 - fout);
   if (sc.type !== 'title' || fout > 0) ctx.translate(0, 26 * (1 - fin) - 34 * fout);
   if (sc.type === 'title') sceneTitle(sc, lt);
-  else if (sc.type === 'rank') sceneRank(sc, lt, t);
+  else if (sc.type === 'rank' || sc.type === 'extra') sceneRank(sc, lt, t);
   else sceneOutro(sc, lt);
   ctx.restore();
   GA = 1;

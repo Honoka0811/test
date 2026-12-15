@@ -2,7 +2,7 @@
 """各大学の写真(Wikimedia Commons)をカード用にトリミングし、photos/<順位>.jpg と photos/credits.json を作る。
 使い方: python3 prepare_photos.py <元画像のフォルダ>
   元画像は <順位>.jpg という名前で置く(下の PHOTOS の page からダウンロードしたもの)。
-写真を差し替えるときは PHOTOS を書き換える。focus は縦方向の切り出し位置(0 = 上端, 1 = 下端)。
+写真を差し替えるときは PHOTOS を書き換える。focus は縦方向の切り出し位置(0 = 上端, 1 = 下端)。rank 0 は番外編。
 """
 import sys, os, json
 from PIL import Image
@@ -31,6 +31,8 @@ PHOTOS = {
              page=C + 'Vories_kc_01.jpg'),
     9:  dict(title='昭和女子大学 正門', author='Abasaa', license='Public domain', license_url=None, focus=0.3,
              page=C + 'Showa_Women%27s_University.JPG'),
+    0:  dict(title='東京女子医科大学 弥生記念講堂', author='Kentin', license='CC BY-SA 3.0', license_url='https://creativecommons.org/licenses/by-sa/3.0/', focus=1.0, credit_top=True,
+             page=C + 'Twmu_hospital_yayoi_memorial_hall_diabetes_center_wakamatsucho_shinjuku_tokyo_2009.JPG'),   # 0 = 番外編
     10: dict(title='聖心女子大学', author='Syced', license='CC0', license_url='https://creativecommons.org/publicdomain/zero/1.0/', focus=1.0,
              page=C + 'University_of_the_Sacred_Heart.jpg'),
 }
@@ -47,6 +49,7 @@ if __name__ == '__main__':
         im.crop((x, y, x + W, y + H)).save(os.path.join(OUT, f'{rank}.jpg'), quality=88, optimize=True)
         pd = p['license'] in ('Public domain', 'CC0')
         credits[rank] = dict(file=f'photos/{rank}.jpg', title=p['title'], author=p['author'], license=p['license'], license_url=p['license_url'], page=p['page'],
+                             credit_top=bool(p.get('credit_top')),   # 写真下部に看板などがあるときは出典を右上に出す
                              credit=f"写真: {p['author']}" + ('' if pd else f" / {p['license']}"))
     with open(os.path.join(OUT, 'credits.json'), 'w', encoding='utf-8') as f:
         json.dump(credits, f, ensure_ascii=False, indent=1)

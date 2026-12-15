@@ -6,6 +6,7 @@
   "license": "Public domain",
   "license_url": null,
   "page": "https://commons.wikimedia.org/wiki/File:Ochanomizu_University_Main_Gate_01.JPG",
+  "credit_top": false,
   "credit": "写真: Abasaa"
  },
  "2": {
@@ -15,6 +16,7 @@
   "license": "CC BY 2.5",
   "license_url": "https://creativecommons.org/licenses/by/2.5/",
   "page": "https://commons.wikimedia.org/wiki/File:Nara_Women%27s_University_Nara_Japan01s5.jpg",
+  "credit_top": false,
   "credit": "写真: 663highland / CC BY 2.5"
  },
  "3": {
@@ -24,6 +26,7 @@
   "license": "CC BY-SA 3.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Tsudajukuuniv.JPG",
+  "credit_top": false,
   "credit": "写真: Hykw-a4 / CC BY-SA 3.0"
  },
  "4": {
@@ -33,6 +36,7 @@
   "license": "CC BY-SA 4.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Tokyo_Woman%27s_Christian_University_03.jpg",
+  "credit_top": false,
   "credit": "写真: Kakidai / CC BY-SA 4.0"
  },
  "5": {
@@ -42,6 +46,7 @@
   "license": "CC BY-SA 4.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Japan_Women%27s_University.jpg",
+  "credit_top": false,
   "credit": "写真: Kakidai / CC BY-SA 4.0"
  },
  "6": {
@@ -51,6 +56,7 @@
   "license": "CC BY-SA 3.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Kyoto_Women%27s_University.jpg",
+  "credit_top": false,
   "credit": "写真: Corpse Reviver / CC BY-SA 3.0"
  },
  "7": {
@@ -60,6 +66,7 @@
   "license": "CC BY-SA 3.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Yuwakan.jpg",
+  "credit_top": false,
   "credit": "写真: Doujo koho / CC BY-SA 3.0"
  },
  "8": {
@@ -69,6 +76,7 @@
   "license": "CC BY-SA 3.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/wiki/File:Vories_kc_01.jpg",
+  "credit_top": false,
   "credit": "写真: Miya / CC BY-SA 3.0"
  },
  "9": {
@@ -78,7 +86,18 @@
   "license": "Public domain",
   "license_url": null,
   "page": "https://commons.wikimedia.org/wiki/File:Showa_Women%27s_University.JPG",
+  "credit_top": false,
   "credit": "写真: Abasaa"
+ },
+ "0": {
+  "file": "photos/0.jpg",
+  "title": "東京女子医科大学 弥生記念講堂",
+  "author": "Kentin",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Twmu_hospital_yayoi_memorial_hall_diabetes_center_wakamatsucho_shinjuku_tokyo_2009.JPG",
+  "credit_top": true,
+  "credit": "写真: Kentin / CC BY-SA 3.0"
  },
  "10": {
   "file": "photos/10.jpg",
@@ -87,6 +106,7 @@
   "license": "CC0",
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "page": "https://commons.wikimedia.org/wiki/File:University_of_the_Sacred_Heart.jpg",
+  "credit_top": false,
   "credit": "写真: Syced"
  }
 }
