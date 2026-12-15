@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>あの軍艦は、どこ生まれ? 戦前日本の造船会社</title>
+<link rel="stylesheet" href="node_modules/@fontsource/noto-serif-jp/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-serif-jp/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/500.css">
+<style>
+  html,body{margin:0;background:#0b0d11;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timing.js"></script>
+<script src="photos/photos.js"></script>
+<script id="main">
+// ------------------------------------------------------------
+// あの軍艦は、どこ生まれ? ― 戦前日本の造船会社 (9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// 時刻はすべて timing.js(narrate.py が生成)のナレーション位置から決まる。
+// ------------------------------------------------------------
+const W = 1080, H = 1920, FPS = 30;
+const T = window.TIMING, PHOTOS = window.PHOTOS;
+const DURATION = T.total;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const SERIF = '"Noto Serif JP",serif';
+const SANS = '"Noto Sans JP","IPAPGothic",sans-serif';
+const C = {
+  bg: '#0b0d11', ink: '#f4f1ea', ink2: '#cfc8b8', ink3: '#9a927f',
+  red: '#c8362f', redDeep: '#8f1f1b', gold: '#f2c24b', paper: '#efe6d2', line: 'rgba(244,241,234,0.28)',
+};
+// 写真枠
+const BOX = { x: 0, y: 372, w: 1080, h: 800 };
+const SUB_Y = 1492;   // 字幕の中心
+
+// ---------- 時刻ヘルパー ----------
+// L(行番号, 区切り番号) = その語りが始まる時刻
+const L = (i, k = 0) => T.lines[i].cues[k];
+const E = (i) => T.lines[i].end;
+const mid = (a, b, f = 0.5) => a + (b - a) * f;
+const SC = (name) => T.scenes[name];
+
+// ---------- 建造所(判子に使う) ----------
+const YARD = {
+  mn: '三菱\n長崎', kk: '川崎\n神戸', ur: '浦賀\n船渠', fj: '藤永\n田　', is: '石川\n島　', hr: '播磨\n相生',
+  yd: '横浜\n船渠', kure: '呉　\n工廠', ysk: '横須\n賀廠', tama: '三井\n玉　', os: '大阪\n鉄工', tr: '浅野\n鶴見',
+};
+
+// ---------- ショット一覧 ----------
+// p: 写真キー / at: 開始時刻 / cap: [艦種, 艦名, 説明] / yard: 判子 / kb: {from:[cx,cy,zoom], to:[cx,cy,zoom]}
+// split: 上下 2 分割(items それぞれに at)/ h: 枠の高さ(横長写真用)
+const SHOTS = [
+  // --- つかみ ---
+  { at: 0, p: 'musashi_1942', cap: ['戦艦', '武蔵', '1942年 竣工|三菱 長崎造船所'], yard: 'mn', kb: { from: [0.5, 0.42, 1.0], to: [0.5, 0.36, 1.14] } },
+  { at: L(0, 1), p: 'musashi_bow', cap: ['戦艦', '武蔵', '艦橋から見た前甲板|46cm 三連装砲塔'], yard: 'mn', kb: { from: [0.5, 0.6, 1.12], to: [0.5, 0.5, 1.0] } },
+  { at: L(1), p: 'kirishima_1937', cap: ['戦艦', '霧島', 'どこ生まれ?'], flash: true, kb: { from: [0.5, 0.45, 1.25], to: [0.5, 0.45, 1.3] } },
+  { at: mid(L(1), E(1), 0.27), p: 'zuikaku_1941', cap: ['空母', '瑞鶴', 'どこ生まれ?'], flash: true, kb: { from: [0.66, 0.5, 1], to: [0.7, 0.5, 1] } },
+  { at: mid(L(1), E(1), 0.52), p: 'ikazuchi_1936', cap: ['駆逐艦', '雷', 'どこ生まれ?'], flash: true, kb: { from: [0.5, 0.6, 1.2], to: [0.5, 0.6, 1.25] } },
+  { at: mid(L(1), E(1), 0.76), p: 'yamato_trial', cap: ['戦艦', '大和', 'どこ生まれ?'], flash: true, kb: { from: [0.5, 0.75, 1.3], to: [0.5, 0.75, 1.36] } },
+  { at: L(2) - 0.12, title: true, p: 'shokaku_slip' },
+
+  // --- 三菱 長崎 ---
+  { at: SC('mitsubishi').start, p: 'kirishima_build', cap: ['1914年の絵葉書', '150トン起重機', '奥に艤装中の「霧島」|三菱 長崎造船所'], yard: 'mn', kb: { from: [0.5, 0.36, 1], to: [0.5, 0.62, 1] } },
+  { at: L(4, 0), p: 'kirishima_launch', cap: ['巡洋戦艦', '霧島', '1913年12月1日 進水式|三菱 長崎造船所'], yard: 'mn' },
+  { at: L(4, 1), p: 'hyuga', cap: ['戦艦', '日向', '1917年 公試中|三菱 長崎造船所'], yard: 'mn' },
+  { at: L(4, 2), p: 'musashi_brunei', cap: ['戦艦', '武蔵', '1944年10月 ブルネイ|三菱 長崎造船所'], yard: 'mn', kb: { from: [0.5, 0.62, 1.0], to: [0.5, 0.62, 1.22] } },
+  { at: L(5, 0), p: 'musashi_bridge', cap: ['戦艦', '武蔵', '起工 1938年 → 竣工 1942年|建造は最高機密'], yard: 'mn', kb: { from: [0.5, 0.2, 1], to: [0.5, 0.6, 1] } },
+  { at: L(5, 1), p: 'musashi_trials', cap: ['戦艦', '武蔵', '上空から見た航走中の姿|全長 263メートル'], yard: 'mn' },
+  { at: L(6, 0), p: 'furutaka', cap: ['重巡洋艦', '古鷹', '1926年 竣工直後、長崎沖|三菱 長崎造船所'], yard: 'mn' },
+  { at: mid(L(6, 0), L(6, 1), 0.6), p: 'tone', cap: ['重巡洋艦', '利根', '1938年 竣工|三菱 長崎造船所'], yard: 'mn', kb: { from: [0.42, 0.52, 1.5], to: [0.42, 0.52, 1.62] } },
+  { at: L(6, 1), list: { head: '三菱長崎 生まれの重巡 7隻', items: ['古鷹', '青葉', '羽黒', '鳥海', '三隈', '利根', '筑摩'] }, p: 'chokai', cap: ['重巡洋艦', '7隻', '古鷹型から利根型まで|三菱 長崎造船所'], yard: 'mn' },
+
+  // --- 川崎 神戸 ---
+  { at: SC('kawasaki').start, p: 'haruna_fitting', cap: ['巡洋戦艦', '榛名', '1914年 神戸で艤装中|川崎造船所'], yard: 'kk' },
+  { at: L(8, 0), split: true, items: [
+      { p: 'haruna_1915', at: L(8, 0), cap: ['巡洋戦艦', '榛名', '川崎 神戸'], yard: 'kk', kb: { from: [0.5, 0.62, 1], to: [0.5, 0.66, 1.08] } },
+      { p: 'kirishima_1915', at: mid(L(8, 0), L(8, 1), 0.5), cap: ['巡洋戦艦', '霧島', '三菱 長崎'], yard: 'mn', kb: { from: [0.5, 0.62, 1.08], to: [0.5, 0.6, 1] } } ],
+    cap: ['', '民間造船所 初の主力艦', '金剛型 3番艦「榛名」・4番艦「霧島」'] },
+  { at: L(9), p: 'haruna_trials', cap: ['巡洋戦艦', '榛名', '竣工 1915年4月19日|霧島も同じ 4月19日'], yard: 'kk', big: '1915.4.19' },
+  { at: L(10, 0), split: true, items: [
+      { p: 'zuikaku_1941', at: L(10, 0), cap: ['空母', '瑞鶴', '1941年 竣工'], yard: 'kk' },
+      { p: 'taiho', at: mid(L(10, 0), L(10, 1), 0.52), cap: ['空母', '大鳳', '1944年 竣工'], yard: 'kk' } ],
+    cap: ['', '川崎 神戸 生まれの空母', '真珠湾の「瑞鶴」・装甲空母「大鳳」'] },
+  { at: L(10, 1), p: 'maya_launch', cap: ['重巡洋艦', '摩耶', '1930年11月8日 進水式|川崎造船所(神戸)'], yard: 'kk' },
+
+  // --- 駆逐艦: 藤永田・浦賀 ---
+  { at: SC('destroyer').start, p: 'destroyers', cap: ['1941年10月', '駆逐艦', '艦上から見た僚艦たち|開戦 2か月前の一枚'] },
+  { at: L(11, 1), p: 'yamagumo_launch', cap: ['駆逐艦', '山雲', '1937年 進水式|藤永田造船所(大阪)'], yard: 'fj' },
+  { at: L(11, 2), p: 'uraga', cap: ['1910年ごろの絵葉書', '浦賀船渠', '神奈川・浦賀|1897年 設立'], yard: 'ur' },
+  { at: L(12, 0), split: true, items: [
+      { p: 'ikazuchi_1936', at: L(12, 1) - 0.25, cap: ['駆逐艦', '雷', '浦賀船渠|1932年 竣工'], yard: 'ur', kb: { from: [0.5, 0.6, 1], to: [0.5, 0.62, 1.06] } },
+      { p: 'inazuma_1936', at: L(12, 2) - 0.2, cap: ['駆逐艦', '電', '藤永田|1932年 竣工'], yard: 'fj', kb: { from: [0.55, 0.6, 1.06], to: [0.55, 0.6, 1] } } ],
+    cap: ['', '特III型(暁型)の姉妹', '3番艦「雷」・4番艦「電」'] },
+  { at: L(13, 0), p: 'shigure', h: 520, cap: ['駆逐艦', '時雨', '1936年 竣工|浦賀船渠'], yard: 'ur' },
+
+  // --- 石川島 ---
+  { at: SC('ishikawajima').start, p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1930年 艤装岸壁にて|東京石川島造船所'], yard: 'is', kb: { from: [0.5, 0.5, 1.0], to: [0.5, 0.5, 1.1] } },
+  { at: L(15, 0), p: 'amagiri_2', cap: ['駆逐艦', '天霧', '1930年 竣工|東京石川島造船所'], yard: 'is' },
+  { at: L(15, 1), p: 'pt109_b', cap: ['魚雷艇', 'PT-109', '右端がケネディ中尉|のちの第35代 米大統領'], kb: { from: [0.5, 0.5, 1.0], to: [0.74, 0.45, 1.4] } },
+  { at: L(15, 2), p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1943年8月2日 ソロモン海|PT-109に衝突し切断'], yard: 'is', kb: { from: [0.3, 0.55, 1.35], to: [0.22, 0.6, 1.7] } },
+
+  // --- 播磨 ---
+  { at: SC('harima').start, p: 'shinshu_3', h: 520, cap: ['陸軍特殊船', '神州丸', '1940年ごろ|播磨造船所(相生)'], yard: 'hr' },
+  { at: L(17, 0), p: 'shinshu_1', cap: ['陸軍特殊船', '神州丸', '1934年 竣工|上陸用舟艇を多数搭載'], yard: 'hr' },
+  { at: L(17, 1), p: 'akitsu', cap: ['陸軍特殊船', 'あきつ丸', '1942年 竣工|飛行甲板を持つ揚陸艦'], yard: 'hr' },
+  { at: mid(L(17, 1), E(17), 0.58), p: 'akitsu_b', cap: ['陸軍特殊船', 'あきつ丸', '甲板に並ぶ陸軍機|1944年ごろ'], yard: 'hr' },
+
+  // --- 横浜船渠 ---
+  { at: SC('yokohama').start, p: 'hikawa_1', cap: ['貨客船', '氷川丸', '1930年 竣工|横浜船渠'], yard: 'yd' },
+  { at: mid(L(18, 1), E(18), 0.5), p: 'hikawa_2', cap: ['貨客船', '氷川丸', '戦時中は病院船|戦後は山下公園へ'], yard: 'yd' },
+  { at: L(19), p: 'ryujo', cap: ['空母', '龍驤', '1931年 建造中の姿|船体は横浜船渠で進水'], yard: 'yd' },
+  { at: mid(L(19), E(19), 0.55), p: 'ryujo_b', cap: ['空母', '龍驤', '艤装は横須賀工廠|1933年 竣工'], yard: 'yd' },
+
+  // --- 大阪鉄工所・三井玉・浅野鶴見 ---
+  { at: SC('others').start, p: 'ukuru_launch', trio: ['大阪鉄工所|のち日立造船(桜島)', '三井 玉造船所|のち三井造船', '浅野造船所|のち日本鋼管 鶴見'], cap: ['海防艦', '鵜来', '1944年 進水式|日本鋼管 鶴見造船所'], yard: 'tr', kb: { from: [0.5, 0.3, 1], to: [0.5, 0.55, 1] } },
+  { at: L(20, 1), p: 'kaibokan_1', cap: ['海防艦', '占守', '1940年 竣工|三井 玉造船所'], yard: 'tama' },
+  { at: mid(L(20, 1), E(20), 0.55), p: 'kaibokan_2', cap: ['海防艦', '択捉', '1943年 竣工|日立造船 桜島'], yard: 'os' },
+
+  // --- 海軍工廠 ---
+  { at: SC('arsenal').start, p: 'yamato_fitting', cap: ['戦艦', '大和', '1941年9月 呉で艤装中|呉 海軍工廠'], yard: 'kure' },
+  { at: L(22, 0), p: 'yamato_trial', cap: ['戦艦', '大和', '1941年 公試中|呉 海軍工廠'], yard: 'kure', kb: { from: [0.5, 0.78, 1.15], to: [0.5, 0.78, 1.3] } },
+  { at: L(22, 1), p: 'shokaku_launch', cap: ['空母', '翔鶴', '1939年6月1日 進水式|横須賀 海軍工廠'], yard: 'ysk' },
+  { at: mid(L(22, 1), E(22), 0.5), p: 'shinano', cap: ['空母', '信濃', '1944年 竣工|横須賀 海軍工廠'], yard: 'ysk' },
+
+  // --- しめ ---
+  { at: SC('outro').start, wall: true },
+];
+SHOTS.forEach((s, i) => { s.end = i + 1 < SHOTS.length ? SHOTS[i + 1].at : DURATION; });
+
+// シーン見出し
+const HEADS = {
+  hook: null,
+  mitsubishi: { no: '其ノ一', name: '三菱 長崎造船所', sub: '長崎|戦艦・重巡の名門' },
+  kawasaki: { no: '其ノ二', name: '川崎造船所', sub: '神戸|1896年 設立' },
+  destroyer: { no: '其ノ三', name: '藤永田 と 浦賀船渠', sub: '大阪・神奈川|駆逐艦の名門' },
+  ishikawajima: { no: '其ノ四', name: '石川島造船所', sub: '東京|1853年 創設' },
+  harima: { no: '其ノ五', name: '播磨造船所', sub: '兵庫・相生|陸軍特殊船' },
+  yokohama: { no: '其ノ六', name: '横浜船渠', sub: '横浜|1891年 設立' },
+  others: { no: '其ノ七', name: '大阪鉄工所・玉・鶴見', sub: '戦時は海防艦を量産' },
+  arsenal: { no: '真打ち', name: '海軍工廠', sub: '呉・横須賀・佐世保・舞鶴' },
+  outro: null,
+};
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeInOut = t => { t = clamp(t); return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+const backOut = t => { t = clamp(t); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const seg = (t, s, d) => clamp((t - s) / d);
+
+function text(str, x, y, { size = 48, weight = 700, font = SANS, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, ls = 0, stroke = null, sw = 0, shadow = 0 } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.letterSpacing = ls + 'px';
+  ctx.lineJoin = 'round';
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow / 4; }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.strokeText(str, x, y); ctx.shadowColor = 'transparent'; }
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function measure(str, size, weight = 700, font = SANS, ls = 0) {
+  ctx.save(); ctx.font = `${weight} ${size}px ${font}`; ctx.letterSpacing = ls + 'px';
+  const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+function rect(x, y, w, h, color, alpha = 1) { ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); ctx.restore(); }
+
+// ---------- 画像 ----------
+const IMG = {}, BLUR = {};
+async function loadImages() {
+  await Promise.all(Object.entries(PHOTOS).map(([k, p]) => new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      IMG[k] = im;
+      // 背景用に小さく縮めたコピー(拡大すると自然にぼける)
+      const b = document.createElement('canvas'); b.width = 54; b.height = 96;
+      const g = b.getContext('2d');
+      const s = Math.max(54 / im.width, 96 / im.height);
+      g.filter = 'blur(2px)';
+      g.drawImage(im, (54 - im.width * s) / 2, (96 - im.height * s) / 2, im.width * s, im.height * s);
+      BLUR[k] = b; res();
+    };
+    im.onerror = () => rej(new Error('image load failed: ' + p.file));
+    im.src = 'photos/' + p.file;
+  })));
+}
+
+// 粒子(フィルムグレイン)。固定シードで生成し、フレームごとにずらして貼る
+const GRAIN = (() => {
+  const g = document.createElement('canvas'); g.width = 360; g.height = 640;
+  const c2 = g.getContext('2d'); const d = c2.createImageData(360, 640);
+  let s = 12345;
+  for (let i = 0; i < d.data.length; i += 4) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    const v = (s >> 16) & 255;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 12;
+  }
+  c2.putImageData(d, 0, 0); return g;
+})();
+
+// Ken Burns: 枠 (bx,by,bw,bh) に写真を cover で描く。kb.from/to = [中心x, 中心y, ズーム](0..1 の画像座標)
+function defaultKB(im, bw, bh, i) {
+  const ar = im.width / im.height, br = bw / bh;
+  if (ar > br * 1.12) return i % 2 ? { from: [0, 0.5, 1], to: [1, 0.5, 1] } : { from: [1, 0.5, 1], to: [0, 0.5, 1] };   // 横長: 横パン
+  if (ar < br * 0.8) return { from: [0.5, 0.12, 1], to: [0.5, 0.88, 1] };                                              // 縦長: 縦パン
+  return i % 2 ? { from: [0.5, 0.5, 1.1], to: [0.5, 0.5, 1.0] } : { from: [0.5, 0.5, 1.0], to: [0.5, 0.5, 1.1] };     // ほぼ同比率: ズーム
+}
+function drawPhoto(key, bx, by, bw, bh, p, kb, idx = 0) {
+  const im = IMG[key]; if (!im) return;
+  kb = kb || PHOTOS[key].kb || defaultKB(im, bw, bh, idx);
+  const z = lerp(kb.from[2], kb.to[2], p);
+  const s = Math.max(bw / im.width, bh / im.height) * z;
+  const vw = bw / s, vh = bh / s;
+  const cx = clamp(lerp(kb.from[0], kb.to[0], p) * im.width, vw / 2, im.width - vw / 2);
+  const cy = clamp(lerp(kb.from[1], kb.to[1], p) * im.height, vh / 2, im.height - vh / 2);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, cx - vw / 2, cy - vh / 2, vw, vh, bx, by, bw, bh);
+  // 古写真らしい暖色をごく薄く + 周辺減光
+  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,244,224)'; ctx.fillRect(bx, by, bw, bh);
+  ctx.globalCompositeOperation = 'source-over';
+  const g = ctx.createRadialGradient(bx + bw / 2, by + bh / 2, Math.min(bw, bh) * 0.45, bx + bw / 2, by + bh / 2, Math.hypot(bw, bh) * 0.62);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
+  ctx.restore();
+}
+function drawBackdrop(key, alpha = 1) {
+  const b = BLUR[key]; if (!b) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(b, -60, -60, W + 120, H + 120);
+  ctx.restore();
+}
+
+// 判子(建造所)
+function stamp(label, cx, cy, t, size = 150) {
+  if (!label) return;
+  const a = seg(t, 0.18, 0.16); if (a <= 0) return;
+  const sc = lerp(1.7, 1, easeOut(a));
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-0.10); ctx.scale(sc, sc);
+  ctx.globalAlpha = a * 0.95;
+  const r = size / 2;
+  ctx.fillStyle = 'rgba(200,54,47,0.16)'; ctx.fillRect(-r, -r, size, size);
+  ctx.strokeStyle = C.red; ctx.lineWidth = 7; ctx.strokeRect(-r, -r, size, size);
+  ctx.lineWidth = 2; ctx.strokeRect(-r + 9, -r + 9, size - 18, size - 18);
+  const rows = label.split('\n');
+  rows.forEach((row, i) => {
+    const chars = [...row].filter(ch => ch !== '　');
+    const fs = size * 0.34;
+    const pitch = (size - 30) / 2;
+    chars.forEach((ch, j) => {
+      const x = chars.length === 1 ? 0 : (j - 0.5) * pitch;
+      text(ch, x, (i - 0.5) * pitch + 2, { size: fs, weight: 900, font: SERIF, color: C.red, align: 'center', base: 'middle' });
+    });
+  });
+  ctx.restore();
+}
+
+// 写真の下の銘板: [艦種, 艦名, 説明(| で 2 行)]
+function plate(cap, yard, t, big) {
+  if (!cap) return;
+  const a = easeOut(seg(t, 0.04, 0.22));
+  const y0 = BOX.y + BOX.h + 26;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(lerp(-30, 0, a), 0);
+  rect(56, y0 + 4, 10, 150, C.red);
+  let x = 90;
+  if (cap[0]) {
+    text(cap[0], x, y0 + 34, { size: 34, weight: 700, color: C.gold, ls: 4 });
+  }
+  const nameSize = cap[1].length > 8 ? 62 : cap[1].length > 5 ? 74 : cap[1].length > 3 ? 82 : 92;
+  const ny = cap[0] ? y0 + 34 + nameSize + 4 : y0 + nameSize - 6;
+  text(cap[1], x - 4, ny, { size: nameSize, weight: 900, font: SERIF, color: C.ink, ls: cap[1].length <= 3 ? 14 : 2, shadow: 14 });
+  const nameW = measure(cap[1], nameSize, 900, SERIF, cap[1].length <= 3 ? 14 : 2);
+  const lines = (cap[2] || '').split('|');
+  if (cap[0] && nameW < 430) {
+    // 艦名の右に説明 2 行
+    const dx = x + nameW + 36;
+    const avail = (yard ? 852 : 1030) - dx;
+    const widest = Math.max(...lines.map(ln => measure(ln, 35, 700)));
+    const fs = Math.max(26, Math.min(35, 35 * avail / widest));
+    lines.forEach((ln, i) => text(ln, dx, y0 + 76 + i * 50, { size: fs, weight: 700, color: i ? C.ink2 : C.ink, shadow: 8 }));
+  } else {
+    text(lines.join(' / '), x, ny + 56, { size: 35, weight: 700, color: C.ink2, shadow: 8 });
+  }
+  ctx.restore();
+  if (yard) stamp(YARD[yard], 948, y0 + 80, t, 148);
+  if (big) {
+    const b = backOut(seg(t, 0.25, 0.3));
+    if (b > 0) {
+      ctx.save(); ctx.translate(W / 2, BOX.y + BOX.h - 110); ctx.scale(b, b);
+      text(big, 0, 0, { size: 150, weight: 900, font: SERIF, color: C.gold, align: 'center', base: 'middle', stroke: 'rgba(0,0,0,0.85)', sw: 18, shadow: 24 });
+      ctx.restore();
+    }
+  }
+}
+
+// 分割枠の中に重ねる小さな銘板
+function miniPlate(cap, yard, bx, by, bw, bh, t) {
+  const a = easeOut(seg(t, 0.05, 0.2));
+  ctx.save(); ctx.globalAlpha = a;
+  const g = ctx.createLinearGradient(0, by + bh - 190, 0, by + bh);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.82)');
+  ctx.fillStyle = g; ctx.fillRect(bx, by + bh - 190, bw, 190);
+  text(cap[0], bx + 40, by + bh - 96, { size: 30, weight: 700, color: C.gold, ls: 3 });
+  text(cap[1], bx + 36, by + bh - 26, { size: 76, weight: 900, font: SERIF, color: C.ink, ls: 10, shadow: 12 });
+  const nw = measure(cap[1], 76, 900, SERIF, 10);
+  text(cap[2].replace('|', ' / '), bx + 36 + nw + 28, by + bh - 32, { size: 34, weight: 700, color: C.ink2, shadow: 8 });
+  ctx.restore();
+  if (yard) stamp(YARD[yard], bx + bw - 112, by + bh - 104, t, 128);
+}
+
+// 見出し(シーン名)
+function header(t) {
+  const name = T.order.find(n => t >= T.scenes[n].start && t < T.scenes[n].end) || T.order[T.order.length - 1];
+  const h = HEADS[name];
+  // 上部を暗く
+  const g = ctx.createLinearGradient(0, 0, 0, 360);
+  g.addColorStop(0, 'rgba(6,8,12,0.92)'); g.addColorStop(1, 'rgba(6,8,12,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 360);
+  if (name === 'hook') {
+    const a0 = easeOut(seg(t, 0, 0.3));
+    ctx.save(); ctx.globalAlpha = a0;
+    rect(56, 196, 404, 60, C.red);
+    text('戦前日本の造船会社', 258, 227, { size: 36, weight: 900, font: SERIF, color: '#fff', align: 'center', base: 'middle', ls: 3 });
+    text('あの軍艦は、どこ生まれ?', 52, 336, { size: 74, weight: 900, font: SERIF, color: C.ink, ls: 2, shadow: 16 });
+    ctx.restore();
+    return;
+  }
+  if (!h) return;
+  const lt = t - T.scenes[name].start;
+  const a = easeOut(seg(lt, 0, 0.3)) * (1 - seg(t, T.scenes[name].end - 0.12, 0.12));
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.translate(0, lerp(-24, 0, a));
+  // 番号札
+  const bw = 150, bx = 56, by = 196;
+  rect(bx, by, bw, 60, C.red);
+  text(h.no, bx + bw / 2, by + 31, { size: 36, weight: 900, font: SERIF, color: '#fff', align: 'center', base: 'middle', ls: 4 });
+  text(h.sub, bx + bw + 22, by + 31, { size: 32, weight: 700, color: C.ink2, base: 'middle', ls: 1, shadow: 8 });
+  const size = h.name.length > 9 ? 66 : h.name.length > 7 ? 76 : 84;
+  text(h.name, bx - 4, by + 146, { size, weight: 900, font: SERIF, color: C.ink, ls: 2, shadow: 16 });
+  ctx.restore();
+  // 進行バー
+  const idx = T.order.indexOf(name);
+  const n = T.order.length - 2;
+  for (let i = 0; i < n; i++) {
+    const x = 56 + i * ((W - 112) / n), w = (W - 112) / n - 8;
+    rect(x, 168, w, 6, 'rgba(244,241,234,0.22)');
+    const sc = T.scenes[T.order[i + 1]];
+    const f = clamp((t - sc.start) / (sc.end - sc.start));
+    if (f > 0) rect(x, 168, w * f, 6, i + 1 === idx ? C.gold : 'rgba(244,241,234,0.7)');
+  }
+}
+
+// 字幕: 「」内は金色。2 行まで
+function subtitle(t) {
+  const s = T.subs.find((c, i) => t >= c.start - 0.04 && t < (T.subs[i + 1] && T.subs[i + 1].start - c.end < 0.2 ? T.subs[i + 1].start - 0.04 : c.end + 0.12));
+  if (!s) return;
+  const a = seg(t, s.start - 0.04, 0.09);
+  const rows = s.text.split('\n');
+  const size = 68, lh = 92;
+  const cy = SUB_Y - (rows.length - 1) * lh / 2;
+  ctx.save();
+  ctx.translate(W / 2, SUB_Y); ctx.scale(lerp(0.9, 1, easeOut(a)), lerp(0.9, 1, easeOut(a))); ctx.translate(-W / 2, -SUB_Y);
+  ctx.globalAlpha = a;
+  rows.forEach((row, ri) => {
+    // 「」で分割して色分け
+    const parts = []; let buf = '', inQ = false;
+    for (const ch of row) {
+      if (ch === '「') { if (buf) parts.push([buf, inQ]); buf = ch; inQ = true; }
+      else if (ch === '」') { buf += ch; parts.push([buf, true]); buf = ''; inQ = false; }
+      else buf += ch;
+    }
+    if (buf) parts.push([buf, inQ]);
+    const widths = parts.map(([s2]) => measure(s2, size, 900, SANS, 1));
+    let x = W / 2 - widths.reduce((p, c) => p + c, 0) / 2;
+    const y = cy + ri * lh;
+    // 先に全体の縁取り、その上に塗り
+    let xx = x;
+    parts.forEach(([s2], i) => { text(s2, xx, y, { size, weight: 900, color: 'rgba(0,0,0,0)', base: 'middle', ls: 1, stroke: 'rgba(8,8,10,0.96)', sw: 16, shadow: 18 }); xx += widths[i]; });
+    xx = x;
+    parts.forEach(([s2, q], i) => { text(s2, xx, y, { size, weight: 900, color: q ? C.gold : '#ffffff', base: 'middle', ls: 1 }); xx += widths[i]; });
+  });
+  ctx.restore();
+}
+
+// ---------- 各種ショット ----------
+function boxFor(shot) {
+  if (shot.h) return { x: 0, y: BOX.y + (BOX.h - shot.h) / 2, w: W, h: shot.h };
+  return BOX;
+}
+function frameLines(b) {
+  rect(b.x, b.y - 4, b.w, 4, C.paper, 0.9); rect(b.x, b.y + b.h, b.w, 4, C.paper, 0.9);
+}
+
+function drawSingle(shot, t, idx) {
+  const lt = t - shot.at, dur = shot.end - shot.at;
+  const b = boxFor(shot);
+  const p = clamp(lt / Math.max(dur, 0.01));
+  // 入りのわずかな押し込み
+  const pop = shot.flash ? 1 + 0.06 * (1 - easeOut(seg(lt, 0, 0.18))) : 1;
+  ctx.save();
+  ctx.translate(W / 2, b.y + b.h / 2); ctx.scale(pop, pop); ctx.translate(-W / 2, -(b.y + b.h / 2));
+  drawPhoto(shot.p, b.x, b.y, b.w, b.h, p, shot.kb, idx);
+  ctx.restore();
+  frameLines(b);
+  // 切り替えの白フラッシュ
+  const fl = 1 - seg(lt, 0, 0.14);
+  if (fl > 0) rect(b.x, b.y, b.w, b.h, '#fff', fl * (shot.flash ? 0.5 : 0.28));
+  if (shot.list) drawList(shot.list, b, lt);
+  if (shot.trio) drawTrio(shot.trio, b, lt);
+  plate(shot.cap, shot.yard, lt, shot.big);
+}
+
+function drawSplit(shot, t, idx) {
+  const gap = 10, hh = (BOX.h - gap) / 2;
+  shot.items.forEach((it, i) => {
+    const by = BOX.y + i * (hh + gap);
+    const lt = t - it.at;
+    rect(0, by, W, hh, 'rgba(8,10,14,0.55)');
+    if (lt < 0) {
+      text('?', W / 2, by + hh / 2 + 6, { size: 170, weight: 900, font: SERIF, color: 'rgba(244,241,234,0.16)', align: 'center', base: 'middle' });
+      return;
+    }
+    const a = easeOut(seg(lt, 0, 0.24));
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, by, W, hh); ctx.clip();
+    ctx.translate(lerp(i ? 140 : -140, 0, a), 0); ctx.globalAlpha = a;
+    drawPhoto(it.p, 0, by, W, hh, clamp(lt / Math.max(shot.end - it.at, 0.01)), it.kb, idx + i);
+    ctx.restore();
+    const fl = 1 - seg(lt, 0, 0.14); if (fl > 0) rect(0, by, W, hh, '#fff', fl * 0.3);
+    miniPlate(it.cap, it.yard, 0, by, W, hh, lt);
+  });
+  rect(0, BOX.y - 4, W, 4, C.paper, 0.9); rect(0, BOX.y + BOX.h, W, 4, C.paper, 0.9);
+  plate(shot.cap, null, t - shot.at);
+}
+
+// 重巡 7 隻などの一覧
+function drawList(list, b, lt) {
+  rect(b.x, b.y, b.w, b.h, 'rgba(6,8,12,0.62)', easeOut(seg(lt, 0, 0.2)));
+  text(list.head, W / 2, b.y + 112, { size: 52, weight: 900, font: SERIF, color: C.gold, align: 'center', ls: 2, alpha: seg(lt, 0, 0.2), shadow: 12 });
+  const cols = 4, cw = 236, ch = 262;
+  list.items.forEach((name, i) => {
+    const a = backOut(seg(lt, 0.1 + i * 0.07, 0.22)); if (a <= 0) return;
+    const r = Math.floor(i / cols), c = i % cols;
+    const n = r === 0 ? cols : list.items.length - cols;
+    const x = W / 2 + (c - (n - 1) / 2) * cw, y = b.y + 300 + r * ch;
+    ctx.save(); ctx.translate(x, y); ctx.scale(a, a);
+    rect(-100, -110, 200, 220, 'rgba(239,230,210,0.96)');
+    ctx.strokeStyle = C.redDeep; ctx.lineWidth = 5; ctx.strokeRect(-90, -100, 180, 200);
+    [...name].forEach((chr, j) => text(chr, 0, -44 + j * 92, { size: 82, weight: 900, font: SERIF, color: '#1a1410', align: 'center', base: 'middle' }));
+    ctx.restore();
+  });
+}
+
+// 3 社の名札
+function drawTrio(trio, b, lt) {
+  trio.forEach((s, i) => {
+    const a = easeOut(seg(lt, 0.12 + i * 0.5, 0.3)); if (a <= 0) return;
+    const [n1, n2] = s.split('|');
+    const y = b.y + 150 + i * 200;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(lerp(-80, 0, a), 0);
+    rect(0, y, 760, 164, 'rgba(6,8,12,0.84)'); rect(0, y, 14, 164, C.red);
+    text(n1, 52, y + 82, { size: 68, weight: 900, font: SERIF, color: C.ink, ls: 2 });
+    text(n2, 54, y + 136, { size: 34, weight: 700, color: C.gold });
+    ctx.restore();
+  });
+}
+
+// タイトルカード
+function drawTitle(shot, t) {
+  const lt = t - shot.at, dur = shot.end - shot.at;
+  drawPhoto(shot.p, 0, 0, W, H, clamp(lt / dur), { from: [0.42, 0.5, 1.0], to: [0.58, 0.5, 1.06] });
+  rect(0, 0, W, H, 'rgba(6,8,12,0.56)');
+  const fl = 1 - seg(lt, 0, 0.16); if (fl > 0) rect(0, 0, W, H, '#fff', fl * 0.45);
+  const a1 = backOut(seg(lt, 0.05, 0.3));
+  ctx.save(); ctx.translate(W / 2, 560); ctx.scale(a1, a1);
+  rect(-330, -52, 660, 104, C.red);
+  text('戦前日本の造船会社', 0, 4, { size: 64, weight: 900, font: SERIF, color: '#fff', align: 'center', base: 'middle', ls: 4 });
+  ctx.restore();
+  const rows = ['あの軍艦は', 'どこ生まれ?'];
+  rows.forEach((r, i) => {
+    const a = easeOut(seg(lt, 0.22 + i * 0.16, 0.3));
+    text(r, W / 2, 800 + i * 200 + lerp(50, 0, a), { size: 170, weight: 900, font: SERIF, color: i ? C.gold : C.ink, align: 'center', base: 'middle', ls: 2, alpha: a, stroke: 'rgba(0,0,0,0.85)', sw: 22, shadow: 30 });
+  });
+  const a3 = easeOut(seg(lt, 0.7, 0.35));
+  const yards = ['三菱長崎', '川崎神戸', '藤永田', '浦賀船渠', '石川島', '播磨', '横浜船渠', '海軍工廠'];
+  yards.forEach((y, i) => {
+    const c = i % 4, r = Math.floor(i / 4);
+    const x = 156 + c * 256, yy = 1190 + r * 96;
+    const a = easeOut(seg(lt, 0.7 + i * 0.05, 0.25));
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.strokeStyle = 'rgba(244,241,234,0.75)'; ctx.lineWidth = 3; ctx.strokeRect(x - 116, yy - 38, 232, 76);
+    text(y, x, yy + 2, { size: 42, weight: 900, font: SERIF, color: C.ink, align: 'center', base: 'middle', ls: 1 });
+    ctx.restore();
+  });
+  void a3;
+}
+
+// しめ: 写真の壁 + その後の社名 + 問いかけ
+const WALL_KEYS = () => Object.keys(PHOTOS);
+function drawWall(shot, t) {
+  const lt = t - shot.at;
+  const keys = WALL_KEYS();
+  const cols = 3, cw = W / cols, ch = 250;
+  const scroll = lt * 46;
+  for (let i = 0; i < keys.length * 2; i++) {
+    const k = keys[(i * 7 + 3) % keys.length];
+    const c = i % cols, r = Math.floor(i / cols);
+    const y = r * ch - scroll + (c % 2 ? -90 : 0);
+    if (y > H || y + ch < 0) continue;
+    drawPhoto(k, c * cw + 4, y + 4, cw - 8, ch - 8, 0.5, { from: [0.5, 0.5, 1], to: [0.5, 0.5, 1] });
+  }
+  rect(0, 0, W, H, 'rgba(6,8,12,0.74)');
+  const fl = 1 - seg(lt, 0, 0.16); if (fl > 0) rect(0, 0, W, H, '#fff', fl * 0.35);
+
+  const q = L(24) - 0.15;          // 問いかけの開始
+  if (t < q) {
+    const a = easeOut(seg(lt, 0.1, 0.3)) * (1 - seg(t, q - 0.2, 0.2));
+    ctx.save(); ctx.globalAlpha = a;
+    text('その後の造船会社', W / 2, 400, { size: 62, weight: 900, font: SERIF, color: C.gold, align: 'center', ls: 4, shadow: 14 });
+    const rows = [['三菱 長崎', '三菱重工業'], ['川崎造船所', '川崎重工業'], ['石川島・播磨', 'IHI'], ['浦賀船渠', '住友重機械工業'], ['大阪鉄工所', '日立造船'], ['玉造船所・藤永田', '三井造船']];
+    rows.forEach(([a1, b1], i) => {
+      const ra = easeOut(seg(lt, 0.25 + i * 0.16, 0.3));
+      const y = 520 + i * 124;
+      ctx.save(); ctx.globalAlpha *= ra; ctx.translate(lerp(60, 0, ra), 0);
+      rect(70, y - 52, 940, 104, 'rgba(6,8,12,0.72)'); rect(70, y - 52, 8, 104, C.red);
+      text(a1, 108, y + 2, { size: a1.length > 7 ? 40 : 48, weight: 900, font: SERIF, color: C.ink, base: 'middle' });
+      text('→', 540, y + 2, { size: 44, weight: 900, color: C.red, align: 'center', base: 'middle' });
+      text(b1, 600, y + 2, { size: b1.length > 6 ? 44 : 52, weight: 900, font: SERIF, color: C.gold, base: 'middle' });
+      ctx.restore();
+    });
+    const wa = backOut(seg(t, L(23, 1) + 0.9, 0.3));
+    if (wa > 0) {
+      ctx.save(); ctx.translate(W / 2, 1310); ctx.scale(wa, wa);
+      text('1956年 進水量 世界一', 0, 0, { size: 84, weight: 900, font: SERIF, color: '#fff', align: 'center', base: 'middle', stroke: C.redDeep, sw: 18, shadow: 20 });
+      ctx.restore();
+    }
+    ctx.restore();
+  } else {
+    const l2 = t - q;
+    const rows = ['あなたの推し艦は', 'どこ生まれ?'];
+    rows.forEach((r, i) => {
+      const a = backOut(seg(l2, 0.05 + i * 0.3, 0.32));
+      if (a <= 0) return;
+      ctx.save(); ctx.translate(W / 2, 640 + i * 210); ctx.scale(a, a);
+      text(r, 0, 0, { size: i ? 170 : 116, weight: 900, font: SERIF, color: i ? C.gold : C.ink, align: 'center', base: 'middle', ls: 2, stroke: 'rgba(0,0,0,0.85)', sw: 22, shadow: 30 });
+      ctx.restore();
+    });
+    const a2 = easeOut(seg(l2, 1.5, 0.4));
+    ctx.save(); ctx.globalAlpha = a2;
+    rect(190, 1040, 700, 110, C.red);
+    text('コメントで教えて', W / 2, 1098, { size: 66, weight: 900, font: SERIF, color: '#fff', align: 'center', base: 'middle', ls: 4 });
+    ctx.restore();
+    const a3 = easeOut(seg(l2, 2.0, 0.5));
+    ctx.save(); ctx.globalAlpha = a3;
+    const cr = ['ナレーション  VOICEVOX:四国めたん', '写真  Wikimedia Commons(パブリックドメイン)', 'BGM  オリジナル'];
+    cr.forEach((s, i) => text(s, W / 2, 1300 + i * 62, { size: 36, weight: 700, color: C.ink2, align: 'center', shadow: 8 }));
+    ctx.restore();
+  }
+}
+
+// ---------- 1 フレーム描画 ----------
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+
+  let i = SHOTS.length - 1;
+  while (i > 0 && SHOTS[i].at > t) i--;
+  const shot = SHOTS[i];
+  const frame = Math.round(t * FPS);
+
+  if (shot.title) drawTitle(shot, t);
+  else if (shot.wall) drawWall(shot, t);
+  else {
+    // 背景: いまの写真をぼかして敷く(前のショットからクロスフェード)
+    const key = shot.split ? shot.items[0].p : shot.p;
+    const prev = SHOTS[i - 1];
+    const pk = prev && !prev.title && !prev.wall ? (prev.split ? prev.items[0].p : prev.p) : null;
+    const x = seg(t, shot.at, 0.35);
+    if (pk && x < 1) drawBackdrop(pk, 1);
+    drawBackdrop(key, pk ? x : 1);
+    rect(0, 0, W, H, 'rgba(8,10,14,0.66)');
+    const g = ctx.createLinearGradient(0, 1500, 0, H);
+    g.addColorStop(0, 'rgba(6,8,12,0)'); g.addColorStop(1, 'rgba(6,8,12,0.85)');
+    ctx.fillStyle = g; ctx.fillRect(0, 1500, W, 420);
+    if (shot.split) drawSplit(shot, t, i); else drawSingle(shot, t, i);
+    header(t);
+  }
+  if (!shot.wall || t < L(24) - 0.15) subtitle(t);
+
+  // フィルムグレイン
+  ctx.save(); ctx.globalCompositeOperation = 'overlay';
+  const gf = frame >> 1;   // 粒子は 2 フレームごとに更新
+  const ox = (gf * 97) % 360, oy = (gf * 61) % 640;
+  for (let y = -oy; y < H; y += 640) for (let x2 = -ox; x2 < W; x2 += 360) ctx.drawImage(GRAIN, x2, y);
+  ctx.restore();
+}
+
+window.FPS = FPS; window.DURATION = DURATION; window.render = render;
+window.ready = (async () => {
+  const all = document.getElementById('main').textContent + JSON.stringify(T) + '0123456789';
+  const faces = ['900 40px "Noto Serif JP"', '700 40px "Noto Serif JP"', '900 40px "Noto Sans JP"', '700 40px "Noto Sans JP"', '500 40px "Noto Sans JP"'];
+  await Promise.all(faces.map(f => document.fonts.load(f, all)));
+  await document.fonts.ready;
+  await loadImages();
+  // ?t=秒 で静止プレビュー、指定なしは再生
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) render(parseFloat(q.get('t')));
+  else if (!q.has('still')) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); }
+})();
+</script>
+</body>
+</html>

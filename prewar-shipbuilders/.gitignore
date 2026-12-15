@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+output/segments/
+output/mix.wav
+output/prewar_shipbuilders_silent.mp4
+output/*.wav

@@ -1,0 +1,12 @@
+{
+  "name": "prewar-shipbuilders",
+  "private": true,
+  "description": "戦前日本の造船会社ショート動画(1080x1920)",
+  "scripts": {
+    "render": "node capture.js"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-jp": "^5.0.0",
+    "@fontsource/noto-serif-jp": "^5.0.0"
+  }
+}
