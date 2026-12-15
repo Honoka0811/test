@@ -22,10 +22,11 @@ VV = os.environ.get('VOICEVOX_HOME', os.path.expanduser('~/vv'))
 SR = 48000
 SPEED = float(os.environ.get('VOICEVOX_SPEED', '1.25'))
 
-LEAD = 0.35       # シーン開始 → 最初の文まで
+LEAD = 0.30       # シーン開始 → 最初の文まで
 GAP = 0.14        # 同じシーン内の文と文の間
-TAIL = 0.28       # 最後の文 → シーン終了まで
-END_HOLD = 1.0    # 最終シーンの余韻
+TAIL = 0.22       # 最後の文 → シーン終了まで
+SOLO_HOLD = 0.45  # 1 文だけの順位シーンは写真を見せるために少し長く
+END_HOLD = 0.9    # 最終シーンの余韻
 
 # ------------------------------------------------------------
 # 台本。lines は (字幕, 読み上げ用テキスト or None)。
@@ -127,6 +128,10 @@ def tts(text):
     x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
     return x, kana
 
+# 写真(prepare_photos.py が作る photos/credits.json)。無ければ写真なしで作る
+_cred = os.path.join(HERE, 'photos', 'credits.json')
+PHOTO_CREDITS = json.load(open(_cred, encoding='utf-8')) if os.path.exists(_cred) else {}
+
 # ---------- 合成しながらタイムラインを組む ----------
 clips, cues, scenes = [], [], []
 t = 0.0
@@ -143,7 +148,11 @@ for si, sc in enumerate(SCENES):
         print(f'{t:6.2f}s  {d:4.2f}s  {sub}   [{kana}]')
         t += d + (GAP if li < len(sc['lines']) - 1 else 0)
     t += TAIL if si < len(SCENES) - 1 else END_HOLD
+    if sc['type'] == 'rank' and len(sc['lines']) == 1: t += SOLO_HOLD
     s = {k: v for k, v in sc.items() if k != 'lines'}
+    if sc['type'] == 'rank' and str(sc['rank']) in PHOTO_CREDITS:
+        c = PHOTO_CREDITS[str(sc['rank'])]
+        s['photo'] = dict(file=c['file'], credit=c['credit'])
     s.update(start=round(start, 3), dur=round(t - start, 3), lines=local)
     scenes.append(s)
 TOTAL = round(np.ceil(t * 30) / 30, 3)

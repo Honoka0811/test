@@ -1,13 +1,13 @@
 // narrate.py が生成(手で編集しない)
 window.TIMELINE = {
  "fps": 30,
- "duration": 59.7,
+ "duration": 59.767,
  "voice": "VOICEVOX:四国めたん",
  "scenes": [
   {
    "type": "title",
    "start": 0.0,
-   "dur": 5.955,
+   "dur": 5.895,
    "lines": [
     {
      "start": 0.5,
@@ -29,17 +29,21 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "伝統のある名門校",
    "group": null,
-   "start": 5.955,
-   "dur": 4.325,
+   "photo": {
+    "file": "photos/10.jpg",
+    "credit": "写真: Syced"
+   },
+   "start": 5.895,
+   "dur": 4.215,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.456,
+     "start": 0.3,
+     "end": 2.406,
      "text": "第10位 聖心女子大学"
     },
     {
-     "start": 2.596,
-     "end": 4.045,
+     "start": 2.546,
+     "end": 3.995,
      "text": "伝統のある名門校です"
     }
    ]
@@ -52,17 +56,21 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "就職実績で近年評価が高い",
    "group": null,
-   "start": 10.28,
-   "dur": 5.356,
+   "photo": {
+    "file": "photos/9.jpg",
+    "credit": "写真: Abasaa"
+   },
+   "start": 10.11,
+   "dur": 5.246,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.152,
+     "start": 0.3,
+     "end": 2.102,
      "text": "第9位 昭和女子大学"
     },
     {
-     "start": 2.292,
-     "end": 5.076,
+     "start": 2.242,
+     "end": 5.026,
      "text": "就職実績で、近年評価が高まっています"
     }
    ]
@@ -75,12 +83,16 @@ window.TIMELINE = {
    "pref": "兵庫",
    "desc": "関西私立女子大の上位",
    "group": "関西",
-   "start": 15.636,
-   "dur": 2.705,
+   "photo": {
+    "file": "photos/8.jpg",
+    "credit": "写真: Miya / CC BY-SA 3.0"
+   },
+   "start": 15.356,
+   "dur": 3.045,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.425,
+     "start": 0.3,
+     "end": 2.375,
      "text": "第8位 神戸女学院大学"
     }
    ]
@@ -93,12 +105,16 @@ window.TIMELINE = {
    "pref": "京都",
    "desc": "関西私立女子大の上位",
    "group": "関西",
-   "start": 18.34,
-   "dur": 2.442,
+   "photo": {
+    "file": "photos/7.jpg",
+    "credit": "写真: Doujo koho / CC BY-SA 3.0"
+   },
+   "start": 18.4,
+   "dur": 2.782,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.162,
+     "start": 0.3,
+     "end": 2.112,
      "text": "第7位 同志社女子大学"
     }
    ]
@@ -111,17 +127,21 @@ window.TIMELINE = {
    "pref": "京都",
    "desc": "関西私立女子大の上位",
    "group": "関西",
-   "start": 20.783,
-   "dur": 5.166,
+   "photo": {
+    "file": "photos/6.jpg",
+    "credit": "写真: Corpse Reviver / CC BY-SA 3.0"
+   },
+   "start": 21.183,
+   "dur": 5.056,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.081,
+     "start": 0.3,
+     "end": 2.031,
      "text": "第6位 京都女子大学"
     },
     {
-     "start": 2.221,
-     "end": 4.886,
+     "start": 2.171,
+     "end": 4.836,
      "text": "この3校は、関西の私立女子大の上位です"
     }
    ]
@@ -134,17 +154,21 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "学部が幅広い",
    "group": "御三家",
-   "start": 25.949,
-   "dur": 3.885,
+   "photo": {
+    "file": "photos/5.jpg",
+    "credit": "写真: Kakidai / CC BY-SA 4.0"
+   },
+   "start": 26.239,
+   "dur": 3.775,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.007,
+     "start": 0.3,
+     "end": 1.957,
      "text": "第5位 日本女子大学"
     },
     {
-     "start": 2.147,
-     "end": 3.605,
+     "start": 2.097,
+     "end": 3.555,
      "text": "学部が幅広い大学です"
     }
    ]
@@ -157,12 +181,16 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "女子大御三家のひとつ",
    "group": "御三家",
-   "start": 29.834,
-   "dur": 2.503,
+   "photo": {
+    "file": "photos/4.jpg",
+    "credit": "写真: Kakidai / CC BY-SA 4.0"
+   },
+   "start": 30.014,
+   "dur": 2.843,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.223,
+     "start": 0.3,
+     "end": 2.173,
      "text": "第4位 東京女子大学"
     }
    ]
@@ -175,22 +203,26 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "私立最上位・英語教育に強い",
    "group": "御三家",
-   "start": 32.336,
-   "dur": 8.331,
+   "photo": {
+    "file": "photos/3.jpg",
+    "credit": "写真: Hykw-a4 / CC BY-SA 3.0"
+   },
+   "start": 32.856,
+   "dur": 8.221,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.079,
+     "start": 0.3,
+     "end": 2.029,
      "text": "第3位 津田塾大学"
     },
     {
-     "start": 2.219,
-     "end": 5.259,
+     "start": 2.169,
+     "end": 5.209,
      "text": "私立の最上位で、英語教育に強い大学です"
     },
     {
-     "start": 5.399,
-     "end": 8.051,
+     "start": 5.349,
+     "end": 8.001,
      "text": "3位〜5位は「女子大御三家」と呼ばれています"
     }
    ]
@@ -203,17 +235,21 @@ window.TIMELINE = {
    "pref": "奈良",
    "desc": "西日本のトップ",
    "group": null,
-   "start": 40.667,
-   "dur": 4.256,
+   "photo": {
+    "file": "photos/2.jpg",
+    "credit": "写真: 663highland / CC BY 2.5"
+   },
+   "start": 41.077,
+   "dur": 4.146,
    "lines": [
     {
-     "start": 0.35,
-     "end": 1.996,
+     "start": 0.3,
+     "end": 1.946,
      "text": "第2位 奈良女子大学"
     },
     {
-     "start": 2.136,
-     "end": 3.976,
+     "start": 2.086,
+     "end": 3.926,
      "text": "西日本トップの国立大学です"
     }
    ]
@@ -226,17 +262,21 @@ window.TIMELINE = {
    "pref": "東京",
    "desc": "女子大の最難関",
    "group": null,
-   "start": 44.923,
-   "dur": 5.142,
+   "photo": {
+    "file": "photos/1.jpg",
+    "credit": "写真: Abasaa"
+   },
+   "start": 45.223,
+   "dur": 5.031,
    "lines": [
     {
-     "start": 0.35,
-     "end": 2.694,
+     "start": 0.3,
+     "end": 2.644,
      "text": "そして第1位は、お茶の水女子大学!"
     },
     {
-     "start": 2.834,
-     "end": 4.862,
+     "start": 2.784,
+     "end": 4.811,
      "text": "国立で、女子大の最難関です"
     }
    ]
@@ -248,22 +288,22 @@ window.TIMELINE = {
     "学部・入試方式で難易度は変わる",
     "共学化・統合が進行中 → 最新情報を確認"
    ],
-   "start": 50.065,
-   "dur": 9.635,
+   "start": 50.255,
+   "dur": 9.512,
    "lines": [
     {
-     "start": 0.35,
-     "end": 1.738,
+     "start": 0.3,
+     "end": 1.688,
      "text": "順位はあくまで目安です"
     },
     {
-     "start": 1.878,
-     "end": 4.467,
+     "start": 1.828,
+     "end": 4.416,
      "text": "学部や入試方式で、難易度は変わります"
     },
     {
-     "start": 4.607,
-     "end": 8.632,
+     "start": 4.556,
+     "end": 8.582,
      "text": "共学化や統合も進んでいるので、最新情報を確認してくださいね"
     }
    ]
@@ -283,128 +323,128 @@ window.TIMELINE = {
    "scene": 0
   },
   {
-   "start": 6.305,
-   "end": 8.411,
+   "start": 6.195,
+   "end": 8.301,
    "text": "第10位 聖心女子大学",
    "scene": 1
   },
   {
-   "start": 8.551,
-   "end": 10.0,
+   "start": 8.441,
+   "end": 9.89,
    "text": "伝統のある名門校です",
    "scene": 1
   },
   {
-   "start": 10.63,
-   "end": 12.432,
+   "start": 10.41,
+   "end": 12.212,
    "text": "第9位 昭和女子大学",
    "scene": 2
   },
   {
-   "start": 12.572,
-   "end": 15.356,
+   "start": 12.352,
+   "end": 15.136,
    "text": "就職実績で、近年評価が高まっています",
    "scene": 2
   },
   {
-   "start": 15.986,
-   "end": 18.06,
+   "start": 15.656,
+   "end": 17.73,
    "text": "第8位 神戸女学院大学",
    "scene": 3
   },
   {
-   "start": 18.69,
-   "end": 20.503,
+   "start": 18.7,
+   "end": 20.513,
    "text": "第7位 同志社女子大学",
    "scene": 4
   },
   {
-   "start": 21.133,
-   "end": 22.864,
+   "start": 21.483,
+   "end": 23.214,
    "text": "第6位 京都女子大学",
    "scene": 5
   },
   {
-   "start": 23.004,
-   "end": 25.669,
+   "start": 23.354,
+   "end": 26.019,
    "text": "この3校は、関西の私立女子大の上位です",
    "scene": 5
   },
   {
-   "start": 26.299,
-   "end": 27.955,
+   "start": 26.539,
+   "end": 28.195,
    "text": "第5位 日本女子大学",
    "scene": 6
   },
   {
-   "start": 28.095,
-   "end": 29.554,
+   "start": 28.335,
+   "end": 29.794,
    "text": "学部が幅広い大学です",
    "scene": 6
   },
   {
-   "start": 30.184,
-   "end": 32.056,
+   "start": 30.314,
+   "end": 32.186,
    "text": "第4位 東京女子大学",
    "scene": 7
   },
   {
-   "start": 32.686,
-   "end": 34.415,
+   "start": 33.156,
+   "end": 34.885,
    "text": "第3位 津田塾大学",
    "scene": 8
   },
   {
-   "start": 34.555,
-   "end": 37.595,
+   "start": 35.025,
+   "end": 38.065,
    "text": "私立の最上位で、英語教育に強い大学です",
    "scene": 8
   },
   {
-   "start": 37.735,
-   "end": 40.387,
+   "start": 38.205,
+   "end": 40.857,
    "text": "3位〜5位は「女子大御三家」と呼ばれています",
    "scene": 8
   },
   {
-   "start": 41.017,
-   "end": 42.663,
+   "start": 41.377,
+   "end": 43.023,
    "text": "第2位 奈良女子大学",
    "scene": 9
   },
   {
-   "start": 42.803,
-   "end": 44.643,
+   "start": 43.163,
+   "end": 45.003,
    "text": "西日本トップの国立大学です",
    "scene": 9
   },
   {
-   "start": 45.273,
-   "end": 47.617,
+   "start": 45.523,
+   "end": 47.867,
    "text": "そして第1位は、お茶の水女子大学!",
    "scene": 10
   },
   {
-   "start": 47.757,
-   "end": 49.785,
+   "start": 48.007,
+   "end": 50.035,
    "text": "国立で、女子大の最難関です",
    "scene": 10
   },
   {
-   "start": 50.415,
-   "end": 51.803,
+   "start": 50.555,
+   "end": 51.943,
    "text": "順位はあくまで目安です",
    "scene": 11
   },
   {
-   "start": 51.943,
-   "end": 54.531,
+   "start": 52.083,
+   "end": 54.671,
    "text": "学部や入試方式で、難易度は変わります",
    "scene": 11
   },
   {
-   "start": 54.671,
-   "end": 58.697,
+   "start": 54.811,
+   "end": 58.837,
    "text": "共学化や統合も進んでいるので、最新情報を確認してくださいね",
    "scene": 11
   }
