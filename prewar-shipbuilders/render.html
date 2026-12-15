@@ -99,10 +99,10 @@ const SHOTS = [
   { at: L(13, 0), p: 'shigure', h: 520, cap: ['駆逐艦', '時雨', '1936年 竣工|浦賀船渠'], yard: 'ur' },
 
   // --- 石川島 ---
-  { at: SC('ishikawajima').start, p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1930年 艤装岸壁にて|東京石川島造船所'], yard: 'is', kb: { from: [0.5, 0.5, 1.0], to: [0.5, 0.5, 1.1] } },
+  { at: SC('ishikawajima').start, p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1930年11月 竣工のころ|東京石川島造船所'], yard: 'is', kb: { from: [0.5, 0.5, 1.0], to: [0.5, 0.5, 1.1] } },
   { at: L(15, 0), p: 'amagiri_2', cap: ['駆逐艦', '天霧', '1930年 竣工|東京石川島造船所'], yard: 'is' },
   { at: L(15, 1), p: 'pt109_b', cap: ['魚雷艇', 'PT-109', '右端がケネディ中尉|のちの第35代 米大統領'], kb: { from: [0.5, 0.5, 1.0], to: [0.74, 0.45, 1.4] } },
-  { at: L(15, 2), p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1943年8月2日 ソロモン海|PT-109に衝突し切断'], yard: 'is', kb: { from: [0.3, 0.55, 1.35], to: [0.22, 0.6, 1.7] } },
+  { at: L(15, 2), p: 'amagiri_1930', cap: ['駆逐艦', '天霧', '1943年8月2日 ブラケット海峡|PT-109に衝突し切断'], yard: 'is', kb: { from: [0.3, 0.55, 1.35], to: [0.22, 0.6, 1.7] } },
 
   // --- 播磨 ---
   { at: SC('harima').start, p: 'shinshu_3', h: 520, cap: ['陸軍特殊船', '神州丸', '1940年ごろ|播磨造船所(相生)'], yard: 'hr' },
@@ -113,7 +113,7 @@ const SHOTS = [
   // --- 横浜船渠 ---
   { at: SC('yokohama').start, p: 'hikawa_1', cap: ['貨客船', '氷川丸', '1930年 竣工|横浜船渠'], yard: 'yd' },
   { at: mid(L(18, 1), E(18), 0.5), p: 'hikawa_2', cap: ['貨客船', '氷川丸', '戦時中は病院船|戦後は山下公園へ'], yard: 'yd' },
-  { at: L(19), p: 'ryujo', cap: ['空母', '龍驤', '1931年 建造中の姿|船体は横浜船渠で進水'], yard: 'yd' },
+  { at: L(19), p: 'ryujo', cap: ['空母', '龍驤', '船体は横浜船渠で進水|写真は1931年 横須賀で工事中'], yard: 'yd' },
   { at: mid(L(19), E(19), 0.55), p: 'ryujo_b', cap: ['空母', '龍驤', '艤装は横須賀工廠|1933年 竣工'], yard: 'yd' },
 
   // --- 大阪鉄工所・三井玉・浅野鶴見 ---
@@ -529,15 +529,16 @@ function drawWall(shot, t) {
     const a = easeOut(seg(lt, 0.1, 0.3)) * (1 - seg(t, q - 0.2, 0.2));
     ctx.save(); ctx.globalAlpha = a;
     text('その後の造船会社', W / 2, 400, { size: 62, weight: 900, font: SERIF, color: C.gold, align: 'center', ls: 4, shadow: 14 });
-    const rows = [['三菱 長崎', '三菱重工業'], ['川崎造船所', '川崎重工業'], ['石川島・播磨', 'IHI'], ['浦賀船渠', '住友重機械工業'], ['大阪鉄工所', '日立造船'], ['玉造船所・藤永田', '三井造船']];
-    rows.forEach(([a1, b1], i) => {
+    const rows = [['三菱 長崎', '三菱重工業'], ['川崎造船所', '川崎重工業'], ['石川島・播磨', 'IHI'], ['浦賀船渠', '住友重機械工業'], ['大阪鉄工所', '日立造船', '現 カナデビア'], ['玉造船所・藤永田', '三井造船', '現 三井E&S']];
+    rows.forEach(([a1, b1, n1], i) => {
       const ra = easeOut(seg(lt, 0.25 + i * 0.16, 0.3));
       const y = 520 + i * 124;
       ctx.save(); ctx.globalAlpha *= ra; ctx.translate(lerp(60, 0, ra), 0);
       rect(70, y - 52, 940, 104, 'rgba(6,8,12,0.72)'); rect(70, y - 52, 8, 104, C.red);
       text(a1, 108, y + 2, { size: a1.length > 7 ? 40 : 48, weight: 900, font: SERIF, color: C.ink, base: 'middle' });
       text('→', 540, y + 2, { size: 44, weight: 900, color: C.red, align: 'center', base: 'middle' });
-      text(b1, 600, y + 2, { size: b1.length > 6 ? 44 : 52, weight: 900, font: SERIF, color: C.gold, base: 'middle' });
+      text(b1, 600, y + (n1 ? -14 : 2), { size: b1.length > 6 ? 44 : 52, weight: 900, font: SERIF, color: C.gold, base: 'middle' });
+      if (n1) text(n1, 604, y + 32, { size: 26, weight: 700, color: C.ink, base: 'middle' });
       ctx.restore();
     });
     const wa = backOut(seg(t, L(23, 1) + 0.9, 0.3));
