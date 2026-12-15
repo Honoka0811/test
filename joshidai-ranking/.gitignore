@@ -1,0 +1,4 @@
+output/*.mp4
+output/*.wav
+output/frames/
+__pycache__/

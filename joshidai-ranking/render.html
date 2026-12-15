@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>女子大限定 大学ランキング TOP10</title>
+<style>
+  @font-face{font-family:"Head";src:url("fonts/MPLUSRounded1c-ExtraBold.ttf");}
+  @font-face{font-family:"Body";src:url("fonts/NotoSansJP-Bold.ttf");}
+  html,body{margin:0;background:#2a1830;}
+  canvas{display:block;margin:0 auto;max-height:100vh;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// 女子大限定 大学ランキング TOP10(9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// シーン構成とタイミングは timeline.js(narrate.py がナレーションの長さから生成)に従う。
+// ------------------------------------------------------------
+const W = 1080, H = 1920, CX = W / 2;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const TL = window.TIMELINE;
+const FPS = TL.fps, DURATION = TL.duration;
+const HEAD = '"Head","Body",sans-serif', BODY = '"Body",sans-serif';
+const C = {
+  ink: '#3A1D3F', ink2: '#7A5C7E', ink3: '#B49DB6', white: '#FFFFFF',
+  pink: '#E8468B', pinkHi: '#FF86B6', pinkLo: '#D62F75', pinkSoft: '#FFD3E3',
+  violet: '#7B5BE6', teal: '#0E9E9E', marker: '#FFE27A',
+};
+const MEDAL = {
+  1: { hi: '#FFD95A', lo: '#E08A00', main: '#E9A20C', soft: '#FFF0BF' },
+  2: { hi: '#CDD7E4', lo: '#73839C', main: '#8796AE', soft: '#E9EEF5' },
+  3: { hi: '#EDB07C', lo: '#A4551D', main: '#C5793A', soft: '#FBE3CF' },
+};
+const NORMAL = { hi: C.pinkHi, lo: C.pinkLo, main: C.pink, soft: C.pinkSoft };
+const pal = r => MEDAL[r] || NORMAL;
+const RANKS = TL.scenes.filter(s => s.type === 'rank').sort((a, b) => a.rank - b.rank);
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeIn = t => { t = clamp(t); return t * t * t; };
+const easeBack = t => { t = clamp(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+let GA = 1;                                   // シーン全体のフェード用アルファ
+const setA = a => { ctx.globalAlpha = clamp(GA * a); };
+const font = (size, fam = BODY) => `${size}px ${fam}`;
+function tw(str, size, fam = BODY, ls = 0) { ctx.save(); ctx.font = font(size, fam); ctx.letterSpacing = ls + 'px'; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+function text(str, x, y, { size = 48, fam = BODY, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, ls = 0, stroke = null, sw = 0, shadow = null } = {}) {
+  ctx.save(); setA(alpha);
+  ctx.font = font(size, fam); ctx.textAlign = align; ctx.textBaseline = base; ctx.letterSpacing = ls + 'px';
+  ctx.lineJoin = 'round';
+  if (shadow) { ctx.save(); ctx.shadowColor = shadow.color; ctx.shadowBlur = shadow.blur || 0; ctx.shadowOffsetY = shadow.y || 0; ctx.fillStyle = stroke || color; if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.strokeText(str, x, y); } else ctx.fillText(str, x, y); ctx.restore(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function rpath(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function rrect(x, y, w, h, r, color, { alpha = 1, shadow = null, stroke = null, sw = 0 } = {}) {
+  if (w <= 0 || h <= 0) return;
+  ctx.save(); setA(alpha); rpath(x, y, w, h, r);
+  if (shadow) { ctx.shadowColor = shadow.color; ctx.shadowBlur = shadow.blur || 0; ctx.shadowOffsetY = shadow.y || 0; }
+  ctx.fillStyle = color; ctx.fill();
+  if (stroke) { ctx.shadowColor = 'transparent'; ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
+  ctx.restore();
+}
+function circle(x, y, r, color, alpha = 1) { if (r <= 0) return; ctx.save(); setA(alpha); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+function at(x, y, s, rot, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(s, s); ctx.translate(-x, -y); fn(); ctx.restore(); }
+function vgrad(y0, y1, c0, c1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+// 4 点のきらめき
+function sparkle(x, y, r, color, alpha = 1, rot = 0) {
+  if (r <= 0) return;
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// 中央寄せのピル(文字入り)。幅を返す
+function pillW(str, size, padX) { return tw(str, size) + padX * 2; }
+function pill(str, x, y, h, { size = 36, padX = 30, bg = C.pink, fg = C.white, alpha = 1, stroke = null, sw = 0, fam = BODY, shadow = null } = {}) {
+  const w = tw(str, size, fam) + padX * 2;
+  rrect(x, y, w, h, h / 2, bg, { alpha, stroke, sw, shadow });
+  text(str, x + w / 2, y + h / 2 + size * 0.04, { size, fam, color: fg, align: 'center', base: 'middle', alpha });
+  return w;
+}
+// 2 行までの折り返し。文節の切れ目(ひらがな・句読点の直後で、次が漢字/カタカナ/数字/かっこ)だけで折り、読点の直後を優先する
+const isHira = c => c >= 'ぁ' && c <= 'ん';
+const NO_HEAD = '、。!?!?」』)〜ー';
+function wrap(str, size, maxW, fam = BODY) {
+  if (tw(str, size, fam) <= maxW) return [str];
+  const pick = strict => {
+    let best = -1, bestScore = 1e9;
+    for (let i = 2; i < str.length - 1; i++) {
+      const a = str[i - 1], b = str[i];
+      if (NO_HEAD.includes(b) || '「『('.includes(a)) continue;
+      if (strict && !((isHira(a) || '、。!!」'.includes(a)) && !isHira(b))) continue;
+      const wa = tw(str.slice(0, i), size, fam), wb = tw(str.slice(i), size, fam);
+      if (wa > maxW || wb > maxW) continue;
+      const score = Math.abs(wa - wb) - ('、。!!'.includes(a) ? 260 : 0);
+      if (score < bestScore) { bestScore = score; best = i; }
+    }
+    return best;
+  };
+  let i = pick(true); if (i < 0) i = pick(false); if (i < 0) i = Math.ceil(str.length / 2);
+  return [str.slice(0, i), str.slice(i)];
+}
+
+// ---------- 背景 ----------
+const PETALS = (() => { const r = rng(11); return Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * (H + 240), v: 55 + r() * 70, sway: 30 + r() * 60, ph: r() * 6.28, size: 16 + r() * 20, rot: r() * 6.28, rv: (r() - 0.5) * 1.6, a: 0.35 + r() * 0.35 })); })();
+function petal(x, y, s, rot, alpha) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = '#FF9EC2';
+  ctx.beginPath(); ctx.moveTo(0, -s); ctx.bezierCurveTo(s * 0.9, -s * 0.7, s * 0.8, s * 0.6, 0, s);
+  ctx.bezierCurveTo(-s * 0.8, s * 0.6, -s * 0.9, -s * 0.7, 0, -s); ctx.fill(); ctx.restore();
+}
+function background(t) {
+  GA = 1;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = vgrad(0, H, '#FFF4F7', '#FFD9E6'); ctx.fillRect(0, 0, W, H);
+  const blobs = [
+    [220 + Math.sin(t * 0.21) * 90, 330 + Math.cos(t * 0.17) * 70, 520, '216,198,255'],
+    [900 + Math.cos(t * 0.16) * 80, 1040 + Math.sin(t * 0.2) * 110, 560, '255,214,180'],
+    [260 + Math.sin(t * 0.13 + 2) * 110, 1640 + Math.cos(t * 0.19) * 80, 600, '255,176,208'],
+  ];
+  for (const [x, y, r, rgb] of blobs) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},0.75)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // 水玉(ゆっくり流れる)
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  const step = 108, off = (t * 14) % step;
+  for (let j = -1; j * step < H + step; j++) for (let i = -1; i * step < W + step; i++) {
+    ctx.beginPath(); ctx.arc(i * step + (j % 2 ? step / 2 : 0) + off, j * step + off, 9, 0, 6.2832); ctx.fill();
+  }
+  for (const p of PETALS) {
+    const y = (p.y + p.v * t) % (H + 240) - 120;
+    petal(p.x + Math.sin(t * 0.8 + p.ph) * p.sway, y, p.size, p.rot + p.rv * t, p.a);
+  }
+}
+
+// ---------- 共通パーツ ----------
+function header(alpha = 1) {
+  const a = '女子大限定', b = '大学ランキング TOP10';
+  const wa = pillW(a, 38, 28), wb = tw(b, 40, HEAD);
+  const x = CX - (wa + 20 + wb) / 2;
+  pill(a, x, 178, 66, { size: 38, padX: 28, bg: C.pink, alpha });
+  text(b, x + wa + 20, 211 + 2, { size: 40, fam: HEAD, color: C.ink, base: 'middle', alpha });
+}
+// 10 → 1 の進行インジケーター
+function ladder(cur, lt) {
+  for (let i = 0; i < 10; i++) {
+    const r = 10 - i, x = 144 + i * 88, y = 322, p = pal(r);
+    if (r === cur) {
+      const s = 0.6 + 0.4 * easeBack(seg(lt, 0.1, 0.35));
+      circle(x, y, 46 * s, C.white); circle(x, y, 39 * s, p.main);
+      text(String(r), x, y + 3, { size: 40 * s, fam: HEAD, color: C.white, align: 'center', base: 'middle' });
+    } else if (r > cur) {
+      circle(x, y, 30, p.soft); text(String(r), x, y + 2, { size: 28, fam: HEAD, color: p.lo, align: 'center', base: 'middle', alpha: 0.75 });
+    } else {
+      circle(x, y, 30, C.white, 0.85); text('?', x, y + 2, { size: 28, fam: HEAD, color: C.ink3, align: 'center', base: 'middle' });
+    }
+  }
+}
+function crown(cx, cy, s, alpha) {
+  ctx.save(); setA(alpha); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(150,90,0,0.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = vgrad(-70, 50, '#FFE16B', '#E99A00'); ctx.strokeStyle = C.white; ctx.lineWidth = 10; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-110, 50); ctx.lineTo(-126, -48); ctx.lineTo(-58, 2); ctx.lineTo(0, -78); ctx.lineTo(58, 2); ctx.lineTo(126, -48); ctx.lineTo(110, 50); ctx.closePath();
+  ctx.stroke(); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = C.white; for (const [x, y] of [[-126, -52], [0, -84], [126, -52]]) { ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.2832); ctx.fill(); }
+  ctx.fillStyle = '#FF6FA5'; ctx.beginPath(); ctx.arc(0, 14, 14, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+function pin(x, y, s, color) {
+  ctx.save(); setA(1); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, -8, 12, Math.PI, 0); ctx.bezierCurveTo(12, 4, 4, 10, 0, 20); ctx.bezierCurveTo(-4, 10, -12, 4, -12, -8); ctx.fill();
+  ctx.fillStyle = C.white; ctx.beginPath(); ctx.arc(0, -8, 4.5, 0, 6.2832); ctx.fill(); ctx.restore();
+}
+const CONFETTI = (() => { const r = rng(5); return Array.from({ length: 110 }, () => ({ ang: -Math.PI / 2 + (r() - 0.5) * 2.6, v: 500 + r() * 900, w: 14 + r() * 16, h: 8 + r() * 10, rot: r() * 6.28, rv: (r() - 0.5) * 12, col: ['#FFD34D', '#FF86B6', '#9B82F3', '#5FD0C5', '#FFFFFF'][Math.floor(r() * 5)] })); })();
+function confetti(cx, cy, lt) {
+  if (lt < 0) return;
+  for (const p of CONFETTI) {
+    const drag = 1 - Math.exp(-lt * 2.2);
+    const x = cx + Math.cos(p.ang) * p.v * drag / 2.2, y = cy + Math.sin(p.ang) * p.v * drag / 2.2 + 260 * lt * lt;
+    const a = clamp(1.6 - lt * 0.55);
+    if (a <= 0 || y > H) continue;
+    ctx.save(); setA(a); ctx.translate(x, y); ctx.rotate(p.rot + p.rv * lt); ctx.scale(1, Math.cos(lt * 6 + p.rot));
+    ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+  }
+}
+
+// ---------- 字幕 ----------
+function caption(t) {
+  let cue = null;
+  for (let i = 0; i < TL.cues.length; i++) {
+    const c = TL.cues[i], nxt = TL.cues[i + 1];
+    const end = Math.min(c.end + 0.25, nxt ? nxt.start - 0.03 : DURATION);
+    if (t >= c.start - 0.04 && t < end) { cue = c; break; }
+  }
+  if (!cue) return;
+  GA = 1;
+  const size = 46, lines = wrap(cue.text, size, 800), lh = 66;
+  const w = Math.max(...lines.map(l => tw(l, size))) + 72, h = lines.length * lh + 44;
+  const p = easeOut(seg(t, cue.start - 0.04, 0.14)), cy = 1440;
+  at(CX, cy, 0.94 + 0.06 * p, 0, () => {
+    rrect(CX - w / 2, cy - h / 2, w, h, 30, C.ink, { alpha: 0.9 * p, shadow: { color: 'rgba(58,29,63,0.3)', blur: 24, y: 10 } });
+    lines.forEach((l, i) => text(l, CX, cy - (lines.length - 1) * lh / 2 + i * lh + 3, { size, color: C.white, align: 'center', base: 'middle', alpha: p }));
+  });
+}
+
+// ---------- シーン: タイトル ----------
+function sceneTitle(sc, lt) {
+  const l0 = sc.lines[0].start, l1 = sc.lines[1] ? sc.lines[1].start : 99;
+  // きらめき
+  const sp = [[150, 470, 34, 0], [930, 560, 46, 1.3], [200, 1130, 40, 2.1], [905, 1190, 30, 3.4], [540, 395, 26, 4.2], [96, 820, 24, 5.0], [985, 850, 28, 0.7]];
+  for (const [x, y, r, ph] of sp) { const k = 0.6 + 0.4 * Math.sin(lt * 3 + ph); sparkle(x, y, r * k * easeOut(seg(lt, 0.1 + ph * 0.05, 0.4)), ph % 2 > 1 ? '#FFD34D' : C.white, 0.95, lt * 0.5 + ph); }
+
+  // 「女子大限定」
+  let p = seg(lt, l0 - 0.3, 0.4);
+  if (p > 0) at(CX, 560, 0.5 + 0.5 * easeBack(p), -0.05, () => {
+    const w = pillW('女子大限定', 92, 56);
+    pill('女子大限定', CX - w / 2, 485, 150, { size: 92, padX: 56, fam: HEAD, bg: vgrad(485, 635, C.pinkHi, C.pinkLo), alpha: clamp(p * 2), stroke: C.white, sw: 10, shadow: { color: 'rgba(214,47,117,0.35)', blur: 30, y: 14 } });
+  });
+  // 「大学ランキング」
+  p = seg(lt, l0 + 0.8, 0.4);
+  if (p > 0) text('大学ランキング', CX, 820 + 50 * (1 - easeOut(p)), { size: 132, fam: HEAD, color: C.ink, align: 'center', alpha: clamp(p * 2), stroke: C.white, sw: 22, shadow: { color: 'rgba(58,29,63,0.2)', blur: 24, y: 12 } });
+  // 「TOP10」
+  p = seg(lt, l0 + 1.75, 0.45);
+  if (p > 0) at(CX, 1000, lerp(2.2, 1, easeBack(p)) * (1 + 0.015 * Math.sin(lt * 4)), 0, () => {
+    text('TOP10', CX, 1110, { size: 300, fam: HEAD, color: vgrad(880, 1110, '#FF8DBB', '#7B5BE6'), align: 'center', alpha: clamp(p * 2.5), ls: -4, stroke: C.white, sw: 30, shadow: { color: 'rgba(123,91,230,0.35)', blur: 36, y: 18 } });
+  });
+  // 注記
+  p = seg(lt, l1 - 0.15, 0.35);
+  if (p > 0) {
+    const s = '※入試難易度と一般的な評価にもとづく目安', w = pillW(s, 38, 34);
+    pill(s, CX - w / 2, 1206 + 20 * (1 - easeOut(p)), 76, { size: 38, padX: 34, bg: C.white, fg: C.ink2, alpha: p, shadow: { color: 'rgba(58,29,63,0.12)', blur: 18, y: 6 } });
+  }
+}
+
+// ---------- シーン: 順位 ----------
+function sceneRank(sc, lt, t) {
+  const r = sc.rank, p = pal(r), l0 = sc.lines[0].start;
+  const tNum = l0 - 0.12;                               // 順位の数字が出る
+  const tName = l0 + (r === 1 ? 1.05 : 0.62);           // 大学名が出る(「第◯位、」の後)
+  const tDesc = sc.lines[1] ? sc.lines[1].start - 0.12 : tName + 0.55;
+  header(); ladder(r, lt);
+
+  // 円盤 + 放射
+  const dcx = CX, dcy = 650, R = 262;
+  const dp = easeBack(seg(lt, tNum - 0.12, 0.4));
+  if (dp > 0) {
+    const ring = seg(lt, tNum, 0.6);
+    if (ring > 0 && ring < 1) { ctx.save(); setA((1 - ring) * 0.55); ctx.strokeStyle = p.main; ctx.lineWidth = 16 * (1 - ring) + 2; ctx.beginPath(); ctx.arc(dcx, dcy, R + ring * 240, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+    at(dcx, dcy, dp, 0, () => {
+      ctx.save(); setA(1); ctx.shadowColor = 'rgba(58,29,63,0.18)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+      ctx.fillStyle = vgrad(dcy - R, dcy + R, p.hi, p.lo); ctx.beginPath(); ctx.arc(dcx, dcy, R + 16, 0, 6.2832); ctx.fill(); ctx.restore();
+      circle(dcx, dcy, R, C.white);
+      ctx.save(); ctx.beginPath(); ctx.arc(dcx, dcy, R, 0, 6.2832); ctx.clip(); setA(0.55); ctx.fillStyle = p.soft;
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t * 0.25; ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.arc(dcx, dcy, R + 4, a, a + Math.PI / 12); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    });
+  }
+  // きらめき(上位 3 校は多め)
+  const sps = [[196, 470, 30, 0.3], [892, 500, 38, 1.7], [170, 860, 34, 3.1], [915, 835, 26, 4.4]];
+  sps.slice(0, r <= 3 ? 4 : 2).forEach(([x, y, rr, ph]) => { const k = 0.55 + 0.45 * Math.sin(lt * 3.2 + ph); sparkle(x, y, rr * k * easeOut(seg(lt, tNum + 0.1, 0.3)), r <= 3 ? p.hi : C.white, 0.95, lt * 0.6 + ph); });
+
+  // 第◯位
+  const np = seg(lt, tNum, 0.36);
+  if (np > 0) {
+    const num = String(r), nSize = num.length > 1 ? 330 : 380;
+    const wA = tw('第', 104, HEAD), wN = tw(num, nSize, HEAD, -6), wB = tw('位', 132, HEAD), gap = 10;
+    const x0 = CX - (wA + wN + wB + gap * 2) / 2, base = dcy + 128;
+    at(CX, dcy + 10, lerp(2.6, 1, easeBack(np)), 0, () => {
+      const al = clamp(np * 3);
+      text('第', x0, base - 14, { size: 104, fam: HEAD, color: C.ink, alpha: al, stroke: C.white, sw: 16 });
+      text(num, x0 + wA + gap, base, { size: nSize, fam: HEAD, ls: -6, color: vgrad(base - nSize * 0.78, base, p.hi, p.lo), alpha: al, stroke: C.white, sw: 26, shadow: { color: 'rgba(58,29,63,0.22)', blur: 26, y: 14 } });
+      text('位', x0 + wA + wN + gap * 2, base - 8, { size: 132, fam: HEAD, color: C.ink, alpha: al, stroke: C.white, sw: 18 });
+    });
+  }
+  if (r === 1) { const cp = seg(lt, tNum + 0.18, 0.4); if (cp > 0) crown(CX, dcy - R + 30, 0.76 * easeBack(cp), clamp(cp * 2)); }
+
+  // 大学名カード
+  const cp = seg(lt, tName, 0.34);
+  if (cp > 0) {
+    const e = easeOut(cp), y = 950 + 46 * (1 - e), h = 156;
+    let size = 100; while (tw(sc.name, size, HEAD) > 830) size -= 2;
+    rrect(70, y, W - 140, h, 44, C.white, { alpha: e, shadow: { color: 'rgba(58,29,63,0.16)', blur: 34, y: 14 } });
+    rrect(70, y, 22, h, 0, p.main, { alpha: 0 });
+    ctx.save(); rpath(70, y, W - 140, h, 44); ctx.clip(); setA(e); ctx.fillStyle = vgrad(y, y + h, p.hi, p.lo); ctx.fillRect(70, y, 26, h); ctx.restore();
+    text(sc.name, CX + 10, y + h / 2 + 4, { size, fam: HEAD, color: C.ink, align: 'center', base: 'middle', alpha: e });
+  }
+  // タグ
+  const tp = seg(lt, tName + 0.18, 0.3);
+  if (tp > 0) {
+    const e = easeOut(tp), y = 1132 + 24 * (1 - e), h = 68, sz = 38;
+    const kindBg = sc.kind === '国立' ? C.teal : C.violet;
+    const tags = [{ s: sc.kind, bg: kindBg, fg: C.white, pad: 34 }, { s: sc.pref, bg: C.white, fg: C.ink, pad: 30, pin: true }];
+    if (sc.group === '御三家') tags.push({ s: '女子大御三家', bg: '#FFF0BF', fg: '#8A5A00', pad: 30 });
+    if (sc.group === '関西') tags.push({ s: '関西', bg: '#E4F6F0', fg: '#0B6B5A', pad: 30 });
+    const ws = tags.map(g => tw(g.s, sz) + g.pad * 2 + (g.pin ? 36 : 0)), total = ws.reduce((a, b) => a + b, 0) + 18 * (tags.length - 1);
+    let x = CX - total / 2;
+    tags.forEach((g, i) => {
+      rrect(x, y, ws[i], h, h / 2, g.bg, { alpha: e, shadow: { color: 'rgba(58,29,63,0.1)', blur: 12, y: 4 } });
+      if (g.pin) { ctx.save(); GA *= e; pin(x + g.pad + 8, y + h / 2 - 3, 1.15, C.pink); GA /= e || 1; ctx.restore(); }
+      text(g.s, x + g.pad + (g.pin ? 36 : 0), y + h / 2 + 2, { size: sz, color: g.fg, base: 'middle', alpha: e });
+      x += ws[i] + 18;
+    });
+  }
+  // ひとこと(マーカー付き)
+  const dp2 = seg(lt, tDesc, 0.4);
+  if (dp2 > 0) {
+    let size = 56; while (tw(sc.desc, size) > 900) size -= 2;
+    const w = tw(sc.desc, size), y = 1292;
+    rrect(CX - w / 2 - 14, y - 20, (w + 28) * easeOut(dp2), 30, 10, C.marker, { alpha: 0.95 });
+    text(sc.desc, CX, y, { size, color: C.ink, align: 'center', alpha: clamp(dp2 * 2.5) });
+  }
+  if (r === 1) confetti(CX, dcy, lt - tNum - 0.05);
+}
+
+// ---------- シーン: まとめ ----------
+function sceneOutro(sc, lt) {
+  header();
+  text('TOP10 まとめ', CX, 338, { size: 76, fam: HEAD, color: C.ink, align: 'center', alpha: easeOut(seg(lt, 0.05, 0.3)), stroke: C.white, sw: 14 });
+  const x = 90, y0 = 384, w = W - 180, rowH = 62, h = rowH * 10 + 32;
+  const cp = easeOut(seg(lt, 0.08, 0.35));
+  rrect(x, y0 + 30 * (1 - cp), w, h, 40, C.white, { alpha: cp, shadow: { color: 'rgba(58,29,63,0.16)', blur: 34, y: 14 } });
+  RANKS.forEach((s, i) => {
+    const p = easeOut(seg(lt, 0.22 + i * 0.07, 0.3)); if (p <= 0) return;
+    const y = y0 + 16 + i * rowH + rowH / 2, pl = pal(s.rank), dx = 40 * (1 - p);
+    if (i % 2 === 0) rrect(x + 16, y - rowH / 2 + 3, w - 32, rowH - 6, 18, '#FFF3F7', { alpha: p });
+    circle(x + 66 + dx, y, 24, pl.main, p);
+    text(String(s.rank), x + 66 + dx, y + 2, { size: s.rank === 10 ? 26 : 30, fam: HEAD, color: C.white, align: 'center', base: 'middle', alpha: p });
+    text(s.name, x + 112 + dx, y + 3, { size: 42, fam: HEAD, color: C.ink, base: 'middle', alpha: p });
+    const kw = pillW(s.kind, 26, 18);
+    pill(s.kind, x + w - 36 - kw, y - 21, 42, { size: 26, padX: 18, bg: s.kind === '国立' ? C.teal : C.violet, alpha: p });
+  });
+  // 注意点
+  const bx = CX - (Math.max(...sc.notes.map(n => tw(n, 40))) + 62) / 2;
+  sc.notes.forEach((n, i) => {
+    const ls = sc.lines[i] ? sc.lines[i].start : 0.5 + i * 0.5;
+    const p = easeOut(seg(lt, ls - 0.1, 0.3)); if (p <= 0) return;
+    const y = 1088 + i * 70, dx = 30 * (1 - p);
+    circle(bx + 20 + dx, y, 21, C.pink, p);
+    ctx.save(); setA(p); ctx.strokeStyle = C.white; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(bx + 10 + dx, y + 1); ctx.lineTo(bx + 18 + dx, y + 9); ctx.lineTo(bx + 31 + dx, y - 8); ctx.stroke(); ctx.restore();
+    text(n, bx + 62 + dx, y + 3, { size: 40, color: C.ink, base: 'middle', alpha: p });
+  });
+  text('ナレーション  ' + TL.voice, CX, 1308, { size: 32, color: C.ink2, align: 'center', base: 'middle', alpha: easeOut(seg(lt, 0.5, 0.4)) });
+}
+
+// ---------- メイン ----------
+function render(t, opt = {}) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  background(t);
+  const idx = Math.max(0, TL.scenes.findLastIndex(s => t >= s.start));
+  const sc = TL.scenes[idx], lt = t - sc.start, last = idx === TL.scenes.length - 1;
+  const fin = easeOut(seg(lt, 0, 0.2)), fout = last ? 0 : easeIn(seg(lt, sc.dur - 0.16, 0.16));
+  ctx.save();
+  GA = Math.min(fin, 1 - fout);
+  if (sc.type !== 'title' || fout > 0) ctx.translate(0, 26 * (1 - fin) - 34 * fout);
+  if (sc.type === 'title') sceneTitle(sc, lt);
+  else if (sc.type === 'rank') sceneRank(sc, lt, t);
+  else sceneOutro(sc, lt);
+  ctx.restore();
+  GA = 1;
+  if (opt.caption !== false) caption(t);
+  if (sc.type !== 'outro') text(TL.voice, CX, 1566, { size: 28, color: C.ink2, align: 'center', base: 'middle', alpha: 0.75 });
+  // 進行バー
+  rrect(0, H - 10, W * t / DURATION, 10, 0, C.pink, { alpha: 0.9 });
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+window.READY = Promise.all([document.fonts.load('100px "Head"', '女子大限定 TOP10'), document.fonts.load('46px "Body"', '女子大学')]).then(() => document.fonts.ready);
+
+// ブラウザで直接開いたときはプレビュー再生(?t=12.3 で静止フレーム)
+window.READY.then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>
