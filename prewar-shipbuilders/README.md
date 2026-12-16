@@ -35,6 +35,7 @@ python3 mix.py              # BGM とミックスして完成版を書き出す
 
 - `narrate.py` … 原稿(`LINES`)と読み・アクセント辞書(`WORDS`)。文ごとに合成し、語りの位置を `timing.js` に書き出す。映像はこの時刻に合わせて動くので、原稿を変えたら `narrate.py` → `capture.js` → `mix.py` の順に実行する。`python3 narrate.py --kana` で読みだけ確認できる
 - `render.html` … Canvas で `render(t)` が時刻 t のフレームを描く。ショットの並びは `SHOTS`。`node serve.js` でブラウザ確認、`node shot.js 出力先 秒…` で静止画を書き出せる
+- `thumb.html` / `thumb.js` … サムネイル(1080×1920)。`node thumb.js` で `output/thumbnail.jpg` を書き出す
 - `bgm.py` / `mix.py` … BGM は numpy で合成した自作曲(権利表記不要)。語りの間は自動で音量を下げる
 - 必要なもの: Node.js + Playwright(Chromium)、ffmpeg、Python 3(numpy, Pillow)、VOICEVOX CORE 0.17 系と音声モデル `0.vvm`(四国めたん)。パスは `VOICEVOX_ORT` / `VOICEVOX_VVMS` / `VOICEVOX_DICT` で指定
 

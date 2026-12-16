@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サムネイル</title>
+<link rel="stylesheet" href="node_modules/@fontsource/noto-serif-jp/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css">
+<style>
+  /* サムネイル(1080×1920)。主要な文字は中央の 4:5 / 1:1 切り抜きに収まる位置に置く */
+  html,body{margin:0;background:#0b0d11;}
+  #t{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0b0d11;font-family:"Noto Serif JP",serif;font-weight:900;color:#f4f1ea;}
+  .hero{position:absolute;left:0;top:150px;width:1080px;height:1290px;background:url(photos/musashi_1942.jpg) 56% 0/auto 100% no-repeat;filter:contrast(1.12) brightness(0.92) sepia(0.18);}
+  .shade{position:absolute;inset:0;background:
+    linear-gradient(180deg,#0b0d11 0,#0b0d11 150px,rgba(11,13,17,0) 330px),
+    linear-gradient(180deg,rgba(11,13,17,0) 760px,rgba(11,13,17,0.82) 1010px,#0b0d11 1400px);}
+  .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 45%,rgba(0,0,0,0.55) 100%);}
+  .top{position:absolute;left:0;right:0;top:54px;text-align:center;font-size:54px;letter-spacing:10px;color:#f2c24b;}
+  .top:before,.top:after{content:"";display:inline-block;width:110px;height:4px;background:#c8362f;vertical-align:middle;margin:0 26px;}
+  .l{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:26px rgba(0,0,0,0.9);text-shadow:0 10px 30px rgba(0,0,0,0.8);}
+  .l1{top:940px;font-size:172px;letter-spacing:6px;}
+  .l2{top:1140px;font-size:190px;color:#f2c24b;letter-spacing:0;}
+  .q{position:absolute;left:50%;top:1452px;transform:translateX(-50%);background:#c8362f;padding:10px 40px 16px;font-size:68px;white-space:nowrap;letter-spacing:2px;box-shadow:0 10px 30px rgba(0,0,0,0.6);}
+  .stamp{position:absolute;left:770px;top:520px;width:230px;height:230px;box-sizing:border-box;border:12px solid #c8362f;outline:4px solid #c8362f;outline-offset:8px;color:#c8362f;
+    font-size:92px;line-height:100px;text-align:center;padding-top:4px;transform:rotate(-8deg);background:rgba(239,230,210,0.9);box-shadow:0 8px 26px rgba(0,0,0,0.5);}
+  .strip{position:absolute;left:30px;right:30px;top:1610px;display:flex;gap:16px;}
+  .strip div{flex:1;height:250px;position:relative;background-size:cover;background-position:center;border:3px solid rgba(244,241,234,0.5);filter:sepia(0.18);}
+  .strip span{position:absolute;left:0;right:0;bottom:0;background:rgba(6,8,12,0.78);text-align:center;font-size:40px;padding:4px 0 8px;}
+  .strip b{color:#f2c24b;}
+</style>
+</head>
+<body>
+<div id="t">
+  <div class="hero"></div>
+  <div class="shade"></div>
+  <div class="vig"></div>
+  <div class="top">戦前日本の造船会社</div>
+  <div class="stamp">三菱<br>長崎</div>
+  <div class="l l1">戦艦武蔵は</div>
+  <div class="l l2">民間生まれ</div>
+  <div class="q">あの軍艦は、どこ生まれ?</div>
+  <div class="strip">
+    <div style="background-image:url(photos/zuikaku_1941.jpg);background-position:70% 50%"><span>瑞鶴は<b>?</b></span></div>
+    <div style="background-image:url(photos/ikazuchi_1936.jpg)"><span>雷は<b>?</b></span></div>
+    <div style="background-image:url(photos/yamato_trial.jpg);background-position:50% 50%"><span>大和は<b>?</b></span></div>
+    <div style="background-image:url(photos/hikawa_1.jpg)"><span>氷川丸は<b>?</b></span></div>
+  </div>
+</div>
+</body>
+</html>
