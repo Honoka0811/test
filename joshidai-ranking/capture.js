@@ -2,7 +2,7 @@
 // 使い方:
 //   node capture.js [出力mp4]            無音版の動画を書き出す
 //   node capture.js --frames 1.5,8.2 dir  指定時刻の静止画(確認用)を dir に書き出す
-//   node capture.js --thumb out.png       サムネイル(字幕なしのタイトル画面)を書き出す
+//   node capture.js --thumb out.png       サムネイル(render.html の renderThumb。専用デザイン)を書き出す
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -44,7 +44,8 @@ function serve() {
   }
   if (args[0] === '--thumb') {
     const out = args[1] || path.join(__dirname, 'output', 'thumbnail.png');
-    fs.writeFileSync(out, await shot(titleEnd - 0.4, { caption: false }));
+    const url = await page.evaluate(() => { window.renderThumb(); return document.getElementById('c').toDataURL('image/png'); });
+    fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
     await browser.close(); srv.close();
     console.log('wrote', out);
     return;

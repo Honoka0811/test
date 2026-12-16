@@ -426,12 +426,38 @@ function render(t, opt = {}) {
   // 進行バー
   rrect(0, H - 10, W * t / DURATION, 10, 0, C.pink, { alpha: 0.9 });
 }
+
+// ---------- サムネイル(動画のフレームではなく専用デザイン。?thumb で表示) ----------
+// フィードでは中央 4:5(y 285〜1635)に切り抜かれることがあるので、文字はその内側に置く
+function renderThumb() {
+  background(3.2); GA = 1;
+  const cards = [[7, 200, 338, -0.10, 380, 222], [2, 880, 344, 0.09, 380, 222], [4, 540, 286, 0.02, 450, 264],
+                 [5, 196, 1622, 0.07, 352, 206], [3, 884, 1628, -0.08, 352, 206], [8, 540, 1598, -0.02, 400, 234]];
+  for (const [rk, cx, cy, rot, w, h] of cards) if (PH[rk]) at(cx, cy, 1, rot, () => photoCard(rk, cx - w / 2, cy - h / 2, w, h, { r: 18, border: 11 }));
+  for (const [x, y, r, col, rot] of [[92, 590, 34, C.white, 0.2], [985, 640, 44, '#FFD34D', 0.5], [70, 1010, 28, '#FFD34D', 0.1], [1010, 1000, 30, C.white, 0.7], [150, 1330, 40, C.white, 0.4], [945, 1425, 34, '#FFD34D', 0.3]]) sparkle(x, y, r, col, 0.95, rot);
+  at(CX, 612, 1, -0.05, () => {
+    const w = tw('女子大限定', 104, HEAD) + 120;
+    pill('女子大限定', CX - w / 2, 530, 164, { size: 104, padX: 60, fam: HEAD, bg: vgrad(530, 694, C.pinkHi, C.pinkLo), stroke: C.white, sw: 12, shadow: { color: 'rgba(214,47,117,0.4)', blur: 30, y: 14 } });
+  });
+  text('大学ランキング', CX, 872, { size: 140, fam: HEAD, color: C.ink, align: 'center', stroke: C.white, sw: 24, shadow: { color: 'rgba(58,29,63,0.22)', blur: 24, y: 12 } });
+  text('TOP10', CX, 1166, { size: 324, fam: HEAD, color: vgrad(925, 1166, '#FF8DBB', '#7B5BE6'), align: 'center', ls: -4, stroke: C.white, sw: 32, shadow: { color: 'rgba(123,91,230,0.4)', blur: 36, y: 18 } });
+  // フック
+  const hook = '1位はどこ?', hw = tw(hook, 92, HEAD) + 132;
+  at(CX, 1306, 1, 0.025, () => {
+    pill(hook, CX - hw / 2, 1232, 148, { size: 92, padX: 66, fam: HEAD, bg: vgrad(1232, 1380, '#FFE06A', '#F2A20C'), fg: C.ink, stroke: C.white, sw: 12, shadow: { color: 'rgba(160,100,0,0.4)', blur: 30, y: 14 } });
+    at(CX - hw / 2 + 26, 1222, 1, -0.32, () => crown(CX - hw / 2 + 26, 1222, 0.5, 1));
+  });
+  const ex = '＋ 番外編もあり', ew = tw(ex, 42) + 72;
+  pill(ex, CX - ew / 2, 1410, 74, { size: 42, padX: 36, bg: C.violet, fg: C.white, stroke: C.white, sw: 6, shadow: { color: 'rgba(90,63,203,0.3)', blur: 16, y: 6 } });
+}
+window.renderThumb = renderThumb;
 window.render = render; window.FPS = FPS; window.DURATION = DURATION;
 window.READY = Promise.all([document.fonts.load('100px "Head"', '女子大限定 TOP10'), document.fonts.load('46px "Body"', '女子大学'), loadPhotos()]).then(() => document.fonts.ready);
 
 // ブラウザで直接開いたときはプレビュー再生(?t=12.3 で静止フレーム)
 window.READY.then(() => {
   const q = new URLSearchParams(location.search);
+  if (q.has('thumb')) { renderThumb(); return; }
   if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
   if (navigator.webdriver) { render(0); return; }
   const t0 = performance.now();

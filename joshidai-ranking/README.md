@@ -42,7 +42,7 @@ cd joshidai-ranking
 | `python3 prepare_photos.py <元画像フォルダ>` | (写真を差し替えるときだけ)元画像をカードの比率にトリミングして `photos/<順位>.jpg` と `photos/credits.json` を作る。`build.sh` には含まれない |
 | `python3 narrate.py` | 原稿を 1 文ずつ VOICEVOX(四国めたん ノーマル, style 2, 話速 1.25)で合成し、その長さから `timeline.js`(シーン構成・字幕タイミング)と `output/narration.wav`、`output/subtitles_ja.srt` を生成 |
 | `node capture.js` | `render.html` を Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg(libx264)で `output/joshidai_ranking.mp4` に |
-| `node capture.js --thumb output/thumbnail.png` | サムネイル(字幕なしのタイトル画面) |
+| `node capture.js --thumb output/thumbnail.png` | サムネイル(専用デザイン。`render.html` の `renderThumb()`) |
 | `python3 mix.py` | ナレーション + BGM(発話中は自動で音量を下げる)+ 効果音(順位発表のベル、1位のファンファーレ)をミックスして動画に合成 |
 | `./export_upload.sh` | -14 LUFS に正規化し、ステレオ AAC で `upload/` に書き出し |
 
