@@ -452,26 +452,38 @@ const SCENE = {
     ctx.restore();
   },
 
-  // 2a. 斜めから見たセルの並び: ワード線・ビット線と、端の回路
+  // 2a. 斜めから見たセルの並び: ワード線・ビット線と、端の回路。最後に断面図の切る向きを示す
+  // 配置は実物(6F²)に合わせている: 斜めの島(素子領域)1つにスイッチが2つ。中央でビット線に、両端でキャパシタにつながる
   array(lt, s) {
     header('しくみ', '信号は端から送る', '斜めから見たセルの並び(模式図)', lt);
-    const c = i => s.c(i), N = 4, SEL = 1, BITS = [1, 0, 1, 1], cy = ISO.cy, HC = 2.4;
+    const c = i => s.c(i), NW = 4, SEL = 1, BLY = [.7, 2.0, 3.3], DY = .38, BITS = [1, 0, 1], cy = ISO.cy, HC = 2.4;
     const xray = eio(seg(lt, c(2) - 0.1, 0.7));                                   // キャパシタを透かす
     const wGlow = seg(lt, c(3), 0.3) * (1 - seg(lt, c(4) - 0.1, 0.5)), bGlow = seg(lt, c(4), 0.3) * (1 - seg(lt, c(5) + 1.2, 0.5));
     const lW = eo(seg(lt, c(3), 0.4)), lB = eo(seg(lt, c(4), 0.4));
     const gDrv = eo(seg(lt, c(6), 0.7)), lDrv = eo(seg(lt, c(7) - 0.1, 0.4));
     const gSA = eo(seg(lt, c(8), 0.7)), lSA = eo(seg(lt, c(9) - 0.1, 0.4));
-    const sel = eo(seg(lt, c(10), 0.3)), pulse = eio(seg(lt, c(10) + 0.2, 1.3));    // 選んだワード線を信号が走る
-    const open = eo(seg(lt, c(11), 0.5));                                         // その行のスイッチが開く
-    const wr = eo(seg(lt, c(15), 0.4));                                           // 書き込みに切り替え
-    const flowR = seg(lt, c(12) - 0.1, 0.4) * (1 - wr), flowW = seg(lt, c(16) - 0.3, 0.4);
-    const sense = eo(seg(lt, c(14) - 0.2, 0.5)), written = eo(seg(lt, c(17) - 0.2, 0.7));
-    const bit = j => (j === 1 && written > .5) ? 1 : BITS[j];
+    const cut = eio(seg(lt, c(19) - 0.1, 0.9)), sig = 1 - seg(lt, c(19) - 0.4, 0.4);      // 最後: 切る向きを示す(信号の表示は消す)
+    const sel = eo(seg(lt, c(10), 0.3)) * sig, pulse = eio(seg(lt, c(10) + 0.2, 1.3));    // 選んだワード線を信号が走る
+    const open = eo(seg(lt, c(11), 0.5)) * sig;                                   // その行のスイッチが開く
+    const wr = eo(seg(lt, c(16), 0.4));                                           // 書き込みに切り替え
+    const up1 = seg(lt, c(12) - 0.1, 0.4) * (1 - wr) * sig, dn0 = seg(lt, c(13) - 0.1, 0.4) * (1 - wr) * sig;
+    const flowW = seg(lt, c(17) - 0.3, 0.4) * sig;
+    const sense = eo(seg(lt, c(15) - 0.3, 0.5)), written = eo(seg(lt, c(18) - 0.2, 0.7));
+    const bit = n => (n === 1 && written > .5) ? 1 : BITS[n];
+    // 島とセルの一覧。島の中心は (cx, ビット線)。左端は (cx-1, y-DY)、右端は (cx+1, y+DY)
+    const islands = [], cells = [];
+    BLY.forEach((y, n) => (n % 2 ? [1, 3] : [0, 2, 4]).forEach(cx => {
+      const L = cx >= 1, R = cx <= 3, isl = { n, cx, y, a: L ? [cx - 1, y - DY] : [cx, y], b: R ? [cx + 1, y + DY] : [cx, y] };
+      islands.push(isl);
+      if (L) cells.push({ n, cx, y, wl: cx - 1, x: cx - 1, yy: y - DY, isl });
+      if (R) cells.push({ n, cx, y, wl: cx, x: cx + 1, yy: y + DY, isl });
+    }));
+    const selCells = cells.filter(q => q.wl === SEL), cutIsl = islands.find(q => q.n === 2 && q.cx === 2);
     // --- シリコン基板(手前の角を切り欠いた L 字)。上面を透かして、中に埋まったワード線を見せる ---
     const E0 = -.35, E1 = 4.4, E2 = 5.8, ZB = -.78, SI = '#3F5B8E', WZ0 = -.56, WZ1 = -.15, WW = .14;
     const topPoly = [IP(E0, E0), IP(E2, E0), IP(E2, E1), IP(E1, E1), IP(E1, E2), IP(E0, E2)];
     quad(topPoly, '#1B2A4B');
-    for (let i = 0; i < N; i++) isoBox(i + .5 - WW, i + .5 + WW, -.1, E2, WZ0, WZ1, '#E0A63C');      // ワード線(溝の中の金属)
+    for (let i = 0; i < NW; i++) isoBox(i + .5 - WW, i + .5 + WW, -.1, E2, WZ0, WZ1, '#E0A63C');     // ワード線(溝の中の金属)
     quad([IP(E0, E2, ZB), IP(E1, E2, ZB), IP(E1, E2), IP(E0, E2)], shade(SI, .62));
     quad([IP(E1, E1, ZB), IP(E1, E2, ZB), IP(E1, E2), IP(E1, E1)], shade(SI, .42));
     quad([IP(E1, E1, ZB), IP(E2, E1, ZB), IP(E2, E1), IP(E1, E1)], shade(SI, .62));
@@ -484,18 +496,23 @@ const SCENE = {
       for (let k = 1; k < 8; k++) { const an = k * Math.PI / 8; pts.push(IP(x - w * Math.cos(an), E2, z1 + rz - rz * Math.sin(an))); }
       pts.push(IP(x + w, E2, z1 + rz), IP(x + w, E2, z0)); return pts;
     };
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < NW; i++) {
       const x = i + .5;
       quad(uPts(x, WW + .045, 0, WZ0 - .06), C.ox); quad(uPts(x, WW, 0, WZ0), C.cap); quad(uPts(x, WW, WZ1, WZ0), '#FFC663');
     }
-    // --- 素子領域(スイッチ): ビット線の下からキャパシタの柱の下へ、ワード線を斜めにまたぐ ---
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      const p0 = IP(i + 1, j + 1), p1 = IP(i + .1, j + .5), on = i === SEL ? open : 0;
+    // --- 島(素子領域): ワード線を斜めにまたぐ。ワード線との交点がスイッチ ---
+    islands.forEach(q => {
+      const p0 = IP(q.a[0], q.a[1]), p1 = IP(q.b[0], q.b[1]), hot = q === cutIsl ? cut : 0;
       ln(p0[0], p0[1], p1[0], p1[1], '#2C8088', 11, .9);
-      if (on > 0) { ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 16; ln(p0[0], p0[1], p1[0], p1[1], C.charge, 9, on * (.75 + .25 * Math.sin(lt * 7))); ctx.restore(); }
-    }
+      if (hot > 0) { ctx.save(); ctx.shadowColor = C.amber; ctx.shadowBlur = 18; ln(p0[0], p0[1], p1[0], p1[1], '#FFE29A', 11, hot); ctx.restore(); }
+    });
+    selCells.forEach(q => {                                                       // 選んだ行: 開いたスイッチ(島の片側)を光らせる
+      if (open <= 0) return;
+      const p0 = IP(q.x, q.yy), p1 = IP(q.cx, q.y);
+      ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 16; ln(p0[0], p0[1], p1[0], p1[1], C.charge, 9, open * (.75 + .25 * Math.sin(lt * 7))); ctx.restore();
+    });
     // --- ワード線の強調と、選んだ1本を走る信号(金属の上面を光らせる) ---
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < NW; i++) {
       const x = i + .5, q = (y0, y1) => [IP(x - WW, y0, WZ1), IP(x + WW, y0, WZ1), IP(x + WW, y1, WZ1), IP(x - WW, y1, WZ1)];
       if (wGlow > 0) {
         ctx.save(); ctx.shadowColor = C.amber; ctx.shadowBlur = 22; const al = wGlow * (.7 + .3 * Math.sin(lt * 8 - i));
@@ -503,24 +520,21 @@ const SCENE = {
       }
       if (i === SEL && pulse > 0) { ctx.save(); ctx.shadowColor = C.amber; ctx.shadowBlur = 26; quad(q(4.95 - 5.05 * pulse, 4.95), '#FFF0BF', sel); ctx.restore(); }
     }
-    // --- ビット線(基板の上。x 方向 = 右手前へ)と、基板へ下ろす足 ---
-    for (let j = 0; j < N; j++) {
-      const y = j + .5;
-      for (let i = 0; i < N; i++) isoBox(i + .02, i + .18, y - .08, y + .08, 0, .26, shade(C.bl, .7));
+    // --- ビット線(基板の上。x 方向 = 右手前へ)と、島の中央へ下ろす足 ---
+    BLY.forEach((y, n) => {
+      islands.filter(q => q.n === n).forEach(q => isoBox(q.cx - .08, q.cx + .08, y - .08, y + .08, 0, .26, shade(C.bl, .7)));
       isoBox(-.1, 4.95, y - .11, y + .11, .25, .45, C.bl);
-      if (bGlow > 0) { ctx.save(); ctx.shadowColor = C.bl; ctx.shadowBlur = 22; quad([IP(-.1, y - .11, .45), IP(4.95, y - .11, .45), IP(4.95, y + .11, .45), IP(-.1, y + .11, .45)], '#D6F1FF', bGlow * (.7 + .3 * Math.sin(lt * 8 - j))); ctx.restore(); }
-    }
+      if (bGlow > 0) { ctx.save(); ctx.shadowColor = C.bl; ctx.shadowBlur = 22; quad([IP(-.1, y - .11, .45), IP(4.95, y - .11, .45), IP(4.95, y + .11, .45), IP(-.1, y + .11, .45)], '#D6F1FF', bGlow * (.7 + .3 * Math.sin(lt * 8 - n))); ctx.restore(); }
+    });
     // --- キャパシタ(奥から順に描く)。途中から透かして、下の線を見せる ---
-    const cells = [];
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cells.push([i, j]);
-    cells.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
-    cells.forEach(([i, j]) => {
-      const g = back(seg(lt, 0.25 + (i + j) * 0.09, 0.55)), isSel = i === SEL ? sel : 0;
+    cells.slice().sort((p, q) => (p.x + p.yy) - (q.x + q.yy)).forEach(q => {
+      const g = back(seg(lt, 0.25 + (q.x + q.yy) * 0.09, 0.55)), isSel = q.wl === SEL ? sel : 0, isCut = q.isl === cutIsl ? cut : 0;
       if (g <= 0) return;
-      isoCyl(i + 1, j + 1, 0, .6, .085, C.plug, 1);
-      const charged = i === SEL && bit(j) ? isSel : 0;
-      const col = charged > .5 ? '#5FE6BA' : '#9FB3D6';
-      isoCyl(i + 1, j + 1, .6, .6 + HC * Math.min(g, 1.04), .27, col, lerp(lerp(1, .15, xray), charged ? .5 : .15, isSel), xray * lerp(.45, .9, isSel));
+      isoCyl(q.x, q.yy, 0, .6, .085, C.plug, 1);
+      const charged = q.wl === SEL && bit(q.n) ? isSel : 0;
+      const col = charged > .5 ? '#5FE6BA' : isCut > .5 ? '#C9D6F2' : '#9FB3D6';
+      const al = lerp(lerp(lerp(1, .15, xray), charged ? .5 : .15, isSel), .55, isCut);
+      isoCyl(q.x, q.yy, .6, .6 + HC * Math.min(g, 1.04), .27, col, al, xray * lerp(.45, .9, Math.max(isSel, isCut)));
     });
     T('キャパシタ 1本 ＝ 1ビット', 540, cy - 172, { size: 32, w: 900, color: C.ink, align: 'center', base: 'middle', alpha: eo(seg(lt, c(1), 0.4)) * (1 - seg(lt, c(2) - 0.2, 0.4)) });
     // --- 端の回路: 行を選ぶ回路(ワード線側)と、センスアンプ(ビット線側) ---
@@ -528,7 +542,7 @@ const SCENE = {
     if (gDrv > 0) {
       isoBox(.05, 3.95, 4.95, 5.65, 0, BH * gDrv, '#2B2A22');
       quad([IP(.05, 4.95, BH * gDrv), IP(3.95, 4.95, BH * gDrv), IP(3.95, 5.65, BH * gDrv), IP(.05, 5.65, BH * gDrv)], '#3A3320', gDrv, C.amber, 3);
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < NW; i++) {
         const lit = i === SEL ? sel : 0, z = BH * gDrv + .001;
         ctx.save(); if (lit > 0) { ctx.shadowColor = C.amber; ctx.shadowBlur = 24 * lit; }
         quad([IP(i + .3, 5.05, z), IP(i + .7, 5.05, z), IP(i + .7, 5.4, z), IP(i + .3, 5.4, z)], lit > .5 ? '#FFE9A8' : '#7A5B1F', gDrv); ctx.restore();
@@ -537,11 +551,12 @@ const SCENE = {
     if (gSA > 0) {
       isoBox(4.95, 5.65, .05, 3.95, 0, BH * gSA, '#1D2A36');
       quad([IP(4.95, .05, BH * gSA), IP(5.65, .05, BH * gSA), IP(5.65, 3.95, BH * gSA), IP(4.95, 3.95, BH * gSA)], '#1F3447', gSA, C.bl, 3);
-      for (let j = 0; j < N; j++) {
-        const z = BH * gSA + .001, rd = sense * (1 - wr) * BITS[j], lit = Math.max(rd, flowW);
+      BLY.forEach((y, n) => {
+        const z = BH * gSA + .001, lit = Math.max(sense * (1 - wr) * sig, flowW);
+        const colLit = wr > .5 ? '#D6F1FF' : BITS[n] ? '#B8FBE4' : '#B9C6E0';
         ctx.save(); if (lit > 0) { ctx.shadowColor = wr > .5 ? C.bl : C.charge; ctx.shadowBlur = 24 * lit; }
-        quad([IP(5.05, j + .3, z), IP(5.4, j + .3, z), IP(5.4, j + .7, z), IP(5.05, j + .7, z)], lit > .5 ? (wr > .5 ? '#D6F1FF' : '#B8FBE4') : '#245A78', gSA); ctx.restore();
-      }
+        quad([IP(5.05, y - .22, z), IP(5.4, y - .22, z), IP(5.4, y + .22, z), IP(5.05, y + .22, z)], lit > .5 ? colLit : '#245A78', gSA); ctx.restore();
+      });
     }
     // --- ラベル ---
     const lead = (pts, col, al) => { poly(pts, col, 3, al * .9); const e = pts[pts.length - 1]; dot(e[0], e[1], 7, col, al); };
@@ -551,58 +566,82 @@ const SCENE = {
     T('切り口', 60, cy + 296, { size: 26, w: 900, color: C.amber, base: 'middle', alpha: lW * (1 - lDrv) });
     T('ビット線', 1010, cy - 114, { size: 44, w: 900, color: C.bl, align: 'right', base: 'middle', alpha: lB });
     T('シリコンの上を走る', 1008, cy - 70, { size: 26, w: 700, color: C.ink2, align: 'right', base: 'middle', alpha: lB });
-    lead([[956, cy - 48], IP(4.25, .5, .45)], C.bl, lB);
+    lead([[956, cy - 48], IP(4.25, BLY[0], .45)], C.bl, lB);
     const subL = sel > .5 ? '選んだ1本だけをオン' : 'ワード線ドライバ';
     T('行を選ぶ回路', 70, cy + 426, { size: 42, w: 900, color: C.amber, base: 'middle', alpha: lDrv });
     T(subL, 72, cy + 470, { size: 27, w: sel > .5 ? 900 : 700, color: sel > .5 ? C.ink : C.ink2, base: 'middle', alpha: lDrv });
     lead([[327, cy + 400], [327, cy + 314]], C.amber, lDrv);
-    const subR = wr > .5 ? 'ビット線に電圧をかける' : sense > .5 ? 'わずかな変化を増幅' : '読み書きの回路';
+    const rdOn = sense * sig > .5 && wr <= .5, wrOn = wr * sig > .5;
+    const subR = wrOn ? 'ビット線に電圧をかける' : rdOn ? 'わずかな変化を増幅' : '読み書きの回路';
     T('センスアンプ', 1010, cy + 426, { size: 42, w: 900, color: C.bl, align: 'right', base: 'middle', alpha: lSA });
-    T(subR, 1008, cy + 470, { size: 27, w: (wr > .5 || sense > .5) ? 900 : 700, color: (wr > .5 || sense > .5) ? C.ink : C.ink2, align: 'right', base: 'middle', alpha: lSA });
-    lead([[780, cy + 400], [780, cy + 306]], C.bl, lSA);
+    T(subR, 1008, cy + 470, { size: 27, w: (wrOn || rdOn) ? 900 : 700, color: (wrOn || rdOn) ? C.ink : C.ink2, align: 'right', base: 'middle', alpha: lSA });
+    lead([[805, cy + 400], [805, cy + 292]], C.bl, lSA);
     // --- 信号の動き(手前のものに隠れないよう、いちばん上に重ねる) ---
     if (sel > 0 && pulse < 1) { const h = IP(SEL + .5, 4.95 - 5.05 * pulse, WZ1); ctx.save(); ctx.shadowColor = C.amber; ctx.shadowBlur = 24; dot(h[0], h[1], 11, '#FFF7DA', sel); ctx.restore(); }
-    for (let j = 0; j < N; j++) {
-      const path = [IP(SEL + 1, j + 1, 1.5), IP(SEL + 1, j + 1, 0), IP(SEL + .1, j + .5, 0), IP(SEL + .1, j + .5, .45), IP(5.0, j + .5, .45)];
-      if (flowR > 0 && BITS[j]) {
+    const ring = (x, y, r, col, al) => { if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); };
+    selCells.forEach(q => {
+      const n = q.n, stub = [IP(q.x, q.yy, 1.5), IP(q.x, q.yy, 0), IP(q.cx, q.y, 0), IP(q.cx, q.y, .45)], line = [IP(q.cx, q.y, .45), IP(5.0, q.y, .45)];
+      const full = stub.concat([line[1]]);
+      if (up1 > 0 && BITS[n]) {                                                   // 「1」: 電荷がビット線へ出て、電圧が少し上がる
         ctx.save(); ctx.shadowColor = C.charge; ctx.shadowBlur = 16;
-        poly(path, C.charge, 5, flowR * .45);
+        poly(full, C.charge, 5, up1 * .45);
         const reach = seg(lt, c(12), 1.6);
-        for (let k = 0; k < 7; k++) { const u = ((lt - c(12)) * .42 + k / 7) % 1; if (u <= reach) { const p = along(path, u); dot(p[0], p[1], 8, '#E9FFF8', flowR); } }
+        for (let k = 0; k < 7; k++) { const u = ((lt - c(12)) * .42 + k / 7) % 1; if (u <= reach) { const p = along(full, u); dot(p[0], p[1], 8, '#E9FFF8', up1); } }
         ctx.restore();
+      }
+      if (dn0 > 0 && !BITS[n]) {                                                  // 「0」: ビット線からセルへ電荷が入り、電圧が少し下がる
+        const back_ = stub.slice().reverse(), PALE = '#AFC3E6';
+        poly(full, PALE, 5, dn0 * .4);
+        for (let k = 0; k < 3; k++) { const u = ((lt - c(13)) * .8 + k / 3) % 1, p = along(back_, u); dot(p[0], p[1], 7, '#DCE6FA', dn0); }
+        const reach = seg(lt, c(13), 1.4);
+        for (let k = 0; k < 5; k++) { const u = ((lt - c(13)) * .5 + k / 5) % 1; if (u <= reach) { const p = along(line, u); ring(p[0], p[1], 8, '#DCE6FA', dn0); } }
       }
       if (flowW > 0) {
-        const rev = path.slice().reverse();
+        const rev = full.slice().reverse();
         ctx.save(); ctx.shadowColor = C.bl; ctx.shadowBlur = 16;
         poly(rev, '#BFE9FF', 5, flowW * .45);
-        const reach = seg(lt, c(16) - 0.2, 1.6);
-        for (let k = 0; k < 7; k++) { const u = ((lt - c(16)) * .42 + k / 7) % 1; if (u <= reach) { const p = along(rev, u); dot(p[0], p[1], 8, '#F2FBFF', flowW); } }
+        const reach = seg(lt, c(17) - 0.2, 1.6);
+        for (let k = 0; k < 7; k++) { const u = ((lt - c(17)) * .42 + k / 7) % 1; if (u <= reach) { const p = along(rev, u); dot(p[0], p[1], 8, '#F2FBFF', flowW); } }
         ctx.restore();
       }
-      // その行のキャパシタの中身(1 / 0)と、センスアンプが読んだ値
-      if (open > 0) { const p = IP(SEL + 1, j + 1, 2.2); T(String(bit(j)), p[0], p[1], { size: 38, w: 900, color: bit(j) ? '#FFFFFF' : '#C9D3E6', align: 'center', base: 'middle', alpha: open }); }
-      const va = Math.max(sense * (1 - wr), flowW);
+      // その行のキャパシタの中身(1 / 0)
+      if (open > 0) { const p = IP(q.x, q.yy, 2.2); T(String(bit(n)), p[0], p[1], { size: 38, w: 900, color: bit(n) ? '#FFFFFF' : '#C9D3E6', align: 'center', base: 'middle', alpha: open }); }
+      // センスアンプ側: 電圧の上がり下がり(↑↓)と、読んだ値。書くときは書き込む値
+      const va = Math.max((BITS[n] ? up1 : dn0), flowW);
       if (va > 0) {
-        const p = IP(6.14, j + .5, .1), v = wr > .5 ? (j === 1 ? 1 : BITS[j]) : BITS[j], hot = wr > .5 && j === 1;
-        dot(p[0], p[1], 23, hot ? C.amber : 'rgba(6,10,22,0.92)', va);
-        ctx.save(); ctx.globalAlpha *= va; ctx.strokeStyle = wr > .5 ? C.bl : C.charge; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], p[1], 23, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        T(String(v), p[0], p[1] + 2, { size: 30, w: 900, color: hot ? '#1A1203' : (v ? C.ink : C.ink3), align: 'center', base: 'middle', alpha: va });
+        const p = IP(6.14, q.y, .1), hot = wrOn && n === 1, one = BITS[n];
+        const str = wrOn ? String(n === 1 ? 1 : BITS[n]) : (one ? '↑' : '↓') + (sense > .5 ? String(one) : '');
+        const w = Math.max(46, tw(str, 30, 900) + 26), col = wrOn ? C.bl : one ? C.charge : '#AFC3E6';
+        rr(p[0] - w / 2, p[1] - 23, w, 46, 23, hot ? C.amber : 'rgba(6,10,22,0.92)', va, col, 3);
+        T(str, p[0], p[1] + 2, { size: 30, w: 900, color: hot ? '#1A1203' : (wrOn ? C.ink : col), align: 'center', base: 'middle', alpha: va });
       }
+    });
+    // --- 最後: 断面図で切る向き。島に沿って、キャパシタ・ワード線・ビット線・ワード線・キャパシタを通る ---
+    if (cut > 0) {
+      const a = cutIsl.a, b = cutIsl.b, ex = (b[0] - a[0]) * .22, ey = (b[1] - a[1]) * .22;
+      const p0 = [a[0] - ex, a[1] - ey], p1 = [b[0] + ex, b[1] + ey], zt = lerp(ZB, 3.2, cut);
+      const pl = [IP(p0[0], p0[1], ZB), IP(p1[0], p1[1], ZB), IP(p1[0], p1[1], zt), IP(p0[0], p0[1], zt)];
+      quad(pl, C.amber, .27 * cut);
+      ctx.save(); ctx.globalAlpha *= cut; ctx.strokeStyle = C.amber; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.lineDashOffset = -lt * 30;
+      ctx.beginPath(); pl.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); ctx.restore();
+      const la = eo(seg(lt, c(19) + 0.5, 0.4)), tp = IP(p0[0], p0[1], 3.2);
+      T('切る面', tp[0] - 16, tp[1] + 86, { size: 32, w: 900, color: C.amber, align: 'right', base: 'middle', alpha: la });
     }
-    // --- 読む / 書くの向き ---
+    // --- 読む / 書くの向き、切る向き ---
     const pill = (str, col, al) => {
       if (al <= 0) return;
       const w = tw(str, 34, 900) + 64;
       rr(540 - w / 2, cy + 504, w, 64, 32, 'rgba(6,10,22,0.92)', al, col, 3);
       T(str, 540, cy + 537, { size: 34, w: 900, color: C.ink, align: 'center', base: 'middle', alpha: al });
     };
-    pill('読む：セル → センスアンプ', C.charge, eo(seg(lt, c(12), 0.4)) * (1 - wr));
-    pill('書く：センスアンプ → セル', C.bl, wr);
+    pill('読む：セル → センスアンプ', C.charge, eo(seg(lt, c(12), 0.4)) * (1 - wr) * sig);
+    pill('書く：センスアンプ → セル', C.bl, wr * sig);
+    pill('スイッチに沿って斜めに切る', C.amber, eo(seg(lt, c(19) + 0.2, 0.4)));
   },
 
   // 2b. 実物の構造(完成形の断面図)
   structure(lt, s) {
-    header('しくみ', '実物はタテに積む', '完成したセルの断面(模式図)', lt);
+    header('しくみ', '実物はタテに積む', 'スイッチに沿って斜めに切った断面(模式図)', lt);
     const c2 = s.c(2), c3 = s.c(3), c4 = s.c(4), c6 = s.c(6);
     const a = eo(seg(lt, 0.2, 0.5));
     const rTr = eo(seg(lt, c2 - 0.1, 0.5)), rBl = eo(seg(lt, c3 - 0.1, 0.5)), rCap = eo(seg(lt, c4 - 0.1, 0.7));
@@ -872,7 +911,6 @@ const SCENE = {
       if (lc > 0) {
         tx.forEach(cx => { ctx.save(); ctx.globalAlpha *= lc * (.7 + .3 * Math.sin(lt * 7)); ctx.shadowColor = C.amber; ctx.shadowBlur = 22; ctx.strokeStyle = '#FFE9A8'; ctx.lineWidth = 5; trenchPath(cx, top + D - 8 - 185 - 2, tw_ - 16, 187); ctx.stroke(); ctx.restore(); });
         T('切り口', 540, 902, { size: 40, w: 900, color: C.amber, align: 'center', base: 'middle', alpha: lc });
-        T('（輪切り）', 540, 946, { size: 26, w: 700, color: C.ink, align: 'center', base: 'middle', alpha: lc });
         ln(476, 902, tx[0] + 50, 902, C.amber, 3, lc); dot(tx[0] + 50, 902, 7, C.amber, lc);
         ln(604, 902, tx[1] - 50, 902, C.amber, 3, lc); dot(tx[1] - 50, 902, 7, C.amber, lc);
       }
@@ -966,7 +1004,7 @@ const SCENE = {
       T('ビット線', 0, 1, { size: 32, w: 900, color: '#06202E', align: 'center', base: 'middle' });
       ctx.restore();
     }
-    // --- 金属の柱: 両端の出入り口に立てる ---
+    // --- 電気を通す柱(ポリシリコンや金属): 両端の出入り口に立てる ---
     const pilTop = 980 - (980 - CAPB - 16) * gPil;
     if (gPil > 0) PX.forEach(x => {
       const g = ctx.createLinearGradient(x - 24, 0, x + 24, 0); g.addColorStop(0, '#A87C33'); g.addColorStop(.5, '#E2B866'); g.addColorStop(1, '#A87C33');
@@ -974,10 +1012,10 @@ const SCENE = {
     });
     PX.forEach(x => rr(x - 54 * gPad, CAPB, 108 * gPad, 18, 4, C.plug, clamp(gPad)));
     const lP = eo(seg(lt, c(4), 0.4));
-    T('金属の柱', 540, 792, { size: 40, w: 900, color: C.plug, align: 'center', base: 'middle', alpha: lP });
-    T('出入り口の真上に立つ', 540, 834, { size: 25, w: 700, color: C.ink2, align: 'center', base: 'middle', alpha: lP });
-    ln(444, 792, PX[0] + 30, 792, C.plug, 3, lP); dot(PX[0] + 30, 792, 7, C.plug, lP);
-    ln(636, 792, PX[1] - 30, 792, C.plug, 3, lP); dot(PX[1] - 30, 792, 7, C.plug, lP);
+    T('電気を通す柱', 540, 792, { size: 40, w: 900, color: C.plug, align: 'center', base: 'middle', alpha: lP });
+    T('ポリシリコンや金属でできている', 540, 834, { size: 25, w: 700, color: C.ink2, align: 'center', base: 'middle', alpha: lP });
+    ln(404, 792, PX[0] + 30, 792, C.plug, 3, lP); dot(PX[0] + 30, 792, 7, C.plug, lP);
+    ln(676, 792, PX[1] - 30, 792, C.plug, 3, lP); dot(PX[1] - 30, 792, 7, C.plug, lP);
     // --- キャパシタ: 柱の上に載る(上は省略) ---
     const charge = eo(seg(lt, c(11) + 0.35, 0.8));
     if (gCap > 0) PX.forEach((x, pi) => {

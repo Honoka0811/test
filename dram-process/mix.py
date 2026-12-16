@@ -18,7 +18,8 @@ BGM_SILENT, BGM_SPEECH = 0.14, 0.065   # 無音時 / 発話時の BGM ゲイン(
 with wave.open(os.path.join(OUT, 'narration.wav')) as w:
     assert w.getframerate() == SR
     voice = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-music = bgm_mod.generate(len(voice) / SR)[:len(voice)]
+music = bgm_mod.generate(len(voice) / SR)
+music = np.pad(music, (0, max(0, len(voice) - len(music))))[:len(voice)]   # 秒数の丸めで1サンプル短くなることがある
 
 def save(path, x):
     with wave.open(path, 'wb') as w:
