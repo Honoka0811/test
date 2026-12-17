@@ -11,8 +11,9 @@ BPM = 120
 BEAT = 60.0 / BPM
 BAR = BEAT * 4
 
-def hz(n):  # MIDI ノート番号 → 周波数
-    return 440.0 * 2 ** ((n - 69) / 12)
+_TR = 0
+def hz(n):  # MIDI ノート番号 → 周波数(_TR 半音ぶん移調)
+    return 440.0 * 2 ** ((n + _TR - 69) / 12)
 
 def env_exp(n, decay, attack=0.004):
     t = np.arange(n) / SR
@@ -91,9 +92,13 @@ MELO_A = [[(0, 81), (1.5, 84), (2.5, 81)], [(0, 79), (1.5, 83), (2.5, 86)],
 MELO_B = [[(0, 84), (1, 81), (2.5, 84)], [(0, 86), (1.5, 83), (3, 86)],
           [(0, 88), (1.5, 91), (2.5, 88)], [(0, 84), (1, 81), (2, 76)]]
 
-def generate(total):
-    """total 秒のステレオBGM (N,2) float32 を返す。最後の小節は C の和音で締める。"""
-    rng = np.random.default_rng(7)
+def generate(total, transpose=0, variant=0):
+    """total 秒のステレオBGM (N,2) float32 を返す。最後の小節は主和音で締める。
+    transpose は半音単位の移調、variant=1 でアルペジオの型とメロディの順番を変える(動画ごとに雰囲気を変える用)。"""
+    global _TR
+    _TR = transpose
+    rng = np.random.default_rng(7 + variant)
+    arp = ARP if variant == 0 else [0, 1, 2, 3, 1, 2, 3, 1]
     n = int(total * SR)
     dry = np.zeros((n, 2)); wet = np.zeros((n, 2)); drums = np.zeros((n, 2))
     nbars = int(np.ceil(total / BAR))
@@ -111,7 +116,7 @@ def generate(total):
         root, tones = CHORDS[b % 4]
         loop = b // 4
         add(wet, pad(tones[:3] + [tones[0] - 12], BAR + 0.3), t0, 0.42)
-        for i, k in enumerate(ARP):
+        for i, k in enumerate(arp):
             v = 0.9 if i % 2 == 0 else 0.6
             add(wet, marimba(tones[k] + (12 if (i == 7 and b % 2) else 0), 0.5, v), t0 + i * BEAT / 2, 0.36, pan=(-0.35 if i % 2 else 0.35))
         if loop >= 1:
@@ -125,7 +130,7 @@ def generate(total):
             for i in range(8):
                 add(drums, noise_hit(rng, 0.06, 0.012, 7000, 16000), t0 + i * BEAT / 2, 0.10 if i % 2 else 0.05, pan=0.25)
         if loop >= 1:
-            mel = (MELO_A if loop % 2 else MELO_B)[b % 4]
+            mel = (MELO_A if (loop + variant) % 2 else MELO_B)[b % 4]
             for beat, nt in mel:
                 add(wet, bell(nt, 1.2), t0 + beat * BEAT, 0.20, pan=-0.15)
         if b % 4 == 3 and b + 1 < end_bar:   # ループ終わりのフィル
