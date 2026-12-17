@@ -34,7 +34,7 @@ export VOICEVOX_DICT=/path/to/open_jtalk_dic_utf_8-1.11
 ```
 
 - `narrate.py` … 原稿を VOICEVOX(ずんだもん ノーマル, style 3)で合成し、BGM をナレーション中だけ下げてミックス。
-  音声の実測長からシーンの尺・字幕の切り替え・口パクを決め、`timeline.js` に書き出す。原稿はこのファイルの `SCENES`。
+  音声の実測長からシーンの尺と字幕の切り替えを決め、`timeline.js` に書き出す。原稿はこのファイルの `SCENES`。
 - `bgm.py` … BGM(120BPM、F–G–Em–Am の循環。マリンバ風アルペジオ+パッド+ベース+ドラム+ベル)を合成。
 - `render.html` … Canvas 2D。`render(t)` が時刻 t 秒のフレームを描く。ブラウザで開くとプレビュー再生。
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg にパイプして mp4 化。
@@ -47,5 +47,5 @@ VOICEVOX CORE(Python wheel)、VOICEVOX ONNX Runtime、音声モデル `0.vvm`、
 
 - 音声: **VOICEVOX:ずんだもん**。公開時はこのクレジット表記が必要です(動画内にも表示しています)。
   利用条件は VOICEVOX の利用規約と、ずんだもんの音源利用規約に従ってください。
-- 画面のキャラクターは、このリポジトリのコードで描いた簡易アイコンです(公式の立ち絵素材は使っていません)。
+- 画面にキャラクターは登場しません(声のみ)。
 - フォント: M PLUS Rounded 1c(SIL Open Font License)。

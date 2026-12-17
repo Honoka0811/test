@@ -112,8 +112,6 @@ const bgCv = document.createElement('canvas'); bgCv.width = W; bgCv.height = H;
   b.fillStyle = g; b.fillRect(0, 0, W, H);
   const r1 = b.createRadialGradient(540, 820, 60, 540, 820, 760); r1.addColorStop(0, 'rgba(96,130,255,0.20)'); r1.addColorStop(1, 'rgba(96,130,255,0)');
   b.fillStyle = r1; b.fillRect(0, 0, W, H);
-  const r2 = b.createRadialGradient(140, 1640, 20, 140, 1640, 520); r2.addColorStop(0, 'rgba(184,227,90,0.16)'); r2.addColorStop(1, 'rgba(184,227,90,0)');
-  b.fillStyle = r2; b.fillRect(0, 0, W, H);
   b.fillStyle = 'rgba(255,255,255,0.045)';
   for (let y = 30; y < H; y += 60) for (let x = 30; x < W; x += 60) { b.beginPath(); b.arc(x, y, 2.2, 0, Math.PI * 2); b.fill(); }
 })();
@@ -152,53 +150,13 @@ function caption(t) {
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
     box(60, y0, 960, h, 40, '#ffffff');
     ctx.restore();
-    ctx.beginPath(); ctx.moveTo(210, y1 - 4); ctx.lineTo(300, y1 - 4); ctx.lineTo(222, y1 + 56); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
     lines.forEach((ln, i) => text(ln, 540, y0 + 31 + lh * (i + 0.5) + 2, { size, weight: 800, color: '#17203a' }));
   });
 }
 
-// ずんだもん風のアイコン(口パク・まばたき付き)
-function avatar(t) {
-  const f = Math.round(t * FPS), M = TL.mouth;
-  const m = ((M[f - 1] || 0) + (M[f] || 0) * 2 + (M[f + 1] || 0)) / 4;
-  const cx = 172, cy = 1602 - m * 8 + Math.sin(t * 2.1) * 3;
-  const hair = '#c3e670', hairD = '#7fb23a', pod = '#d9f09a';
-  ctx.save(); ctx.translate(cx, cy);
-  ctx.lineJoin = 'round';
-  // 枝豆の耳
-  for (const sgn of [-1, 1]) {
-    ctx.save(); ctx.translate(sgn * 104, 34); ctx.rotate(sgn * (-0.42 + Math.sin(t * 2.1 + 1) * 0.04));
-    ctx.beginPath(); ctx.ellipse(0, 0, 27, 74, 0, 0, Math.PI * 2); ctx.fillStyle = pod; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = 'rgba(127,178,58,0.35)';
-    for (const dy of [-34, 0, 34]) { ctx.beginPath(); ctx.arc(0, dy, 13, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
-  }
-  // 後ろ髪
-  ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.fillStyle = hair; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 5; ctx.stroke();
-  // 顔
-  ctx.beginPath(); ctx.ellipse(0, 22, 86, 78, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff2e6'; ctx.fill();
-  // 前髪
-  ctx.beginPath(); ctx.moveTo(-100, 26);
-  ctx.quadraticCurveTo(-112, -104, 0, -106); ctx.quadraticCurveTo(112, -104, 100, 26);
-  ctx.quadraticCurveTo(86, -8, 64, -34); ctx.quadraticCurveTo(46, -2, 22, -28);
-  ctx.quadraticCurveTo(0, 4, -22, -28); ctx.quadraticCurveTo(-46, -2, -64, -34);
-  ctx.quadraticCurveTo(-86, -8, -100, 26); ctx.closePath();
-  ctx.fillStyle = hair; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 4; ctx.stroke();
-  // 目(まばたき)
-  const bp = (t + 0.7) % 3.4, blink = bp < 0.13 ? 0.12 : 1;
-  for (const sgn of [-1, 1]) {
-    ctx.beginPath(); ctx.ellipse(sgn * 36, 28, 13, 18 * blink, 0, 0, Math.PI * 2); ctx.fillStyle = '#4a3320'; ctx.fill();
-    if (blink === 1) { ctx.beginPath(); ctx.arc(sgn * 36 - 4, 21, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
-    ctx.beginPath(); ctx.ellipse(sgn * 58, 56, 15, 9, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,140,150,0.45)'; ctx.fill();
-  }
-  // 口
-  if (m < 0.10) {
-    ctx.beginPath(); ctx.moveTo(-12, 60); ctx.quadraticCurveTo(0, 70, 12, 60); ctx.strokeStyle = '#9b4a3f'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
-  } else {
-    ctx.beginPath(); ctx.ellipse(0, 64, 11 + 4 * m, 3 + 13 * m, 0, 0, Math.PI * 2); ctx.fillStyle = '#c9544e'; ctx.fill(); ctx.strokeStyle = '#8c3a36'; ctx.lineWidth = 3; ctx.stroke();
-  }
-  ctx.restore();
-  tag('VOICEVOX:ずんだもん', 520, 1640, { size: 30, color: C.ink2, bg: 'rgba(255,255,255,0.08)' });
+// 音声クレジット(常時表示)
+function credit() {
+  tag('音声 VOICEVOX:ずんだもん', 540, 1512, { size: 30, color: C.ink2, bg: 'rgba(255,255,255,0.08)' });
 }
 
 // ---------- シーン ----------
@@ -644,7 +602,7 @@ function render(t) {
   DRAW[sc.id](lt);
   ctx.restore();
   caption(t);
-  avatar(t);
+  if (sc.id !== 'end') credit();   // まとめ画面は本文にクレジットがある
 }
 window.render = render; window.FPS = FPS; window.DURATION = DURATION; window.USED_TEXT = USED_TEXT;
 

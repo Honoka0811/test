@@ -131,12 +131,6 @@ def main():
         s = int(st * SR); voice[s:s + len(x)] += x[:n - s]
     voice = voice / np.max(np.abs(voice)) * 0.9
 
-    # 口パク用: フレームごとの音量(0..1)
-    hop = SR // FPS
-    rms = np.sqrt(np.mean(voice[:n // hop * hop].reshape(-1, hop) ** 2, axis=1))
-    mouth = np.clip(rms / (np.percentile(rms[rms > 0.01], 80)), 0, 1)
-    mouth = [round(float(v), 2) for v in mouth]
-
     # BGM をダッキングしてミックス(ステレオ)
     music = bgm_mod.generate(total)[:n]
     h = SR // 20
@@ -156,7 +150,7 @@ def main():
     bgm_mod.write_wav(os.path.join(OUT, 'bgm.wav'), music)
     bgm_mod.write_wav(os.path.join(OUT, 'mix.wav'), mix)
 
-    tl = {'fps': FPS, 'duration': total, 'scenes': scenes, 'mouth': mouth}
+    tl = {'fps': FPS, 'duration': total, 'scenes': scenes}
     with open(os.path.join(HERE, 'timeline.js'), 'w', encoding='utf-8') as f:
         f.write('// narrate.py が生成(手で編集しない)\nwindow.TIMELINE = ' + json.dumps(tl, ensure_ascii=False) + ';\n')
 
