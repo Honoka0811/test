@@ -200,9 +200,9 @@ function sceneAlign(lt) {
   }
 }
 
-// 4. STEP3: 熱と圧力で接合(断面つきの拡大図)
+// 4. STEP3: はんだを溶かして接合(断面つきの拡大図)。絵は TC-NCF 方式の例(NCF フィルム+ヘッドで熱と圧力)
 function sceneBond(lt) {
-  heading(lt, 'STEP 3', '熱と圧力でくっつける');
+  heading(lt, 'STEP 3', 'はんだを溶かしてつなぐ');
   const t1 = lineT('bond', 1), t2 = lineT('bond', 2);
   const a = easeOut(seg(lt, 0.15, 0.35));
   const x0 = 120, w = 640, h = 110, ox = 150, yL = 930, n = 7;
@@ -228,6 +228,17 @@ function sceneBond(lt) {
     const cx = x0 + w * (i + 0.5) / n;
     ctx.fillStyle = C.cu; ctx.fillRect(cx - 27, yL - 8, 54, 8);   // パッド
     microBump(cx, yU + h, gap, melt, glow);
+  }
+  // NCF(非導電性フィルム): 上のチップの下面に貼ってあり、押しつけるとバンプのすき間を埋める
+  const fh = Math.min(gap, 50), fy = yU + h, oy = -ox * OB;
+  ctx.fillStyle = 'rgba(207,233,138,0.42)'; ctx.fillRect(x0, fy, w, fh);
+  ctx.beginPath(); ctx.moveTo(x0 + w, fy); ctx.lineTo(x0 + w + ox, fy + oy); ctx.lineTo(x0 + w + ox, fy + fh + oy); ctx.lineTo(x0 + w, fy + fh); ctx.closePath();
+  ctx.fillStyle = 'rgba(140,170,80,0.6)'; ctx.fill();
+  const la = easeOut(seg(lt, 0.6, 0.3)) * (1 - seg(lt, t2 + 0.2, 0.25));
+  text('NCF', x0 + w + ox + 14, fy + oy + 6, { size: 34, weight: 900, color: '#d9f09a', align: 'left', alpha: la });
+  text('（フィルム）', x0 + w + ox + 6, fy + oy + 46, { size: 26, weight: 800, color: C.ink2, align: 'left', alpha: la });
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + w * (i + 0.5) / n;
     if (done > 0) {   // つながったTSVを電気が通る
       const ph = (lt * 0.9 + i * 0.17) % 1;
       ctx.save(); ctx.globalAlpha *= done; ctx.shadowColor = '#fff7c2'; ctx.shadowBlur = 20; ctx.fillStyle = '#fffbe0';
@@ -248,7 +259,7 @@ function sceneBond(lt) {
     ctx.beginPath(); ctx.moveTo(ax - 26, hTop - 104 + off); ctx.lineTo(ax + 26, hTop - 104 + off); ctx.lineTo(ax, hTop - 70 + off); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  if (pa > 0) tag('熱 ＋ 圧力', 540, 486, { size: 44, alpha: pa, bg: '#ff9a3d', color: C.dark });
+  tag('例：TC-NCF方式（1枚ずつ熱＋圧力）', 540, 486, { size: 36, alpha: easeOut(seg(lt, 0.3, 0.3)), bg: pa > 0.5 ? '#ff9a3d' : 'rgba(255,154,61,0.22)', color: pa > 0.5 ? C.dark : '#ffd2a6' });
   const aA = easeOut(seg(lt, 0.5, 0.3)) * (1 - seg(lt, t2 + 0.2, 0.25));
   if (aA > 0) tag('マイクロバンプ ＝ 銅の柱 ＋ はんだ', 540, 1120, { size: 36, alpha: aA, color: C.cuL, bg: 'rgba(243,162,74,0.16)' });
   if (done > 0) {
@@ -375,7 +386,7 @@ function sceneHybrid(lt) {
   slab(x0, y1, w, h, ox, 'dram');
   ctx.strokeStyle = C.ink2; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0 + w + ox + 14, y1 + h - ox * OB); ctx.lineTo(x0 + w + ox + 30, y1 + h - ox * OB); ctx.lineTo(x0 + w + ox + 30, y1 + h + g1 - ox * OB); ctx.lineTo(x0 + w + ox + 14, y1 + h + g1 - ox * OB); ctx.stroke();
   text('すき間', x0 + w + ox + 44, y1 + h + g1 / 2 - ox * OB - 20, { size: 32, weight: 800, color: C.ink2, align: 'left' });
-  text('数十µm', x0 + w + ox + 44, y1 + h + g1 / 2 - ox * OB + 22, { size: 34, weight: 900, color: C.ink, align: 'left' });
+  text('十数µm', x0 + w + ox + 44, y1 + h + g1 / 2 - ox * OB + 22, { size: 34, weight: 900, color: C.ink, align: 'left' });
   ctx.restore();
   // 次世代: 銅パッドどうしを直接
   const b = seg(lt, t1 - 0.1, 0.35);
@@ -445,7 +456,7 @@ function sceneWarp(lt) {
 
 // 9. まとめ
 function sceneEnd(lt) {
-  endCard(lt, [['1', '良品チップをつかむ', C.dramL], ['2', 'カメラで位置を合わせる', C.ok], ['3', '熱と圧力で接合する', C.cu], ['4', '8〜16段くり返す', C.yellow]],
+  endCard(lt, [['1', '良品チップをつかむ', C.dramL], ['2', 'カメラで位置を合わせる', C.ok], ['3', 'はんだを溶かして接合する', C.cu], ['4', '8〜16段くり返す', C.yellow]],
     '方式：TC-NCF／MR-MUF／ハイブリッド');
 }
 

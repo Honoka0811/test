@@ -408,7 +408,7 @@ function sceneYield(lt) {
   if (lt > tA + 0.35) {
     const s = backOut(seg(lt, tA + 0.35, 0.3));
     mark(false, lx + 44, by, 30, s);
-    text('1枚だけ不良', lx + 86, by, { size: 44, weight: 900, color: C.ng, align: 'left', alpha: seg(lt, tA + 0.4, 0.2) * (1 - seg(lt, tB, 0.2)) });
+    text('1段だけ接合不良', lx + 86, by, { size: 44, weight: 900, color: C.ng, align: 'left', alpha: seg(lt, tA + 0.4, 0.2) * (1 - seg(lt, tB, 0.2)) });
   }
   if (lt > tB + 0.25) {
     pop(805, 940, backOut(seg(lt, tB + 0.25, 0.35)), () => {
@@ -422,8 +422,8 @@ function sceneYield(lt) {
     const p = easeOut(seg(lt, tC, 0.35));
     ctx.save(); ctx.globalAlpha *= p; ctx.translate(0, (1 - p) * 20);
     box(580, 470, 440, 220, 26, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.16)', 2);
-    text('良品率99%のチップでも', 800, 512, { size: 34, weight: 800, color: C.ink2 });
-    text('12枚積むと', 800, 562, { size: 34, weight: 800, color: C.ink2 });
+    text('1段ごとの接合成功率', 800, 512, { size: 34, weight: 800, color: C.ink2 });
+    text('99%でも12段積むと', 800, 562, { size: 34, weight: 800, color: C.ink2 });
     text('約89%', 800, 634, { size: 80, weight: 900, color: C.yellow });
     ctx.restore();
   }
