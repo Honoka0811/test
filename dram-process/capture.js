@@ -1,7 +1,7 @@
 // render.html を 1 フレームずつ撮影し、ffmpeg で mp4 にエンコードする
 // 使い方: node capture.js [出力mp4]            … 全フレームを動画化(無音)
 //         node capture.js --frames 1.5,12 dir  … 指定秒の静止画を dir に書き出す(確認用)
-//         node capture.js --thumb 出力.jpg [秒] … 字幕なしのサムネイルを書き出す
+//         node capture.js --thumb 出力.jpg     … サムネイルを書き出す(縦長と、横長の 出力_wide.jpg)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const http = require('http');
@@ -38,10 +38,13 @@ function serve() {   // フォントを確実に読み込むため file:// で�
     for (const t of args[1].split(',').map(Number)) fs.writeFileSync(path.join(dir, `f_${t.toFixed(2).padStart(6, '0')}.png`), await grab(t));
     console.log('wrote frames to', dir);
   } else if (args[0] === '--thumb') {
-    const png = args[1].replace(/\.jpe?g$/, '.png');
-    fs.writeFileSync(png, await grab(args[2] ? Number(args[2]) : 7.3, { noCaption: true }));
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-q:v', '2', args[1]]); fs.unlinkSync(png);
-    console.log('wrote', args[1]);
+    // 縦長(ショート用)と横長(_wide。SNS やブログ用)の 2 枚を書き出す
+    for (const [kind, out] of [['tall', args[1]], ['wide', args[1].replace(/(\.jpe?g)$/, '_wide$1')]]) {
+      const png = out.replace(/\.jpe?g$/, '.png');
+      fs.writeFileSync(png, Buffer.from((await page.evaluate(k => window.thumb(k), kind)).split(',')[1], 'base64'));
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-q:v', '2', out]); fs.unlinkSync(png);
+      console.log('wrote', out);
+    }
   } else {
     const out = args[0] || path.join(__dirname, 'output', 'dram_process_silent.mp4');
     fs.mkdirSync(path.dirname(out), { recursive: true });
