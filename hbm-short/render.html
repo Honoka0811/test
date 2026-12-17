@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>HBMのつくりかた</title>
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<style>
+  html,body{margin:0;background:#0b1020;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// HBMのつくりかた (9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// シーンの尺と字幕は narrate.py が書き出す timeline.js(音声の実測長)に従う。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"M PLUS Rounded 1c","IPAPGothic","IPAGothic",sans-serif';
+const TL = window.TIMELINE;
+const FPS = TL.fps, DURATION = TL.duration;
+const SC = Object.fromEntries(TL.scenes.map(s => [s.id, s]));
+const C = {
+  bg0: '#0b1020', bg1: '#16204a', ink: '#f4f6fb', ink2: '#b9c2d8', ink3: '#7b86a3',
+  zunda: '#b8e35a', zundaD: '#6fa52a', dram: '#3f8cff', dramL: '#7db4ff', dramD: '#1f57c4',
+  base: '#a78bfa', baseD: '#6d4fd8', si: '#5a6788', siL: '#7a88ad', siD: '#3b4563',
+  cu: '#f3a24a', cuL: '#ffd08a', bump: '#dfe5f0', resin: '#e8b34b', cured: '#2a3247',
+  ok: '#4fe08a', ng: '#ff5a5f', yellow: '#ffd84d', dark: '#141a2e',
+};
+const USED_TEXT = new Set();   // フォント読み込み用に描画した文字列を記録
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeIn = t => Math.pow(clamp(t), 3);
+const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const backOut = t => { t = clamp(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const lineT = (id, i) => SC[id].lines[i].start - SC[id].start;   // シーン内での字幕 i の開始時刻
+
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function box(x, y, w, h, r, fill, stroke, lw = 3) {
+  rr(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function text(str, x, y, { size = 48, weight = 800, color = C.ink, align = 'center', base = 'middle', alpha = 1, stroke = null, sw = 10 } = {}) {
+  USED_TEXT.add(weight + '|' + str);
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = sw; ctx.strokeStyle = stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function tw(str, size, weight = 800) { ctx.font = `${weight} ${size}px ${FONT}`; return ctx.measureText(str).width; }
+// 中心 (x,y) を基準に拡大して描く
+function pop(x, y, s, fn) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-x, -y); fn(); ctx.restore(); }
+function vgrad(y0, y1, c0, c1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+function tag(str, x, y, { size = 38, bg = 'rgba(255,255,255,0.10)', color = C.ink, pad = 26, alpha = 1, stroke = null } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha;
+  const w = tw(str, size) + pad * 2, h = size * 1.75;
+  box(x - w / 2, y - h / 2, w, h, h / 2, bg, stroke, 3);
+  text(str, x, y + 2, { size, color });
+  ctx.restore();
+}
+function mark(ok, x, y, r, s = 1) {   // ✓ / ✗ マーク
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = ok ? C.ok : C.ng; ctx.fill();
+  ctx.strokeStyle = '#0b1020'; ctx.lineWidth = r * 0.24; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (ok) { ctx.moveTo(-r * .45, 0); ctx.lineTo(-r * .1, r * .36); ctx.lineTo(r * .48, -r * .34); }
+  else { ctx.moveTo(-r * .38, -r * .38); ctx.lineTo(r * .38, r * .38); ctx.moveTo(r * .38, -r * .38); ctx.lineTo(-r * .38, r * .38); }
+  ctx.stroke(); ctx.restore();
+}
+
+// チップ(横から見た断面)を1枚描く
+function die(x, y, w, h, kind = 'dram', a = 1) {
+  const col = { dram: [C.dramL, C.dram, C.dramD], base: ['#c9b8ff', C.base, C.baseD], ng: ['#ff9a9d', C.ng, '#b52b33'], gpu: ['#ffffff', '#dfe6f3', '#8e9bb8'] }[kind];
+  ctx.save(); ctx.globalAlpha *= a;
+  box(x, y, w, h, Math.min(8, h / 3), vgrad(y, y + h, col[1], col[2]), null);
+  ctx.fillStyle = col[0]; ctx.globalAlpha *= 0.85;
+  rr(x + 3, y + 2, w - 6, Math.max(3, h * 0.16), 3); ctx.fill();
+  ctx.restore();
+}
+function bumps(x, y, w, n, r, a = 1, color = C.bump) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = color;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + w * (i + 0.5) / n, y, r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
+// ---------- 背景 ----------
+const bgCv = document.createElement('canvas'); bgCv.width = W; bgCv.height = H;
+(() => {
+  const b = bgCv.getContext('2d');
+  const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c1228'); g.addColorStop(0.55, '#121a3c'); g.addColorStop(1, '#0b1020');
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  const r1 = b.createRadialGradient(540, 820, 60, 540, 820, 760); r1.addColorStop(0, 'rgba(96,130,255,0.20)'); r1.addColorStop(1, 'rgba(96,130,255,0)');
+  b.fillStyle = r1; b.fillRect(0, 0, W, H);
+  const r2 = b.createRadialGradient(140, 1640, 20, 140, 1640, 520); r2.addColorStop(0, 'rgba(184,227,90,0.16)'); r2.addColorStop(1, 'rgba(184,227,90,0)');
+  b.fillStyle = r2; b.fillRect(0, 0, W, H);
+  b.fillStyle = 'rgba(255,255,255,0.045)';
+  for (let y = 30; y < H; y += 60) for (let x = 30; x < W; x += 60) { b.beginPath(); b.arc(x, y, 2.2, 0, Math.PI * 2); b.fill(); }
+})();
+
+// ---------- 共通UI ----------
+function header(t) {
+  text('HBMのつくりかた', 540, 168, { size: 34, weight: 800, color: C.ink2 });
+  box(90, 208, 900, 10, 5, 'rgba(255,255,255,0.10)');
+  const p = clamp(t / (DURATION - 0.3));
+  box(90, 208, Math.max(10, 900 * p), 10, 5, C.zunda);
+}
+function heading(lt, badge, title, badgeColor = C.zunda) {
+  const a = easeOut(seg(lt, 0.05, 0.3));
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, (1 - a) * 24);
+  let ty = 372;
+  if (badge) {
+    pop(540, 288, 0.8 + 0.2 * backOut(seg(lt, 0.05, 0.35)), () => {
+      const w = tw(badge, 40, 900) + 64;
+      box(540 - w / 2, 254, w, 68, 34, badgeColor);
+      text(badge, 540, 290, { size: 40, weight: 900, color: C.dark });
+    });
+    ty = 392;
+  }
+  text(title, 540, ty, { size: 70, weight: 900, color: C.ink });
+  ctx.restore();
+}
+function caption(t) {
+  let cur = null;
+  for (const s of TL.scenes) for (const l of s.lines) if (t >= l.start - 0.02 && t < l.end + 0.12) cur = l;
+  if (!cur) return;
+  const lines = cur.text.split('\n');
+  const size = 62, lh = 84, h = 62 + lines.length * lh, y1 = 1440, y0 = y1 - h;
+  const s = 0.94 + 0.06 * backOut(seg(t, cur.start - 0.02, 0.16));
+  pop(540, y1 - h / 2, s, () => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    box(60, y0, 960, h, 40, '#ffffff');
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(210, y1 - 4); ctx.lineTo(300, y1 - 4); ctx.lineTo(222, y1 + 56); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
+    lines.forEach((ln, i) => text(ln, 540, y0 + 31 + lh * (i + 0.5) + 2, { size, weight: 800, color: '#17203a' }));
+  });
+}
+
+// ずんだもん風のアイコン(口パク・まばたき付き)
+function avatar(t) {
+  const f = Math.round(t * FPS), M = TL.mouth;
+  const m = ((M[f - 1] || 0) + (M[f] || 0) * 2 + (M[f + 1] || 0)) / 4;
+  const cx = 172, cy = 1602 - m * 8 + Math.sin(t * 2.1) * 3;
+  const hair = '#c3e670', hairD = '#7fb23a', pod = '#d9f09a';
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.lineJoin = 'round';
+  // 枝豆の耳
+  for (const sgn of [-1, 1]) {
+    ctx.save(); ctx.translate(sgn * 104, 34); ctx.rotate(sgn * (-0.42 + Math.sin(t * 2.1 + 1) * 0.04));
+    ctx.beginPath(); ctx.ellipse(0, 0, 27, 74, 0, 0, Math.PI * 2); ctx.fillStyle = pod; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = 'rgba(127,178,58,0.35)';
+    for (const dy of [-34, 0, 34]) { ctx.beginPath(); ctx.arc(0, dy, 13, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // 後ろ髪
+  ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.fillStyle = hair; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 5; ctx.stroke();
+  // 顔
+  ctx.beginPath(); ctx.ellipse(0, 22, 86, 78, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff2e6'; ctx.fill();
+  // 前髪
+  ctx.beginPath(); ctx.moveTo(-100, 26);
+  ctx.quadraticCurveTo(-112, -104, 0, -106); ctx.quadraticCurveTo(112, -104, 100, 26);
+  ctx.quadraticCurveTo(86, -8, 64, -34); ctx.quadraticCurveTo(46, -2, 22, -28);
+  ctx.quadraticCurveTo(0, 4, -22, -28); ctx.quadraticCurveTo(-46, -2, -64, -34);
+  ctx.quadraticCurveTo(-86, -8, -100, 26); ctx.closePath();
+  ctx.fillStyle = hair; ctx.fill(); ctx.strokeStyle = hairD; ctx.lineWidth = 4; ctx.stroke();
+  // 目(まばたき)
+  const bp = (t + 0.7) % 3.4, blink = bp < 0.13 ? 0.12 : 1;
+  for (const sgn of [-1, 1]) {
+    ctx.beginPath(); ctx.ellipse(sgn * 36, 28, 13, 18 * blink, 0, 0, Math.PI * 2); ctx.fillStyle = '#4a3320'; ctx.fill();
+    if (blink === 1) { ctx.beginPath(); ctx.arc(sgn * 36 - 4, 21, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(sgn * 58, 56, 15, 9, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,140,150,0.45)'; ctx.fill();
+  }
+  // 口
+  if (m < 0.10) {
+    ctx.beginPath(); ctx.moveTo(-12, 60); ctx.quadraticCurveTo(0, 70, 12, 60); ctx.strokeStyle = '#9b4a3f'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.ellipse(0, 64, 11 + 4 * m, 3 + 13 * m, 0, 0, Math.PI * 2); ctx.fillStyle = '#c9544e'; ctx.fill(); ctx.strokeStyle = '#8c3a36'; ctx.lineWidth = 3; ctx.stroke();
+  }
+  ctx.restore();
+  tag('VOICEVOX:ずんだもん', 520, 1640, { size: 30, color: C.ink2, bg: 'rgba(255,255,255,0.08)' });
+}
+
+// ---------- シーン ----------
+// 0. つかみ
+function sceneHook(lt) {
+  const a = backOut(seg(lt, 0.1, 0.5));
+  // 積層チップのアイコン
+  const n = 6, bw = 420, bh = 28, gap = 10, by = 975;
+  const fl = Math.sin(lt * 2.2) * 8;
+  for (let i = 0; i < n; i++) {
+    const p = easeOut(seg(lt, 0.15 + i * 0.07, 0.4));
+    die(540 - bw / 2, by - (i + 1) * (bh + gap) + fl - (1 - p) * 160, bw, bh, 'dram', p);
+  }
+  die(540 - 235, by + fl, 470, 38, 'base', easeOut(seg(lt, 0.05, 0.4)));
+  pop(540, 520, a, () => {
+    ctx.save(); ctx.shadowColor = 'rgba(184,227,90,0.55)'; ctx.shadowBlur = 50;
+    text('HBM', 540, 510, { size: 250, weight: 900, color: C.zunda });
+    ctx.restore();
+  });
+  text('High Bandwidth Memory', 540, 664, { size: 44, weight: 800, color: C.ink2, alpha: seg(lt, 0.5, 0.3) });
+  tag('AIに欠かせない超高速メモリ', 540, 330, { size: 40, alpha: easeOut(seg(lt, 0.3, 0.3)), bg: 'rgba(255,255,255,0.12)' });
+  const q = lineT('hook', 1);
+  if (lt > q) {
+    const s = backOut(seg(lt, q, 0.35));
+    pop(540, 1105, s, () => {
+      ctx.save(); ctx.translate(540, 1105); ctx.rotate(-0.04); ctx.translate(-540, -1105);
+      text('どうやって作る？', 540, 1105, { size: 96, weight: 900, color: C.yellow, stroke: '#0b1020', sw: 22 });
+      ctx.restore();
+    });
+  }
+}
+
+// 1. HBMってなに？
+function sceneWhat(lt) {
+  heading(lt, null, 'HBMってなに？');
+  const baseY = 1040, dw = 520, dh = 46, pitch = 62, n = 8, x0 = 540 - dw / 2;
+  die(540 - 300, baseY, 600, 56, 'base', easeOut(seg(lt, 0.15, 0.3)));
+  for (let i = 0; i < n; i++) {
+    const p = easeOut(seg(lt, 0.4 + i * 0.26, 0.4));
+    if (p <= 0) continue;
+    const y = baseY - (i + 1) * pitch - (1 - p) * 260;
+    bumps(x0, y + dh + 8, dw, 13, 6, p);
+    die(x0, y, dw, dh, 'dram', p);
+  }
+  // TSV(貫通電極)とデータの流れ
+  const tv = seg(lt, 2.7, 0.5);
+  if (tv > 0) {
+    ctx.save(); ctx.globalAlpha *= tv;
+    for (let k = 0; k < 13; k++) {
+      const x = x0 + dw * (k + 0.5) / 13;
+      ctx.fillStyle = C.cu; ctx.fillRect(x - 4, baseY - n * pitch + 2, 8, n * pitch - 2);
+      const ph = (lt * 0.9 + rnd(k) * 3) % 1, dir = k % 2 ? 1 : -1;
+      const yy = dir > 0 ? lerp(baseY - n * pitch, baseY, ph) : lerp(baseY, baseY - n * pitch, ph);
+      ctx.save(); ctx.shadowColor = '#fff7c2'; ctx.shadowBlur = 18; ctx.fillStyle = '#fffbe0';
+      ctx.beginPath(); ctx.arc(x, yy, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+  }
+  // ラベル
+  const la = easeOut(seg(lt, 1.6, 0.4));
+  ctx.save(); ctx.globalAlpha *= la;
+  const top = baseY - n * pitch, bot = baseY - 16;
+  ctx.strokeStyle = C.dramL; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(822, top); ctx.lineTo(842, top); ctx.lineTo(842, bot); ctx.lineTo(822, bot); ctx.stroke();
+  text('DRAM', 860, (top + bot) / 2 - 30, { size: 46, weight: 900, color: C.dramL, align: 'left' });
+  text('8〜16枚', 860, (top + bot) / 2 + 28, { size: 40, weight: 800, color: C.ink, align: 'left' });
+  text('ベースダイ（制御用ロジック）', 540, baseY + 96, { size: 36, weight: 800, color: '#c9b8ff' });
+  ctx.restore();
+  const b = lineT('what', 1);
+  if (lt > b - 0.1) pop(540, 482, backOut(seg(lt, b - 0.1, 0.35)), () =>
+    tag('データの通り道 1,000本以上！', 540, 482, { size: 42, bg: C.yellow, color: C.dark }));
+}
+
+// 2. STEP1: TSV
+function sceneTsv(lt) {
+  heading(lt, 'STEP 1', '穴をあけて銅を埋める');
+  const x0 = 150, w = 780, top = 640, cl = 44, bot = 1060, depth = 300, n = 6, vw = 46;
+  const tE = lineT('tsv', 1), tF = lineT('tsv', 2), tL = lineT('tsv', 3), tP = lineT('tsv', 4);
+  const a = easeOut(seg(lt, 0.2, 0.4));
+  ctx.save(); ctx.globalAlpha *= a;
+  // シリコン本体と回路層
+  box(x0, top, w, bot - top, 10, vgrad(top, bot, C.siL, C.siD));
+  ctx.save(); rr(x0, top, w, cl, 10); ctx.clip();
+  ctx.fillStyle = '#1b2a5c'; ctx.fillRect(x0, top, w, cl);
+  ctx.fillStyle = '#6fa0ff';
+  for (let i = 0; i < 40; i++) ctx.fillRect(x0 + 8 + i * 19.5, top + 10 + (i % 3) * 9, 12, 5);
+  ctx.restore();
+  text('シリコン', x0 + w - 24, bot - 38, { size: 34, weight: 800, color: 'rgba(255,255,255,0.55)', align: 'right' });
+  // 穴あけ → 銅埋め込み
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + w * (i + 0.5) / n;
+    const pe = easeInOut(seg(lt, tE + i * 0.05, 1.35)), pf = easeInOut(seg(lt, tF + i * 0.04, 0.9));
+    if (pe <= 0) continue;
+    const d = depth * pe;
+    ctx.fillStyle = '#070b18'; ctx.fillRect(cx - vw / 2, top, vw, d);
+    if (pe < 1) {   // エッチング中の光
+      ctx.save(); ctx.shadowColor = '#8ff3ff'; ctx.shadowBlur = 24; ctx.fillStyle = '#c8fbff';
+      ctx.beginPath(); ctx.ellipse(cx, top + d, vw / 2, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      for (let k = 0; k < 4; k++) {
+        const ph = (lt * 3 + rnd(i * 9 + k)) % 1;
+        ctx.fillStyle = `rgba(200,251,255,${0.8 * (1 - ph)})`;
+        ctx.beginPath(); ctx.arc(cx + (rnd(i * 5 + k) - 0.5) * vw * 0.7, top + d - ph * Math.min(d, 90), 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (pf > 0) {
+      const hh = depth * pf, g = ctx.createLinearGradient(cx - vw / 2, 0, cx + vw / 2, 0);
+      g.addColorStop(0, '#c9772a'); g.addColorStop(0.45, C.cuL); g.addColorStop(1, '#d98632');
+      ctx.fillStyle = g; ctx.fillRect(cx - vw / 2 + 4, top + depth - hh, vw - 8, hh);
+    }
+    // 電気が流れる
+    if (lt > tP) {
+      for (let k = 0; k < 2; k++) {
+        const ph = ((lt - tP) * 1.3 + k * 0.5 + i * 0.13) % 1;
+        ctx.save(); ctx.shadowColor = '#fff7c2'; ctx.shadowBlur = 20; ctx.fillStyle = '#fffbe0'; ctx.globalAlpha *= seg(lt, tP, 0.2);
+        ctx.beginPath(); ctx.arc(cx, top + 8 + ph * (depth - 16), 9, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+  // 説明タグ
+  const aE = seg(lt, tE, 0.25) * (1 - seg(lt, tF - 0.1, 0.2)), aF = seg(lt, tF, 0.25) * (1 - seg(lt, tL - 0.1, 0.2));
+  if (aE > 0) tag('① エッチングで深い穴をあける', 540, 540, { size: 40, alpha: aE });
+  if (aF > 0) tag('② 銅めっきで穴を埋める', 540, 540, { size: 40, alpha: aF, bg: 'rgba(243,162,74,0.25)' });
+  if (lt > tL - 0.05) {
+    pop(540, 530, backOut(seg(lt, tL - 0.05, 0.35)), () => {
+      text('TSV', 330, 532, { size: 104, weight: 900, color: C.cu, stroke: '#0b1020', sw: 16 });
+      text('シリコン貫通電極', 470, 512, { size: 46, weight: 900, color: C.ink, align: 'left' });
+      text('Through-Silicon Via', 472, 566, { size: 30, weight: 800, color: C.ink3, align: 'left' });
+    });
+  }
+  if (lt > tP) tag('太さはわずか数µm（髪の毛の1/10以下）', 540, 1122, { size: 36, alpha: easeOut(seg(lt, tP + 0.1, 0.3)), color: C.cuL, bg: 'rgba(243,162,74,0.16)' });
+}
+
+// 3. STEP2: 薄化
+function sceneThin(lt) {
+  heading(lt, 'STEP 2', 'ウェハを薄く削る');
+  const x0 = 150, w = 780, top = 610, cl = 40, n = 6, vw = 46, tsvBot = 786;
+  const g = easeInOut(seg(lt, 0.9, 2.1));
+  const bot = lerp(1030, 776, g);
+  const a = easeOut(seg(lt, 0.15, 0.35));
+  ctx.save(); ctx.globalAlpha *= a;
+  box(x0, top, w, bot - top, 10, vgrad(top, 1030, C.siL, C.siD));
+  ctx.save(); rr(x0, top, w, cl, 10); ctx.clip();
+  ctx.fillStyle = '#1b2a5c'; ctx.fillRect(x0, top, w, cl);
+  ctx.fillStyle = '#6fa0ff';
+  for (let i = 0; i < 40; i++) ctx.fillRect(x0 + 8 + i * 19.5, top + 9 + (i % 3) * 8, 12, 5);
+  ctx.restore();
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + w * (i + 0.5) / n, gr = ctx.createLinearGradient(cx - vw / 2, 0, cx + vw / 2, 0);
+    gr.addColorStop(0, '#c9772a'); gr.addColorStop(0.45, C.cuL); gr.addColorStop(1, '#d98632');
+    ctx.fillStyle = gr; ctx.fillRect(cx - vw / 2 + 4, top, vw - 8, tsvBot - top);
+    if (g >= 1) {   // 露出したTSVの先端が光る
+      const fl = 1 - seg(lt, 3.0, 0.7);
+      ctx.save(); ctx.shadowColor = '#fff2b0'; ctx.shadowBlur = 26; ctx.fillStyle = `rgba(255,246,200,${0.35 + 0.65 * fl})`;
+      ctx.fillRect(cx - vw / 2 + 4, bot, vw - 8, tsvBot - bot); ctx.restore();
+    }
+  }
+  // 砥石
+  const ga = seg(lt, 0.45, 0.3) * (1 - seg(lt, 3.0, 0.3));
+  if (ga > 0) {
+    const gx = 540 + Math.sin((lt - 0.5) * 4.2) * 250, gw = 300, gy = bot + 4;
+    ctx.save(); ctx.globalAlpha *= ga;
+    box(gx - gw / 2, gy, gw, 64, 18, vgrad(gy, gy + 64, '#e6ebf5', '#8792ab'), '#4c5670', 4);
+    ctx.save(); rr(gx - gw / 2, gy, gw, 64, 18); ctx.clip(); ctx.strokeStyle = 'rgba(40,48,70,0.55)'; ctx.lineWidth = 7;
+    for (let k = -2; k < 14; k++) { const xx = gx - gw / 2 + k * 30 + ((lt * 260) % 30); ctx.beginPath(); ctx.moveTo(xx, gy); ctx.lineTo(xx - 22, gy + 64); ctx.stroke(); }
+    ctx.restore();
+    box(gx - 22, gy + 64, 44, 60, 6, '#6a7592');
+    for (let k = 0; k < 16; k++) {   // 火花
+      const ph = (lt * 2.6 + rnd(k)) % 1, dir = rnd(k + 40) < 0.5 ? -1 : 1;
+      const sx = gx + dir * (gw / 2 - 10 + ph * (60 + rnd(k + 9) * 90)), sy = gy + 6 + ph * ph * (60 + rnd(k + 3) * 70);
+      ctx.fillStyle = `rgba(255,${200 + Math.floor(rnd(k) * 50)},110,${1 - ph})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 5 * (1 - ph) + 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  // 厚さ表示
+  const um = Math.round(lerp(775, 40, g));
+  ctx.save(); ctx.globalAlpha *= a;
+  text('厚さ', 300, 532, { size: 44, weight: 800, color: C.ink2, align: 'right' });
+  text(`約${um}µm`, 330, 528, { size: 92, weight: 900, color: g >= 1 ? C.yellow : C.ink, align: 'left' });
+  ctx.restore();
+  // 髪の毛との比較(同じ縮尺: 2px = 1µm)
+  const ha = easeOut(seg(lt, 3.05, 0.4));
+  if (ha > 0) {
+    ctx.save(); ctx.globalAlpha *= ha; ctx.translate(0, (1 - ha) * 30);
+    box(110, 850, 860, 300, 30, 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0.14)', 2);
+    const baseY = 1050;
+    ctx.beginPath(); ctx.arc(300, baseY - 80, 80, 0, Math.PI * 2);
+    const hg = ctx.createRadialGradient(275, baseY - 105, 10, 300, baseY - 80, 80); hg.addColorStop(0, '#7a5a40'); hg.addColorStop(1, '#2e1f14');
+    ctx.fillStyle = hg; ctx.fill();
+    text('髪の毛の断面', 300, 1092, { size: 32, weight: 800, color: C.ink2 });
+    text('約80µm', 300, 1128, { size: 30, weight: 800, color: C.ink3 });
+    die(520, baseY - 80, 380, 80, 'dram');
+    text('削ったチップ', 710, 1092, { size: 32, weight: 800, color: C.ink2 });
+    text('約40µm', 710, 1128, { size: 30, weight: 900, color: C.yellow });
+    text('＞', 440, baseY - 70, { size: 60, weight: 900, color: C.ink });
+    ctx.restore();
+  }
+}
+
+// 4. STEP3: 積層
+function sceneStack(lt) {
+  heading(lt, 'STEP 3', '良品だけを積む');
+  const tA = lineT('stack', 1), tB = lineT('stack', 2);
+  const xs = [120, 335, 550, 765], cw = 195, ch = 50, ty = 560, bad = 2;
+  // 検査トレイ
+  const a = easeOut(seg(lt, 0.2, 0.35));
+  ctx.save(); ctx.globalAlpha *= a;
+  xs.forEach((x, i) => {
+    const tt = tA + 0.1 + i * 0.3, judged = lt > tt + 0.22;
+    if (i === bad) {
+      const drop = easeIn(seg(lt, tt + 0.6, 0.5));
+      ctx.save(); ctx.translate(x + cw / 2, ty + ch / 2 + drop * 140); ctx.rotate(drop * 0.5); ctx.globalAlpha *= 1 - drop;
+      die(-cw / 2, -ch / 2, cw, ch, judged ? 'ng' : 'dram');
+      ctx.restore();
+      if (judged && drop < 1) mark(false, x + cw / 2, ty - 44, 28, backOut(seg(lt, tt + 0.22, 0.25)) * (1 - drop));
+    } else {
+      die(x, ty, cw, ch, 'dram', lt > tB ? 0.45 : 1);
+      if (judged) mark(true, x + cw / 2, ty - 44, 28, backOut(seg(lt, tt + 0.22, 0.25)));
+    }
+    // スキャン線
+    const sp = seg(lt, tt, 0.22);
+    if (sp > 0 && sp < 1) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x + cw * sp - 3, ty - 8, 6, ch + 16); }
+  });
+  ctx.restore();
+  if (lt > tA + 1.15) tag('KGD ＝ 検査に合格した良品チップ', 540, 672, { size: 34, alpha: easeOut(seg(lt, tA + 1.15, 0.3)), color: C.ok, bg: 'rgba(79,224,138,0.14)' });
+  // 積み上げ
+  const baseY = 1090, dw = 500, dh = 40, pitch = 54, n = 6, x0 = 540 - dw / 2;
+  die(540 - 290, baseY, 580, 50, 'base', a);
+  for (let i = 0; i < n; i++) {
+    const p = seg(lt, tB + 0.05 + i * 0.26, 0.36);
+    if (p <= 0) continue;
+    const e = easeInOut(p), tyy = baseY - (i + 1) * pitch;
+    const y = lerp(ty, tyy, e), sx = lerp(cw / dw, 1, e), cxs = lerp(xs[[0, 1, 3][i % 3]] + cw / 2, 540, e);
+    if (p >= 1) bumps(x0, tyy + dh + 7, dw, 12, 5.5);
+    die(cxs - dw * sx / 2, y, dw * sx, lerp(ch, dh, e), 'dram');
+    const fl = seg(lt, tB + 0.05 + i * 0.26 + 0.36, 0.25);
+    if (p >= 1 && fl < 1) { ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - fl)})`; rr(x0, tyy, dw, dh, 8); ctx.fill(); }
+  }
+  if (lt > tB + 0.3) {
+    const k = Math.min(n, Math.floor((lt - tB - 0.05) / 0.26 - 0.38) + 1);
+    if (k > 0) text(`${k}枚目`, 910, baseY - k * pitch + 20, { size: 40, weight: 900, color: C.yellow });
+  }
+}
+
+// 5. STEP4: 封止
+function sceneMold(lt) {
+  heading(lt, 'STEP 4', '樹脂で固める');
+  const tA = lineT('mold', 1), tB = lineT('mold', 2);
+  const baseY = 1060, dw = 540, dh = 40, pitch = 56, n = 8, x0 = 540 - dw / 2, gapH = pitch - dh;
+  const a = easeOut(seg(lt, 0.15, 0.35));
+  const cure = easeInOut(seg(lt, tB, 0.9));
+  const mix = (c0, c1, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(c0), B = p(c1); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], k))).join(',')})`; };
+  const resinCol = mix(C.resin, '#39435e', cure);
+  ctx.save(); ctx.globalAlpha *= a;
+  // 外側のモールド
+  if (cure > 0) {
+    ctx.save(); ctx.globalAlpha *= easeOut(seg(lt, tB, 0.5));
+    const top = baseY - n * pitch - 26;
+    box(x0 - 34, top, dw + 68, baseY - top, 16, resinCol, mix('#ffd98a', '#59658a', cure), 4);
+    ctx.restore();
+  }
+  die(540 - 320, baseY, 640, 54, 'base');
+  for (let i = 0; i < n; i++) {
+    const y = baseY - (i + 1) * pitch;
+    // すき間に流れ込む樹脂
+    const pf = easeInOut(seg(lt, tA + 0.05 + (i % 4) * 0.07, 1.15));
+    if (pf > 0) { ctx.fillStyle = resinCol; ctx.fillRect(x0, y + dh, dw * pf, gapH); }
+    bumps(x0, y + dh + gapH / 2, dw, 13, 6);
+    die(x0, y, dw, dh, 'dram');
+  }
+  ctx.restore();
+  // 注入ノズルと矢印
+  const na = seg(lt, tA - 0.1, 0.25) * (1 - seg(lt, tB - 0.15, 0.25));
+  if (na > 0) {
+    ctx.save(); ctx.globalAlpha *= na;
+    box(96, 760, 120, 70, 14, '#8792ab', '#4c5670', 4);
+    ctx.beginPath(); ctx.moveTo(216, 778); ctx.lineTo(262, 795); ctx.lineTo(216, 812); ctx.closePath(); ctx.fillStyle = '#8792ab'; ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const ph = (lt * 2 + k / 3) % 1;
+      ctx.fillStyle = `rgba(232,179,75,${1 - ph})`; ctx.beginPath(); ctx.arc(262 + ph * 30, 795 + ph * 6, 9 - ph * 3, 0, Math.PI * 2); ctx.fill();
+    }
+    text('樹脂', 156, 796, { size: 32, weight: 900, color: C.dark });
+    ctx.restore();
+    tag('すき間に液状の樹脂を流し込む', 540, 518, { size: 38, alpha: na, color: '#ffe2a6', bg: 'rgba(232,179,75,0.18)' });
+  }
+  if (lt > tB + 0.1) {
+    pop(540, 518, backOut(seg(lt, tB + 0.1, 0.35)), () => tag('熱で固めて、がっちり保護！', 540, 518, { size: 40, bg: C.zunda, color: C.dark }));
+    // きらめき
+    for (let k = 0; k < 6; k++) {
+      const ph = seg(lt, tB + 0.5 + k * 0.08, 0.6); if (ph <= 0 || ph >= 1) continue;
+      const sx = x0 - 20 + rnd(k + 2) * (dw + 40), sy = baseY - 40 - rnd(k + 20) * (n * pitch - 40), r = 26 * Math.sin(ph * Math.PI);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath();
+      ctx.moveTo(sx, sy - r); ctx.quadraticCurveTo(sx, sy, sx + r, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + r); ctx.quadraticCurveTo(sx, sy, sx - r, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - r); ctx.fill();
+    }
+  }
+  text('※ 方式はメーカーで異なる（MR-MUF / TC-NCF など）', 540, 1150, { size: 28, weight: 800, color: C.ink3, alpha: a });
+}
+
+// 6. 実装
+function miniHbm(cx, bottom, a) {
+  const w = 170, n = 6, h = 15, p = 19;
+  ctx.save(); ctx.globalAlpha *= a;
+  box(cx - w / 2 - 8, bottom - n * p - 24 - 8, w + 16, n * p + 24 + 8, 8, '#39435e', '#59658a', 3);
+  die(cx - w / 2, bottom - 22, w, 20, 'base');
+  for (let i = 0; i < n; i++) die(cx - w / 2 + 6, bottom - 24 - (i + 1) * p, w - 12, h, 'dram');
+  ctx.restore();
+}
+function scenePkg(lt) {
+  heading(lt, 'FINISH', 'GPUのとなりに実装', C.yellow);
+  const tB = lineT('pkg', 1);
+  const a = easeOut(seg(lt, 0.15, 0.35));
+  const subY = 1010, intY = 936, chipB = 922;
+  const zoom = () => { ctx.translate(540, 1150); ctx.scale(1.12, 1.12); ctx.translate(-540, -1150); };
+  ctx.save(); ctx.globalAlpha *= a; zoom();
+  // パッケージ基板とはんだボール
+  bumps(120, subY + 82, 840, 14, 15, 1, '#cfd6e4');
+  box(110, subY, 860, 64, 10, vgrad(subY, subY + 64, '#3fbf86', '#1f7a55'));
+  // インターポーザ
+  bumps(180, intY + 58, 720, 22, 6, 1, '#cfd6e4');
+  box(170, intY, 740, 46, 8, vgrad(intY, intY + 46, '#93a0c2', '#55618a'));
+  // インターポーザ内の配線
+  ctx.strokeStyle = 'rgba(243,162,74,0.8)'; ctx.lineWidth = 4;
+  for (const [xa, xb] of [[250, 440], [830, 640]]) { ctx.beginPath(); ctx.moveTo(xa, intY + 6); ctx.lineTo(xa, intY + 24); ctx.lineTo(xb, intY + 24); ctx.lineTo(xb, intY + 6); ctx.stroke(); }
+  // GPU
+  const gp = easeOut(seg(lt, 0.3, 0.4));
+  bumps(410, chipB + 7, 260, 12, 5, gp);
+  die(400, chipB - 96 - (1 - gp) * 120, 280, 96, 'gpu', gp);
+  text('GPU', 540, chipB - 46 - (1 - gp) * 120, { size: 54, weight: 900, color: '#27314f', alpha: gp });
+  // HBM
+  [[260, 0.7], [820, 1.05]].forEach(([cx, t0]) => {
+    const p = easeOut(seg(lt, t0, 0.5));
+    if (p <= 0) return;
+    bumps(cx - 85, chipB + 7, 170, 8, 5, p);
+    miniHbm(cx, chipB - (1 - p) * 300, p);
+    text('HBM', cx, chipB - 190 - (1 - p) * 300, { size: 44, weight: 900, color: C.zunda, alpha: p });
+  });
+  text('インターポーザ（中継基板）', 540, 1140, { size: 32, weight: 800, color: C.ink2 });
+  ctx.restore();
+  if (lt > tB) {
+    // データの往復
+    ctx.save(); zoom();
+    for (const [xa, xb] of [[250, 440], [830, 640]]) for (let k = 0; k < 3; k++) {
+      const ph = ((lt - tB) * 1.6 + k / 3) % 1, back = k % 2, q = back ? 1 - ph : ph;
+      const len = 18 + Math.abs(xb - xa) + 18, d = q * len; let px, py;
+      if (d < 18) { px = xa; py = intY + 6 + d; } else if (d < len - 18) { px = xa + Math.sign(xb - xa) * (d - 18); py = intY + 24; } else { px = xb; py = intY + 24 - (d - (len - 18)); }
+      ctx.save(); ctx.shadowColor = '#fff7c2'; ctx.shadowBlur = 18; ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+    // 紙吹雪
+    const cols = [C.zunda, C.yellow, C.dramL, '#ff8fb1', '#ffffff'];
+    for (let k = 0; k < 46; k++) {
+      const tt = lt - tB, ang = -Math.PI / 2 + (rnd(k) - 0.5) * 2.4, sp = 500 + rnd(k + 50) * 700;
+      const x = 540 + Math.cos(ang) * sp * tt * 0.9, y = 700 + Math.sin(ang) * sp * tt + 620 * tt * tt;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(tt * (4 + rnd(k + 7) * 8)); ctx.globalAlpha = clamp(1.6 - tt);
+      ctx.fillStyle = cols[k % cols.length]; ctx.fillRect(-9, -5, 18, 10); ctx.restore();
+    }
+    pop(540, 560, backOut(seg(lt, tB, 0.4)), () => {
+      ctx.save(); ctx.translate(540, 560); ctx.rotate(-0.05); ctx.translate(-540, -560);
+      text('完成！', 540, 560, { size: 150, weight: 900, color: C.yellow, stroke: '#0b1020', sw: 26 });
+      ctx.restore();
+    });
+  } else {
+    tag('インターポーザの上にGPUと並べる', 540, 520, { size: 38, alpha: easeOut(seg(lt, 0.5, 0.3)) * (1 - seg(lt, tB - 0.15, 0.15)) });
+  }
+}
+
+// 7. なぜ難しい？
+function sceneYield(lt) {
+  heading(lt, null, 'なぜ難しい？');
+  const tA = lineT('yield', 0), tB = lineT('yield', 1), tC = lineT('yield', 2);
+  const baseY = 1080, dw = 400, dh = 30, pitch = 40, n = 12, x0 = 110, bad = 6;
+  const a = easeOut(seg(lt, 0.1, 0.35));
+  ctx.save(); ctx.globalAlpha *= a;
+  die(x0 - 24, baseY, dw + 48, 44, 'base');
+  for (let i = 0; i < n; i++) {
+    const y = baseY - (i + 1) * pitch;
+    let kind = 'dram';
+    if (i === bad && lt > tA + 0.35 && (lt > tA + 0.95 || Math.floor((lt - tA - 0.35) * 10) % 2 === 0)) kind = 'ng';
+    if (lt > tB + Math.abs(i - bad) * 0.07) kind = 'ng';
+    bumps(x0, y + dh + 5, dw, 10, 4.5);
+    die(x0, y, dw, dh, kind);
+  }
+  ctx.restore();
+  const by = baseY - (bad + 1) * pitch + dh / 2;
+  if (lt > tA + 0.35) {
+    const s = backOut(seg(lt, tA + 0.35, 0.3));
+    mark(false, x0 + dw + 48, by, 30, s);
+    text('1枚だけ不良', x0 + dw + 92, by, { size: 44, weight: 900, color: C.ng, align: 'left', alpha: seg(lt, tA + 0.4, 0.2) * (1 - seg(lt, tB, 0.2)) });
+  }
+  if (lt > tB + 0.25) {
+    pop(795, 900, backOut(seg(lt, tB + 0.25, 0.35)), () => {
+      ctx.save(); ctx.translate(795, 900); ctx.rotate(-0.10);
+      box(-190, -70, 380, 140, 18, 'rgba(255,90,95,0.14)', C.ng, 8);
+      text('全部NG', 0, 4, { size: 86, weight: 900, color: C.ng });
+      ctx.restore();
+    });
+  }
+  if (lt > tC) {
+    const p = easeOut(seg(lt, tC, 0.35));
+    ctx.save(); ctx.globalAlpha *= p; ctx.translate(0, (1 - p) * 20);
+    box(570, 470, 450, 220, 26, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.16)', 2);
+    text('良品率99%のチップでも', 795, 512, { size: 34, weight: 800, color: C.ink2 });
+    text('12枚積むと', 795, 562, { size: 34, weight: 800, color: C.ink2 });
+    text('約89%', 795, 634, { size: 80, weight: 900, color: C.yellow });
+    ctx.restore();
+  }
+}
+
+// 8. まとめ
+function sceneEnd(lt) {
+  heading(lt, null, 'まとめ');
+  const rows = [['1', '穴をあけて銅を埋める（TSV）', C.cu], ['2', 'ウェハを薄く削る', C.dramL], ['3', '良品だけを積み上げる', C.ok], ['4', '樹脂で固める', C.resin]];
+  rows.forEach(([nn, label, col], i) => {
+    const p = easeOut(seg(lt, 0.15 + i * 0.12, 0.35)), y = 480 + i * 140;
+    ctx.save(); ctx.globalAlpha *= p; ctx.translate((1 - p) * 60, 0);
+    box(90, y, 900, 116, 28, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)', 2);
+    ctx.beginPath(); ctx.arc(160, y + 58, 38, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    text(nn, 160, y + 60, { size: 46, weight: 900, color: C.dark });
+    text(label, 226, y + 60, { size: 46, weight: 900, color: C.ink, align: 'left' });
+    ctx.restore();
+  });
+  const p = backOut(seg(lt, 0.75, 0.4));
+  pop(540, 1088, p, () => tag('→ GPUのとなりに載せて完成！', 540, 1088, { size: 44, bg: C.yellow, color: C.dark, pad: 36 }));
+  const ca = easeOut(seg(lt, 0.5, 0.4));
+  text('音声：VOICEVOX:ずんだもん', 540, 1290, { size: 36, weight: 800, color: C.ink2, alpha: ca });
+  text('BGM：オリジナル（自作）', 540, 1346, { size: 32, weight: 800, color: C.ink3, alpha: ca });
+}
+
+const DRAW = { hook: sceneHook, what: sceneWhat, tsv: sceneTsv, thin: sceneThin, stack: sceneStack, mold: sceneMold, pkg: scenePkg, yield: sceneYield, end: sceneEnd };
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-6);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(bgCv, 0, 0);
+  header(t);
+  const sc = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  const lt = t - sc.start;
+  const fade = sc.id === 'end' ? 1 : 1 - seg(t, sc.end - 0.16, 0.16);
+  ctx.save(); ctx.globalAlpha = fade;
+  DRAW[sc.id](lt);
+  ctx.restore();
+  caption(t);
+  avatar(t);
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION; window.USED_TEXT = USED_TEXT;
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止フレーム)
+const qs = new URLSearchParams(location.search);
+if (qs.has('t')) document.fonts.ready.then(() => render(parseFloat(qs.get('t'))));
+else if (!qs.has('capture')) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>

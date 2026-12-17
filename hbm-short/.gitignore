@@ -1,0 +1,4 @@
+node_modules/
+__pycache__/
+output/*.wav
+output/hbm_short_silent.mp4

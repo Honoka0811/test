@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""ずんだもん(VOICEVOX)のナレーションを合成し、BGM(bgm.py)をダッキングしながらミックスする。
+音声の長さからシーンの尺を決め、映像側(render.html)が読む timeline.js を書き出す。
+使い方: python3 narrate.py
+環境変数:
+  VOICEVOX_ORT   libvoicevox_onnxruntime.so のパス
+  VOICEVOX_VVM   0.vvm のパス(ずんだもんを含むモデル)
+  VOICEVOX_DICT  Open JTalk 辞書ディレクトリ
+"""
+import os, io, json, wave
+import numpy as np
+import bgm as bgm_mod
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, 'output')
+SR = 48000
+FPS = 30
+STYLE = 3            # ずんだもん ノーマル
+SPEED = 1.16
+LEAD, GAP, TAIL = 0.30, 0.16, 0.45   # シーン頭の間 / 文間 / シーン末の間
+END_CARD = 2.6                       # 最後のクレジット表示
+
+# シーンごとの原稿。speech は読み上げ用(「|」は字幕の切り替え位置で、直前の読点のポーズに合わせる)、
+# caps は画面字幕(「|」と同じ数+1 個)。
+SCENES = [
+    ('hook', [
+        ('エーアイに欠かせないメモリ、エイチビーエム。', ['AIに欠かせないメモリ、\nHBM。']),
+        ('どうやって作るか、知ってるのだ？', ['どうやって作るか、\n知ってるのだ？']),
+    ]),
+    ('what', [
+        ('エイチビーエムは、ディーラムチップを縦に積み上げた、|超高速メモリなのだ。',
+         ['HBMは、DRAMチップを\n縦に積み上げた、', '超高速メモリなのだ。']),
+    ]),
+    ('tsv', [
+        ('ステップいち。', ['ステップ1']),
+        ('チップに細い穴をあけて、|銅を埋めるのだ。', ['チップに細い穴をあけて、', '銅を埋めるのだ。']),
+        ('これが、ティーエスブイ。', ['これがTSV。']),
+        ('電気の通り道なのだ。', ['電気の通り道なのだ。']),
+    ]),
+    ('thin', [
+        ('ステップに。', ['ステップ2']),
+        ('ウェハを、髪の毛より薄く削るのだ。', ['ウェハを、髪の毛より\n薄く削るのだ。']),
+    ]),
+    ('stack', [
+        ('ステップさん。', ['ステップ3']),
+        ('良品チップだけを選んで、|一枚ずつ積み上げるのだ。', ['良品チップだけを選んで、', '1枚ずつ積み上げるのだ。']),
+    ]),
+    ('mold', [
+        ('ステップよん。', ['ステップ4']),
+        ('すき間を樹脂で埋めて、|しっかり固めるのだ。', ['すき間を樹脂で埋めて、', 'しっかり固めるのだ。']),
+    ]),
+    ('pkg', [
+        ('最後に、ジーピーユーのとなりに載せて、|完成なのだ！', ['最後に、GPUのとなりに\n載せて、', '完成なのだ！']),
+    ]),
+    ('yield', [
+        ('一枚でも不良があると、|全部ダメになる。', ['1枚でも不良があると、', '全部ダメになる。']),
+        ('だからエイチビーエムは、難しいのだ。', ['だからHBMは、\n難しいのだ。']),
+    ]),
+]
+
+def make_synth():
+    from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+    ort = Onnxruntime.load_once(filename=os.environ['VOICEVOX_ORT'])
+    s = Synthesizer(ort, OpenJtalk(os.environ['VOICEVOX_DICT']))
+    with VoiceModelFile.open(os.environ['VOICEVOX_VVM']) as m:
+        s.load_voice_model(m)
+    return s
+
+def resample(x, sr):
+    if sr == SR: return x
+    n = int(len(x) * SR / sr)
+    return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+
+def speak(synth, speech):
+    """1文を合成し、(波形, 字幕切り替え時刻のリスト) を返す。"""
+    marks = [speech[:i].count('、') + speech[:i].count('。') for i, c in enumerate(speech) if c == '|']
+    text = speech.replace('|', '')
+    q = synth.create_audio_query(text, STYLE)
+    q.speed_scale = SPEED
+    q.intonation_scale = 1.15
+    q.pre_phoneme_length = 0.05
+    q.post_phoneme_length = 0.08
+    # ポーズ(読点)の時刻をクエリのモーラ長から求める
+    g = lambda o, k: o.get(k) if isinstance(o, dict) else getattr(o, k)
+    t = q.pre_phoneme_length; pauses = []
+    for ap in q.accent_phrases:
+        for m in g(ap, 'moras'):
+            t += ((g(m, 'consonant_length') or 0) + g(m, 'vowel_length')) / SPEED
+        if g(ap, 'pause_mora') is not None:
+            d = g(g(ap, 'pause_mora'), 'vowel_length') / SPEED
+            pauses.append(t + d * 0.5); t += d
+    wav = synth.synthesis(q, STYLE)
+    with wave.open(io.BytesIO(wav)) as w:
+        sr = w.getframerate()
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    x = resample(x, sr)
+    cuts = []
+    for k in marks:
+        cuts.append(pauses[k - 1] if 0 < k <= len(pauses) else None)
+    if any(c is None for c in cuts):   # ポーズが取れなければ文字数で按分
+        parts = speech.split('|'); tot = sum(map(len, parts)); acc = 0; cuts = []
+        for p in parts[:-1]:
+            acc += len(p); cuts.append(len(x) / SR * acc / tot)
+    print(f'  {len(x)/SR:4.2f}s  {q.kana}')
+    return x, cuts
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    synth = make_synth()
+    clips = []; t = 0.0; scenes = []
+    for sid, lines in SCENES:
+        start = t; t += LEAD; out_lines = []
+        for speech, caps in lines:
+            x, cuts = speak(synth, speech)
+            f = 300; x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
+            dur = len(x) / SR
+            bounds = [0.0] + cuts + [dur]
+            assert len(caps) == len(bounds) - 1, (speech, caps)
+            for i, c in enumerate(caps):
+                out_lines.append({'start': round(t + bounds[i], 3), 'end': round(t + bounds[i + 1], 3), 'text': c})
+            clips.append((t, x)); t += dur + GAP
+        t += TAIL - GAP
+        scenes.append({'id': sid, 'start': round(start, 3), 'end': round(t, 3), 'lines': out_lines})
+    scenes.append({'id': 'end', 'start': round(t, 3), 'end': round(t + END_CARD, 3), 'lines': []})
+    total = round(np.ceil((t + END_CARD) * FPS) / FPS, 3)
+    scenes[-1]['end'] = total
+
+    n = int(total * SR)
+    voice = np.zeros(n, dtype=np.float32)
+    for st, x in clips:
+        s = int(st * SR); voice[s:s + len(x)] += x[:n - s]
+    voice = voice / np.max(np.abs(voice)) * 0.9
+
+    # 口パク用: フレームごとの音量(0..1)
+    hop = SR // FPS
+    rms = np.sqrt(np.mean(voice[:n // hop * hop].reshape(-1, hop) ** 2, axis=1))
+    mouth = np.clip(rms / (np.percentile(rms[rms > 0.01], 80)), 0, 1)
+    mouth = [round(float(v), 2) for v in mouth]
+
+    # BGM をダッキングしてミックス(ステレオ)
+    music = bgm_mod.generate(total)[:n]
+    h = SR // 20
+    r = np.sqrt(np.mean(voice[:n // h * h].reshape(-1, h) ** 2, axis=1))
+    e = np.zeros_like(r)
+    for i, v in enumerate(r):
+        e[i] = max(v, (e[i - 1] if i else 0.0) * 0.88)
+    e = np.pad(np.repeat(e, h), (0, n - len(e) * h))
+    sp = np.clip(e / 0.10, 0, 1)
+    G_SILENT, G_SPEECH = 0.22, 0.075
+    gain = G_SILENT - (G_SILENT - G_SPEECH) * sp
+    k = SR // 8; gain = np.convolve(gain, np.ones(k) / k, mode='same')
+    mix = music * gain[:, None] + voice[:, None]
+    mix = mix / max(1.0, np.max(np.abs(mix)) / 0.97)
+
+    bgm_mod.write_wav(os.path.join(OUT, 'narration.wav'), voice[:, None])
+    bgm_mod.write_wav(os.path.join(OUT, 'bgm.wav'), music)
+    bgm_mod.write_wav(os.path.join(OUT, 'mix.wav'), mix)
+
+    tl = {'fps': FPS, 'duration': total, 'scenes': scenes, 'mouth': mouth}
+    with open(os.path.join(HERE, 'timeline.js'), 'w', encoding='utf-8') as f:
+        f.write('// narrate.py が生成(手で編集しない)\nwindow.TIMELINE = ' + json.dumps(tl, ensure_ascii=False) + ';\n')
+
+    def ts(x):
+        ms = int(round(x * 1000)); return f'{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}'
+    with open(os.path.join(OUT, 'subtitles_ja.srt'), 'w', encoding='utf-8') as f:
+        i = 1
+        for sc in scenes:
+            for ln in sc['lines']:
+                f.write(f"{i}\n{ts(ln['start'])} --> {ts(ln['end'])}\n{ln['text'].replace(chr(10), '')}\n\n"); i += 1
+    print(f'total {total}s')
+    for sc in scenes: print(f"  {sc['id']:6s} {sc['start']:6.2f} – {sc['end']:6.2f}")
+
+if __name__ == '__main__':
+    main()

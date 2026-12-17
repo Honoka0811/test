@@ -1,0 +1,8 @@
+{
+  "name": "hbm-short",
+  "private": true,
+  "description": "HBMの製造プロセスを解説する縦型ショート動画(ずんだもんナレーション)",
+  "dependencies": {
+    "@fontsource/m-plus-rounded-1c": "^5.0.0"
+  }
+}
