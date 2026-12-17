@@ -37,6 +37,7 @@ export VOICEVOX_DICT=/path/to/open_jtalk_dic_utf_8-1.11
   音声の実測長からシーンの尺と字幕の切り替えを決め、`timeline.js` に書き出す。原稿はこのファイルの `SCENES`。
 - `bgm.py` … BGM(120BPM、F–G–Em–Am の循環。マリンバ風アルペジオ+パッド+ベース+ドラム+ベル)を合成。
 - `render.html` … Canvas 2D。`render(t)` が時刻 t 秒のフレームを描く。ブラウザで開くとプレビュー再生。
+  チップや基板は斜視図(斜投影)で描き、STEP 1・2 は正面を切り口(断面)にしたブロック図にしている(`slab()` / `onTop()`)。
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg にパイプして mp4 化。
 - 必要なもの: Node.js + `playwright`、`ffmpeg`、Python 3 + `numpy` + `voicevox_core`。フォント(M PLUS Rounded 1c)は `npm install` で入る。
 
