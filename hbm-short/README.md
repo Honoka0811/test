@@ -7,7 +7,7 @@ HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 3
 |---|---|---|
 | HBMのつくりかた | 製造プロセス全体(TSV → 薄化 → 積層 → 封止 → 実装) | `output/hbm_short.mp4` |
 | HBMの積み上げ方 | 積層工程の詳細(つかむ → 位置合わせ → 接合 → くり返し、接合方式の違い) | `output/hbm_stacking.mp4` |
-| HBMのつくりかた 完全版 | 上の2本を再構成した約100秒版。全体の流れの中で積層工程を詳しく見せる | `output/hbm_full.mp4` |
+| HBMのつくりかた 完全版 | 上の2本を再構成し、回路づくりとベースダイの説明を足した約140秒版 | `output/hbm_full.mp4` |
 
 それぞれ字幕 `output/<名前>_subtitles_ja.srt` とサムネイル `output/<名前>_thumbnail.jpg` があります。音量は -14 LUFS に正規化済みです。
 
@@ -45,13 +45,16 @@ HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 3
 | 章 | 内容 |
 |---|---|
 | つかみ / HBMってなに？ | |
-| 作り方は4ステップ | 穴をあける・削る・積む・固める の地図(新規シーン) |
-| STEP 1・2 | TSV、薄化 |
-| STEP 3 / 3-1〜3-4 | 土台のウェハ → つかむ → 位置合わせ → はんだ接合 → くり返し、接合方式2種類 |
-| STEP 4 / FINISH | 樹脂で固める、GPU のとなりに実装 |
+| 作り方は5ステップ | 回路をつくる・穴をあける・削る・積む・固める の地図(新規) |
+| STEP 1 回路をつくる | DRAM の前工程。トランジスタ(スイッチ)とキャパシタ(電気をためる)、成膜→露光→エッチングを数百工程(新規) |
+| STEP 2 TSV | トランジスタ・キャパシタのあと、配線の前に穴をあける(ビアミドル方式) |
+| STEP 3 | 薄化 |
+| STEP 4 ベースダイ / ベースウェハ | ベースダイの役割(DRAM の取りまとめ・GPU との通信・テスト/修理回路)と、別ウェハで作ること(新規) |
+| STEP 4-1〜4-4 | ベースウェハの上に、つかむ → 位置合わせ → はんだ接合 → くり返し、接合方式2種類 |
+| STEP 5 / FINISH | 樹脂で固める、GPU のとなりに実装 |
 | 難しさ 1・2 | 1段の接合失敗が命取り(歩留まり)、薄いチップの反り |
 | NEXT | ハイブリッドボンディング |
-| まとめ | 4ステップの振り返り(新規シーン) |
+| まとめ | 5ステップの振り返り(新規) |
 
 ## 作り直し方
 
@@ -71,7 +74,7 @@ export VOICEVOX_DICT=/path/to/open_jtalk_dic_utf_8-1.11
 - `render.html?ep=<ep>` … Canvas 2D。`render(t)` が時刻 t 秒のフレームを描く。ブラウザで開くとプレビュー再生。
   - `lib.js` … 共通部品(文字・タグ・字幕・見出し・まとめ画面、斜視図用の `slab()` / `onTop()`)
   - `scenes_process.js` / `scenes_stacking.js` … 各動画のシーン(`SCENES_BY_EP` に登録)
-  - `scenes_full.js` … 完全版。上の2つを読み込んだあとでシーンを並べ替え、見出しを `retitle()` で章番号に差し替える
+  - `scenes_full.js` … 完全版。上の2つを読み込んだあとでシーンを並べ替え、`retitle()` で見出し・文言を、`LINE_MAP` で字幕タイミングの対応を差し替える
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg にパイプして mp4 化。
 - 必要なもの: Node.js + `playwright`、`ffmpeg`、Python 3 + `numpy` + `voicevox_core`。フォント(M PLUS Rounded 1c)は `npm install` で入る。
 

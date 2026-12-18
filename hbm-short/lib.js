@@ -30,7 +30,13 @@ const easeIn = t => Math.pow(clamp(t), 3);
 const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 const backOut = t => { t = clamp(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const lineT = (id, i) => SC[id].lines[i].start - SC[id].start;   // シーン内での字幕 i の開始時刻
+// シーン内での字幕 i の開始時刻。別の動画のシーンを流用して字幕の数が変わったときは、
+// LINE_MAP[シーンid][元の番号] = 実際の字幕番号 で対応づける
+window.LINE_MAP = {};
+const rawT = (id, i) => SC[id].lines[i].start - SC[id].start;
+const lineT = (id, i) => rawT(id, (LINE_MAP[id] && LINE_MAP[id][i] !== undefined) ? LINE_MAP[id][i] : i);
+// 文言の差し替え(流用したシーンの画面の文字を変える): str => str
+window.TEXT_HOOK = null;
 
 function rr(x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -44,6 +50,7 @@ function box(x, y, w, h, r, fill, stroke, lw = 3) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 function text(str, x, y, { size = 48, weight = 800, color = C.ink, align = 'center', base = 'middle', alpha = 1, stroke = null, sw = 10 } = {}) {
+  if (window.TEXT_HOOK) str = window.TEXT_HOOK(str);
   USED_TEXT.add(weight + '|' + str);
   ctx.save();
   ctx.globalAlpha *= alpha;
@@ -58,6 +65,7 @@ function tw(str, size, weight = 800) { ctx.font = `${weight} ${size}px ${FONT}`;
 function pop(x, y, s, fn) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-x, -y); fn(); ctx.restore(); }
 function vgrad(y0, y1, c0, c1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
 function tag(str, x, y, { size = 38, bg = 'rgba(255,255,255,0.10)', color = C.ink, pad = 26, alpha = 1, stroke = null } = {}) {
+  if (window.TEXT_HOOK) str = window.TEXT_HOOK(str);
   ctx.save(); ctx.globalAlpha *= alpha;
   const w = tw(str, size) + pad * 2, h = size * 1.75;
   box(x - w / 2, y - h / 2, w, h, h / 2, bg, stroke, 3);
@@ -132,7 +140,8 @@ function caption(t) {
   for (const s of TL.scenes) for (const l of s.lines) if (t >= l.start - 0.02 && t < l.end + 0.12) cur = l;
   if (!cur) return;
   const lines = cur.text.split('\n');
-  const size = 62, lh = 84, h = 62 + lines.length * lh, y1 = 1440, y0 = y1 - h;
+  const maxW = Math.max(...lines.map(ln => tw(ln, 62))), size = maxW > 900 ? Math.floor(62 * 900 / maxW) : 62;   // はみ出す行は縮める
+  const lh = 84, h = 62 + lines.length * lh, y1 = 1440, y0 = y1 - h;
   const s = 0.94 + 0.06 * backOut(seg(t, cur.start - 0.02, 0.16));
   pop(540, y1 - h / 2, s, () => {
     ctx.save();
@@ -149,19 +158,20 @@ function credit() {
 }
 
 // まとめ画面: 番号つきの行 [番号, 文, 色] と、下の黄色いタグ
-function endCard(lt, rows, footer) {
+// o: 行の開始位置 y0・間隔 gap・高さ rh・下のタグの位置 fy(行数が多いときに詰める)
+function endCard(lt, rows, footer, { y0 = 480, gap = 140, rh = 116, fy = 1088 } = {}) {
   heading(lt, null, 'まとめ');
   rows.forEach(([nn, label, col], i) => {
-    const p = easeOut(seg(lt, 0.15 + i * 0.12, 0.35)), y = 480 + i * 140;
+    const p = easeOut(seg(lt, 0.15 + i * 0.12, 0.35)), y = y0 + i * gap;
     ctx.save(); ctx.globalAlpha *= p; ctx.translate((1 - p) * 60, 0);
-    box(90, y, 900, 116, 28, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)', 2);
-    ctx.beginPath(); ctx.arc(160, y + 58, 38, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-    text(nn, 160, y + 60, { size: 46, weight: 900, color: C.dark });
-    text(label, 226, y + 60, { size: 46, weight: 900, color: C.ink, align: 'left' });
+    box(90, y, 900, rh, 28, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)', 2);
+    ctx.beginPath(); ctx.arc(160, y + rh / 2, 38, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    text(nn, 160, y + rh / 2 + 2, { size: 46, weight: 900, color: C.dark });
+    text(label, 226, y + rh / 2 + 2, { size: 46, weight: 900, color: C.ink, align: 'left' });
     ctx.restore();
   });
   const p = backOut(seg(lt, 0.75, 0.4));
-  pop(540, 1088, p, () => tag(footer, 540, 1088, { size: 44, bg: C.yellow, color: C.dark, pad: 36 }));
+  pop(540, fy, p, () => tag(footer, 540, fy, { size: 44, bg: C.yellow, color: C.dark, pad: 36 }));
   const ca = easeOut(seg(lt, 0.5, 0.4));
   text('音声：VOICEVOX:ずんだもん', 540, 1290, { size: 36, weight: 800, color: C.ink2, alpha: ca });
   text('BGM：オリジナル（自作）', 540, 1346, { size: 32, weight: 800, color: C.ink3, alpha: ca });
