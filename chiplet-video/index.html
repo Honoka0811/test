@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>60秒でわかるチップレット</title>
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/900.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#070b18}
+body{font-family:"Noto Sans JP",sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 30%,rgba(58,209,255,.13),transparent 60%),
+    radial-gradient(circle at 80% 90%,rgba(167,139,250,.12),transparent 55%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 60px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 60px),
+    #070b18}
+.abs{position:absolute}
+.c{left:0;right:0;text-align:center}
+
+/* ---- generic animations (global timeline, delay = --d) ---- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes drop{from{opacity:0;transform:translateY(-70px)}to{opacity:1;transform:none}}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes flow{from{left:-4%}to{left:100%}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,216,77,.0)}50%{box-shadow:0 0 30px 8px rgba(255,216,77,.55)}}
+.a{animation:fadeUp .6s cubic-bezier(.2,.8,.2,1) var(--d) both}
+.p{animation:pop .55s cubic-bezier(.2,.8,.2,1) var(--d) both}
+.f{animation:fadeIn .5s ease var(--d) both}
+.dr{animation:drop .6s cubic-bezier(.2,.8,.2,1) var(--d) both}
+
+.scene{position:absolute;inset:0;
+  animation:fadeIn .35s ease var(--s) both,fadeOut .35s ease calc(var(--e) - .35s) forwards}
+.scene.last{animation:fadeIn .35s ease var(--s) both}
+
+/* progress bar */
+#prog{position:absolute;left:0;top:0;height:10px;width:1080px;background:linear-gradient(90deg,#3ad1ff,#a78bfa,#ff5fa2);
+  transform-origin:left;animation:growX 65s linear 0s both}
+
+/* typographic bits */
+.head{top:200px}
+.head .num{display:inline-block;font-size:44px;font-weight:900;color:#070b18;background:#3ad1ff;border-radius:16px;padding:4px 22px;margin-right:18px;vertical-align:middle}
+.head h2{display:inline;font-size:84px;font-weight:900;vertical-align:middle;letter-spacing:.02em}
+.sub{font-size:46px;font-weight:700;color:#9fb3d9}
+.cap{left:60px;right:60px;text-align:center;font-size:56px;font-weight:900;line-height:1.35;
+  background:rgba(5,8,20,.72);border:2px solid rgba(255,255,255,.12);border-radius:28px;padding:26px 30px}
+.y{color:#ffd84d}.cy{color:#3ad1ff}.or{color:#ff9f43}.gr{color:#2ee59d}.pk{color:#ff5fa2}.pu{color:#a78bfa}
+.lbl{font-size:36px;font-weight:700;color:#cfe0ff}
+.die{position:absolute;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:900;color:#06101f;text-align:center;line-height:1.2}
+.cyan{background:linear-gradient(145deg,#6fe3ff,#1aa7d6)}
+.orange{background:linear-gradient(145deg,#ffbf7a,#f0801e)}
+.green{background:linear-gradient(145deg,#7af2c2,#1fbf7e)}
+.purple{background:linear-gradient(145deg,#c7b5ff,#7c5cf0)}
+.pink{background:linear-gradient(145deg,#ff9cc6,#e83f86)}
+.gray{background:linear-gradient(145deg,#c9d2e3,#7f8ba3)}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="prog"></div>
+
+<!-- ============ S1 TITLE 0-5 ============ -->
+<div class="scene" style="--s:0s;--e:5s">
+  <div class="abs c a" style="--d:.2s;top:330px"><span style="font-size:54px;font-weight:900;background:#ffd84d;color:#070b18;padding:8px 30px;border-radius:40px">60秒でわかる</span></div>
+  <div class="abs c a" style="--d:.5s;top:450px;font-size:150px;font-weight:900;letter-spacing:.04em;text-shadow:0 0 40px rgba(58,209,255,.7)">チップレット</div>
+  <div class="abs c a" style="--d:.8s;top:650px;font-size:56px;font-weight:700;color:#9fb3d9;letter-spacing:.3em">CHIPLET</div>
+  <!-- assembling squares -->
+  <div class="abs" style="left:290px;top:820px;width:500px;height:500px">
+    <style>
+      @keyframes in1{from{opacity:0;transform:translate(-260px,-200px) rotate(-40deg)}to{opacity:1;transform:none}}
+      @keyframes in2{from{opacity:0;transform:translate(260px,-220px) rotate(35deg)}to{opacity:1;transform:none}}
+      @keyframes in3{from{opacity:0;transform:translate(-240px,240px) rotate(30deg)}to{opacity:1;transform:none}}
+      @keyframes in4{from{opacity:0;transform:translate(250px,230px) rotate(-30deg)}to{opacity:1;transform:none}}
+    </style>
+    <div class="abs" style="inset:-14px;border:4px dashed rgba(255,255,255,.35);border-radius:22px;animation:fadeIn .5s 2.4s both"></div>
+    <div class="die cyan"   style="left:0;top:0;width:240px;height:240px;font-size:52px;animation:in1 .9s cubic-bezier(.2,.8,.2,1) 1.2s both">CPU</div>
+    <div class="die pink"   style="left:260px;top:0;width:240px;height:240px;font-size:52px;animation:in2 .9s cubic-bezier(.2,.8,.2,1) 1.4s both">GPU</div>
+    <div class="die purple" style="left:0;top:260px;width:240px;height:240px;font-size:44px;animation:in3 .9s cubic-bezier(.2,.8,.2,1) 1.6s both">メモリ</div>
+    <div class="die orange" style="left:260px;top:260px;width:240px;height:240px;font-size:52px;animation:in4 .9s cubic-bezier(.2,.8,.2,1) 1.8s both">I/O</div>
+  </div>
+  <div class="abs c a" style="--d:2.9s;top:1420px;font-size:64px;font-weight:900">小さなチップを<span class="y">組み立てて</span><br>1つのプロセッサに</div>
+</div>
+
+<!-- ============ S2 WHY 5-14 ============ -->
+<div class="scene" style="--s:5s;--e:14s">
+  <div class="abs c head a" style="--d:5.1s"><span class="num">Q</span><h2>なぜ分けるの？</h2></div>
+  <div class="abs lbl a" style="--d:5.4s;left:40px;width:480px;top:410px;text-align:center;font-size:44px">大きなチップ</div>
+  <div class="abs lbl a" style="--d:5.4s;left:560px;width:480px;top:410px;text-align:center;font-size:44px">小さなチップ</div>
+  <div id="w1" class="abs f" style="--d:5.4s;left:40px;top:490px;width:480px;height:480px"></div>
+  <div id="w2" class="abs f" style="--d:5.4s;left:560px;top:490px;width:480px;height:480px"></div>
+  <div class="abs c f" style="--d:6.6s;top:1000px;font-size:40px;font-weight:700;color:#ff6b6b">● 製造時の欠陥（どこかにランダムに発生）</div>
+  <div id="r1" class="abs p" style="--d:8.6s;left:40px;width:480px;top:1070px;text-align:center"></div>
+  <div id="r2" class="abs p" style="--d:8.9s;left:560px;width:480px;top:1070px;text-align:center"></div>
+  <div class="abs cap a" style="--d:9.6s;top:1300px">大きいほど欠陥に当たりやすい<br>→ <span class="y">歩留まり↓ コスト↑</span></div>
+  <div class="abs c a" style="--d:11.4s;top:1560px;font-size:42px;font-weight:700;color:#9fb3d9">さらに露光装置の限界 <span class="y">約858mm²</span> より<br>大きなチップは作れない</div>
+</div>
+
+<!-- ============ S3 SPLIT 14-22 ============ -->
+<div class="scene" style="--s:14s;--e:22s">
+  <style>
+    @keyframes sp1{0%,100%{transform:none}}
+    @keyframes m1{from{transform:none}to{transform:translate(-50px,-50px)}}
+    @keyframes m2{from{transform:none}to{transform:translate(50px,-50px)}}
+    @keyframes m3{from{transform:none}to{transform:translate(0,70px)}}
+    @keyframes edge{from{box-shadow:none;border-radius:0}to{box-shadow:0 0 0 6px #e8eefc,0 18px 40px rgba(0,0,0,.6);border-radius:14px}}
+  </style>
+  <div class="abs c head a" style="--d:14.1s"><span class="num">A</span><h2>機能ごとに分割</h2></div>
+  <div class="abs c sub a" style="--d:14.3s;top:360px">モノリシック → チップレット</div>
+  <div class="abs" style="left:220px;top:620px;width:640px;height:640px">
+    <!-- monolithic outline -->
+    <div class="abs" style="inset:-16px;border:6px solid #e8eefc;border-radius:16px;background:rgba(255,255,255,.06);animation:fadeIn .4s 14.4s both,fadeOut .5s 16.4s forwards"></div>
+    <div class="abs f lbl" style="--d:14.6s;left:0;right:0;top:-80px;text-align:center;animation:fadeIn .4s 14.6s both,fadeOut .4s 16.3s forwards">1枚の巨大なダイ</div>
+    <div class="die cyan" style="left:0;top:0;width:310px;height:300px;font-size:56px;border-radius:0;
+      animation:fadeIn .4s 14.5s both,m1 .9s cubic-bezier(.2,.8,.2,1) 16.6s forwards,edge .6s 16.8s forwards">CPU<br>コア</div>
+    <div class="die cyan" style="left:330px;top:0;width:310px;height:300px;font-size:56px;border-radius:0;
+      animation:fadeIn .4s 14.7s both,m2 .9s cubic-bezier(.2,.8,.2,1) 16.6s forwards,edge .6s 16.8s forwards">CPU<br>コア</div>
+    <div class="die orange" style="left:0;top:320px;width:640px;height:320px;font-size:56px;border-radius:0;
+      animation:fadeIn .4s 14.9s both,m3 .9s cubic-bezier(.2,.8,.2,1) 16.6s forwards,edge .6s 16.8s forwards">I/O<br><span style="font-size:34px">メモリ制御・PCIe・USB</span></div>
+    <!-- process tags -->
+    <div class="abs p" style="--d:18.0s;left:-40px;top:-120px;width:390px;text-align:center"><span style="font-size:40px;font-weight:900;background:#3ad1ff;color:#06101f;padding:6px 20px;border-radius:30px">3nm 最先端</span></div>
+    <div class="abs p" style="--d:18.2s;left:290px;top:-120px;width:390px;text-align:center"><span style="font-size:40px;font-weight:900;background:#3ad1ff;color:#06101f;padding:6px 20px;border-radius:30px">3nm 最先端</span></div>
+    <div class="abs p" style="--d:18.6s;left:0;right:0;top:720px;text-align:center"><span style="font-size:40px;font-weight:900;background:#ff9f43;color:#06101f;padding:6px 20px;border-radius:30px">6nm 安価で十分</span></div>
+  </div>
+  <div class="abs cap a" style="--d:19.3s;top:1460px">必要な部分だけ<span class="cy">最先端</span>で作り<br>組み合わせで<span class="y">製品を作り分け</span></div>
+</div>
+
+<!-- ============ S4 OVERVIEW 22-26 ============ -->
+<div class="scene" style="--s:22s;--e:26s">
+  <div class="abs c a" style="--d:22.1s;top:300px;font-size:90px;font-weight:900">構成要素は<span class="y">3層</span></div>
+  <div class="abs a" style="--d:22.6s;left:90px;right:90px;top:560px;height:230px;border-radius:30px;background:rgba(58,209,255,.14);border:3px solid #3ad1ff;padding:36px 44px">
+    <div style="font-size:66px;font-weight:900"><span class="cy">①</span> ダイ</div><div style="font-size:42px;color:#cfe0ff;font-weight:700">何を作るか</div></div>
+  <div class="abs a" style="--d:23.2s;left:90px;right:90px;top:830px;height:230px;border-radius:30px;background:rgba(255,159,67,.14);border:3px solid #ff9f43;padding:36px 44px">
+    <div style="font-size:66px;font-weight:900"><span class="or">②</span> インターコネクト</div><div style="font-size:42px;color:#cfe0ff;font-weight:700">どう物理的につなぐか</div></div>
+  <div class="abs a" style="--d:23.8s;left:90px;right:90px;top:1100px;height:230px;border-radius:30px;background:rgba(255,95,162,.14);border:3px solid #ff5fa2;padding:36px 44px">
+    <div style="font-size:66px;font-weight:900"><span class="pk">③</span> インターフェース規格</div><div style="font-size:42px;color:#cfe0ff;font-weight:700">どう通信するか</div></div>
+</div>
+
+<!-- ============ S5 DIES 26-33 ============ -->
+<div class="scene" style="--s:26s;--e:33s">
+  <div class="abs c head a" style="--d:26.1s"><span class="num">①</span><h2>ダイ</h2></div>
+  <div class="abs c sub a" style="--d:26.3s;top:360px">機能ごとのシリコン片</div>
+  <div id="dies"></div>
+  <div class="abs cap a" style="--d:30.6s;top:1440px">それぞれ<span class="y">最適な工場・プロセス</span>で<br>別々に作れる</div>
+</div>
+
+<!-- ============ S6a 2.5D 33-40 ============ -->
+<div class="scene" style="--s:33s;--e:40s">
+  <div class="abs c head a" style="--d:33.1s"><span class="num" style="background:#ff9f43">②</span><h2>インターコネクト</h2></div>
+  <div class="abs c sub a" style="--d:33.3s;top:360px"><span class="y">2.5D実装</span>：横に並べてつなぐ</div>
+  <!-- substrate -->
+  <div class="abs dr" style="--d:33.5s;left:90px;width:900px;top:1090px;height:90px;background:linear-gradient(#3f8a63,#2a6248);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900">パッケージ基板</div>
+  <div id="balls" class="abs f" style="--d:33.8s;left:110px;width:860px;top:1186px;height:34px"></div>
+  <div id="cbumps" class="abs f" style="--d:34.4s;left:170px;width:740px;top:1076px;height:14px"></div>
+  <!-- interposer -->
+  <div class="abs dr" style="--d:34.2s;left:150px;width:780px;top:1010px;height:66px;background:linear-gradient(#8592ad,#5d6984);border-radius:6px;overflow:hidden">
+    <div class="abs c" style="top:24px;font-size:28px;font-weight:900;color:#fff">シリコンインターポーザ</div>
+  </div>
+  <div id="ubumps" class="abs f" style="--d:35.0s;left:0;width:1080px;top:994px;height:16px"></div>
+  <!-- HBM stacks -->
+  <div id="hbmL" class="abs dr" style="--d:35.2s;left:180px;top:830px;width:170px;height:164px"></div>
+  <div id="hbmR" class="abs dr" style="--d:35.5s;left:730px;top:830px;width:170px;height:164px"></div>
+  <div class="die cyan dr" style="--d:35.35s;left:400px;top:864px;width:280px;height:130px;font-size:44px;position:absolute">演算ダイ<br><span style="font-size:28px">GPU / CPU</span></div>
+  <div class="abs lbl a" style="--d:35.8s;left:150px;width:230px;top:760px;text-align:center">HBM</div>
+  <div class="abs lbl a" style="--d:35.8s;left:700px;width:230px;top:760px;text-align:center">HBM</div>
+  <!-- wiring with packets -->
+  <div class="abs" style="left:300px;top:1014px;width:150px;height:7px;background:#ffd84d;border-radius:4px;transform-origin:left;animation:growX .5s 36.3s both;box-shadow:0 0 14px #ffd84d"></div>
+  <div class="abs" style="left:630px;top:1014px;width:150px;height:7px;background:#ffd84d;border-radius:4px;transform-origin:right;animation:growX .5s 36.3s both;box-shadow:0 0 14px #ffd84d"></div>
+  <div class="abs lbl a" style="--d:36.9s;left:90px;right:90px;top:1250px;text-align:center;font-size:42px">↑ <span class="y">微細配線</span>でメモリと演算ダイを高帯域接続</div>
+  <div class="abs cap a" style="--d:37.6s;top:1400px">例：<span class="y">TSMC CoWoS</span><br>AI向けGPUの定番技術</div>
+</div>
+
+<!-- ============ S6b 3D 40-47 ============ -->
+<div class="scene" style="--s:40s;--e:47s">
+  <style>@keyframes desc{from{opacity:0;transform:translateY(-240px)}60%{opacity:1}to{opacity:1;transform:none}}
+  @keyframes flash{0%{opacity:0}30%{opacity:1;filter:brightness(2.2)}100%{opacity:1;filter:none}}</style>
+  <div class="abs c head a" style="--d:40.1s"><span class="num" style="background:#ff9f43">②</span><h2>インターコネクト</h2></div>
+  <div class="abs c sub a" style="--d:40.3s;top:360px"><span class="y">3D積層</span>：縦に重ねてつなぐ</div>
+  <div class="die green" style="left:300px;top:560px;width:480px;height:130px;font-size:38px;animation:desc 1.2s cubic-bezier(.2,.8,.2,1) 40.5s both">SRAMダイ（キャッシュ）</div>
+  <div id="pads" class="abs" style="left:300px;top:692px;width:480px;height:18px;animation:flash .7s 41.6s both"></div>
+  <div class="die orange a" style="--d:40.4s;left:240px;top:712px;width:600px;height:150px;font-size:42px;justify-content:flex-start;padding-top:18px">ベースダイ（演算）</div>
+  <div id="tsv" class="abs f" style="--d:40.8s;left:240px;top:780px;width:600px;height:82px"></div>
+  <div class="abs a" style="--d:42.0s;left:60px;right:60px;top:885px;text-align:center;font-size:38px;font-weight:700;color:#ffd84d">↑ 銅と銅を直接つなぐ「ハイブリッドボンディング」<br><span style="color:#cfe0ff">縦の電極「TSV」がシリコンを貫通</span></div>
+  <!-- density comparison -->
+  <div class="abs a" style="--d:43.0s;left:90px;top:1060px;font-size:40px;font-weight:900">接続方式と配線密度 <span style="font-size:30px;color:#9fb3d9;font-weight:700">（イメージ）</span></div>
+  <div id="bars"></div>
+  <div class="abs cap a" style="--d:45.0s;top:1560px;font-size:46px;padding:20px">密なほど<span class="y">速く省電力</span>、ただし<span class="pk">熱</span>が課題</div>
+</div>
+
+<!-- ============ S7 UCIe 47-53 ============ -->
+<div class="scene" style="--s:47s;--e:53s">
+  <div class="abs c head a" style="--d:47.1s"><span class="num" style="background:#ff5fa2">③</span><h2>インターフェース規格</h2></div>
+  <div class="abs c p" style="--d:47.4s;top:370px;font-size:110px;font-weight:900;color:#ff5fa2;text-shadow:0 0 30px rgba(255,95,162,.6)">UCIe</div>
+  <div class="abs c a" style="--d:47.6s;top:510px;font-size:32px;font-weight:700;color:#9fb3d9">Universal Chiplet Interconnect Express</div>
+  <div id="links"></div>
+  <div class="die cyan p"  style="--d:47.9s;left:140px;top:680px;width:300px;height:220px;font-size:48px;flex-direction:column">A社<br>CPU</div>
+  <div class="die pink p"  style="--d:48.1s;left:640px;top:680px;width:300px;height:220px;font-size:48px;flex-direction:column">B社<br>AI</div>
+  <div class="die orange p" style="--d:48.3s;left:390px;top:1040px;width:300px;height:220px;font-size:48px;flex-direction:column">C社<br>I/O</div>
+  <div class="abs cap a" style="--d:49.4s;top:1330px">メーカーが違っても<span class="y">つながる</span><br>＝チップ版の「<span class="pk">USB</span>」</div>
+  <div class="abs c a" style="--d:51.0s;top:1580px;font-size:34px;font-weight:700;color:#9fb3d9;line-height:1.5">独自規格も<br>AMD Infinity Fabric／NVIDIA NV-HBI／Apple UltraFusion</div>
+</div>
+
+<!-- ============ S8 EXAMPLES 53-59 ============ -->
+<div class="scene" style="--s:53s;--e:59s">
+  <div class="abs c head a" style="--d:53.1s"><span class="num" style="background:#2ee59d">例</span><h2>身近な製品</h2></div>
+  <div id="cards"></div>
+  <div class="abs cap a" style="--d:56.6s;top:1420px">最先端のCPU・GPUは<br>もう<span class="y">チップレットが主流</span></div>
+</div>
+
+<!-- ============ S9 SUMMARY 59-65 ============ -->
+<div class="scene last" style="--s:59s">
+  <div class="abs c head a" style="--d:59.1s"><h2>まとめ</h2></div>
+  <div class="abs a" style="--d:60.5s;left:140px;right:140px;top:470px;height:170px;border-radius:24px;background:linear-gradient(90deg,rgba(255,95,162,.35),rgba(255,95,162,.12));border:3px solid #ff5fa2;display:flex;align-items:center;padding:0 40px;font-size:52px;font-weight:900"><span class="pk">③ 規格</span>　<span style="font-size:40px;color:#cfe0ff">どう話す（UCIe）</span></div>
+  <div class="abs a" style="--d:60.0s;left:110px;right:110px;top:660px;height:170px;border-radius:24px;background:linear-gradient(90deg,rgba(255,159,67,.35),rgba(255,159,67,.12));border:3px solid #ff9f43;display:flex;align-items:center;padding:0 40px;font-size:52px;font-weight:900"><span class="or">② 接続</span>　<span style="font-size:40px;color:#cfe0ff">どうつなぐ（2.5D／3D）</span></div>
+  <div class="abs a" style="--d:59.5s;left:80px;right:80px;top:850px;height:170px;border-radius:24px;background:linear-gradient(90deg,rgba(58,209,255,.35),rgba(58,209,255,.12));border:3px solid #3ad1ff;display:flex;align-items:center;padding:0 40px;font-size:52px;font-weight:900"><span class="cy">① ダイ</span>　<span style="font-size:40px;color:#cfe0ff">何を作る（CPU・I/O・HBM）</span></div>
+  <div class="abs c a" style="--d:61.6s;top:1150px;font-size:66px;font-weight:900;line-height:1.4">大きな1枚から<br><span class="y">小さな部品を組み立てる</span><br>時代へ</div>
+</div>
+
+</div>
+
+<script>
+const $=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const scene=(i)=>document.querySelectorAll('.scene')[i];
+
+/* ---------- S2 wafers ---------- */
+const defects=[[-20,30],[140,-20],[-130,10],[30,-125],[190,150],[-165,-150],[95,160]];
+function wafer(id,rid,s,g,dStart){
+  const w=document.getElementById(id),R=240,step=s+g;
+  w.style.borderRadius='50%';w.style.overflow='hidden';
+  w.style.background='radial-gradient(circle at 35% 30%,#2a3557,#141b33)';
+  w.style.boxShadow='0 0 0 6px #3b4a75, 0 0 50px rgba(58,209,255,.25)';
+  const n=Math.ceil(2*R/step)+2;let good=0,total=0,k=0;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+    const cx=i*step,cy=j*step,h=s/2;
+    const x0=cx-h,x1=cx+h,y0=cy-h,y1=cy+h;
+    if(Math.max(Math.hypot(Math.max(Math.abs(x0),Math.abs(x1)),0))>R+s) continue;
+    const corners=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]];
+    const inside=corners.every(([x,y])=>Math.hypot(x,y)<=R-6);
+    const any=corners.some(([x,y])=>Math.hypot(x,y)<R)||Math.hypot(cx,cy)<R;
+    if(!any)continue;
+    const bad=inside&&defects.some(([dx,dy])=>dx>=x0&&dx<=x1&&dy>=y0&&dy<=y1);
+    if(inside){total++;if(!bad)good++;}
+    const el=$(`<div class="abs" style="left:${R+x0}px;top:${R+y0}px;width:${s}px;height:${s}px;border-radius:${s>60?8:4}px"></div>`);
+    if(!inside){el.style.background='rgba(255,255,255,.07)';el.style.animation=`fadeIn .4s ${dStart+.2}s both`;}
+    else{
+      el.style.background='linear-gradient(145deg,#6fe3ff,#1aa7d6)';
+      el.style.animation=`fadeIn .3s ${dStart+0.2+(k++)*0.01}s both`+(bad?`,badDie .4s ${dStart+3.2}s forwards`:`,goodDie .4s ${dStart+3.2}s forwards`);
+    }
+    w.appendChild(el);
+  }
+  defects.forEach(([dx,dy],i)=>{
+    w.appendChild($(`<div class="abs p" style="--d:${dStart+1.3+i*.12}s;left:${R+dx-11}px;top:${R+dy-11}px;width:22px;height:22px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 0 4px rgba(255,59,59,.35),0 0 18px #ff3b3b;z-index:3"></div>`));
+  });
+  const pct=Math.round(good/total*100);
+  document.getElementById(rid).innerHTML=`<div style="font-size:40px;font-weight:700;color:#cfe0ff">良品 ${good} / ${total}</div><div style="font-size:96px;font-weight:900;color:${pct<50?'#ff6b6b':'#2ee59d'}">${pct}%</div>`;
+}
+document.head.appendChild($(`<style>@keyframes badDie{to{background:#5a2330;filter:saturate(.6)}}@keyframes goodDie{to{filter:brightness(1.15)}}</style>`));
+wafer('w1','r1',120,8,5.4);
+wafer('w2','r2',40,6,5.4);
+
+/* ---------- S5 dies ---------- */
+(()=>{const s=scene(4);
+ const items=[
+  {x:80,y:470,c:'cyan',t:'コンピュート',d:'CPU・GPU・AI',draw:'grid'},
+  {x:560,y:470,c:'orange',t:'I/O',d:'メモリ制御・PCIe',draw:'pins'},
+  {x:80,y:930,c:'purple',t:'HBM',d:'積層した広帯域メモリ',draw:'stack'},
+  {x:560,y:930,c:'green',t:'キャッシュ',d:'SRAMを追加',draw:'sram'}];
+ items.forEach((it,i)=>{
+  const d=26.6+i*.7;
+  const card=$(`<div class="abs p" style="--d:${d}s;left:${it.x}px;top:${it.y}px;width:440px;height:420px;border-radius:30px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14)"></div>`);
+  const art=$(`<div class="abs" style="left:110px;top:34px;width:220px;height:200px"></div>`);
+  if(it.draw==='grid'){art.appendChild($(`<div class="die ${it.c}" style="inset:10px"></div>`));
+    for(let a=0;a<3;a++)for(let b=0;b<3;b++)art.appendChild($(`<div class="abs" style="left:${30+a*58}px;top:${28+b*52}px;width:46px;height:40px;border-radius:6px;background:rgba(6,16,31,.35)"></div>`));}
+  if(it.draw==='pins'){art.appendChild($(`<div class="die ${it.c}" style="inset:22px"></div>`));
+    for(let a=0;a<7;a++){art.appendChild($(`<div class="abs" style="left:${34+a*23}px;top:4px;width:10px;height:18px;background:#ffd2a0;border-radius:2px"></div>`));art.appendChild($(`<div class="abs" style="left:${34+a*23}px;top:178px;width:10px;height:18px;background:#ffd2a0;border-radius:2px"></div>`));}}
+  if(it.draw==='stack'){for(let a=0;a<6;a++)art.appendChild($(`<div class="die ${it.c}" style="left:${20}px;top:${150-a*26}px;width:180px;height:22px;border-radius:5px;opacity:${.6+a*.08}"></div>`));
+    for(let a=0;a<3;a++)art.appendChild($(`<div class="abs" style="left:${60+a*50}px;top:20px;width:5px;height:152px;background:#ffd84d;opacity:.8"></div>`));}
+  if(it.draw==='sram'){art.appendChild($(`<div class="die ${it.c}" style="inset:10px"></div>`));
+    for(let a=0;a<8;a++)for(let b=0;b<7;b++)art.appendChild($(`<div class="abs" style="left:${26+a*22}px;top:24px;top:${24+b*22}px;width:14px;height:14px;border-radius:2px;background:rgba(6,16,31,.3)"></div>`));}
+  card.appendChild(art);
+  card.appendChild($(`<div class="abs c" style="top:262px;font-size:50px;font-weight:900">${it.t}</div>`));
+  card.appendChild($(`<div class="abs c" style="top:340px;font-size:32px;font-weight:700;color:#9fb3d9">${it.d}</div>`));
+  s.appendChild(card);
+ });})();
+
+/* ---------- S6a balls / bumps / HBM ---------- */
+(()=>{const b=document.getElementById('balls');for(let i=0;i<20;i++)b.appendChild($(`<div class="abs" style="left:${i*44+4}px;top:0;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4f6fb,#9aa3b5)"></div>`));
+ const c=document.getElementById('cbumps');for(let i=0;i<37;i++)c.appendChild($(`<div class="abs" style="left:${i*20+3}px;top:1px;width:12px;height:12px;border-radius:50%;background:#d9dfea"></div>`));
+ const u=document.getElementById('ubumps');[[185,165],[405,270],[735,165]].forEach(([x,w])=>{for(let p=x;p<x+w-6;p+=14)u.appendChild($(`<div class="abs" style="left:${p}px;top:3px;width:9px;height:9px;border-radius:50%;background:#ffd84d"></div>`));});
+ ['hbmL','hbmR'].forEach(id=>{const h=document.getElementById(id);for(let a=0;a<5;a++)h.appendChild($(`<div class="die purple" style="left:0;top:${136-a*33}px;width:170px;height:28px;border-radius:5px"></div>`));
+   for(let a=0;a<3;a++)h.appendChild($(`<div class="abs" style="left:${40+a*45}px;top:6px;width:5px;height:158px;background:#ffd84d;opacity:.85"></div>`));
+   h.appendChild($(`<div class="abs" style="left:0;right:0;top:-2px;text-align:center;font-size:0"></div>`));});
+ /* packets */
+ const s=scene(5);
+ [[300,1],[630,1],[300,1],[630,1]].forEach(([x],i)=>{
+   const lane=$(`<div class="abs" style="left:${x}px;top:1010px;width:150px;height:16px;overflow:hidden;animation:fadeIn .3s 36.7s both"></div>`);
+   for(let k=0;k<3;k++)lane.appendChild($(`<div class="abs" style="top:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:flow ${0.9}s linear ${36.7+k*0.3+(i%2)*.15}s infinite ${x>500?'reverse':'normal'} both"></div>`));
+   if(i<2)s.appendChild(lane);
+ });})();
+
+/* ---------- S6b pads / tsv / bars ---------- */
+(()=>{const p=document.getElementById('pads');for(let x=8;x<470;x+=20)p.appendChild($(`<div class="abs" style="left:${x}px;top:2px;width:12px;height:14px;background:#e9a15b;border-radius:2px;box-shadow:0 0 8px #ffb067"></div>`));
+ const t=document.getElementById('tsv');for(let i=0;i<8;i++)t.appendChild($(`<div class="abs" style="left:${80+i*62}px;top:0;width:8px;height:82px;background:#ffe2a8;opacity:.9"></div>`));
+ const s=scene(6);
+ const rows=[['有機基板','従来・安価',.18,'#7f8ba3'],['シリコンブリッジ','Intel EMIB',.45,'#ff9f43'],['インターポーザ','TSMC CoWoS',.6,'#ffd84d'],['3D積層','SoIC・Foveros',1,'#2ee59d']];
+ rows.forEach(([n,ex,v,col],i)=>{const y=1140+i*100,d=43.3+i*.35;
+   s.appendChild($(`<div class="abs a" style="--d:${d}s;left:90px;top:${y}px;width:360px;line-height:1.1"><div style="font-size:38px;font-weight:900">${n}</div><div style="font-size:26px;color:#9fb3d9;font-weight:700">${ex}</div></div>`));
+   s.appendChild($(`<div class="abs" style="left:460px;top:${y+10}px;width:${530*v}px;height:52px;border-radius:10px;background:${col};transform-origin:left;animation:growX .7s cubic-bezier(.2,.8,.2,1) ${d+.15}s both"></div>`));
+ });})();
+
+/* ---------- S7 links ---------- */
+(()=>{const s=scene(7),L=document.getElementById('links');
+ const P={A:[290,790],B:[790,790],C:[540,1150]};
+ [['A','B'],['A','C'],['B','C']].forEach(([a,b],i)=>{
+   const [x1,y1]=P[a],[x2,y2]=P[b];const len=Math.hypot(x2-x1,y2-y1),ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+   const line=$(`<div class="abs" style="left:${x1}px;top:${y1-6}px;width:${len}px;height:12px;transform-origin:0 50%;transform:rotate(${ang}deg)"></div>`);
+   const bar=$(`<div class="abs" style="inset:0;border-radius:6px;background:#ff5fa2;box-shadow:0 0 16px #ff5fa2;transform-origin:left;animation:growX .5s ${48.6+i*.2}s both"></div>`);
+   line.appendChild(bar);
+   for(let k=0;k<4;k++)line.appendChild($(`<div class="abs" style="top:-3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;animation:flow 1.4s linear ${49+k*.35+i*.1}s infinite ${i===1?'reverse':'normal'} both"></div>`));
+   L.appendChild(line);
+ });
+ /* UCIe port badges */
+ [[140,680],[640,680],[390,1040]].forEach(([x,y],i)=>s.appendChild($(`<div class="abs p" style="--d:${48.6+i*.15}s;left:${x+90}px;top:${y+176}px;width:120px;text-align:center;font-size:26px;font-weight:900;background:#ff5fa2;color:#fff;border-radius:14px;padding:2px 0">UCIe</div>`)));
+ /* move links behind dies */
+ s.insertBefore(L,s.querySelector('.die'));
+})();
+
+/* ---------- S8 cards ---------- */
+(()=>{const s=scene(8);
+ const cards=[
+  {x:80,y:400,n:'AMD',m:'Ryzen / EPYC',d:'CPUダイ＋I/Oダイ',art:()=>{let h='';[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]].forEach(([a,b])=>h+=`<div class="die cyan" style="left:${a*80}px;top:${b*56}px;width:64px;height:46px;border-radius:5px"></div>`);return h+`<div class="die orange" style="left:76px;top:30px;width:72px;height:104px;border-radius:6px"></div>`}},
+  {x:560,y:400,n:'NVIDIA',m:'Blackwell',d:'2ダイを1つのGPUに',art:()=>`<div class="die green" style="left:0;top:16px;width:100px;height:130px"></div><div class="die green" style="left:126px;top:16px;width:100px;height:130px"></div><div class="abs" style="left:98px;top:62px;width:30px;height:38px;background:#ffd84d;box-shadow:0 0 16px #ffd84d;border-radius:4px"></div>`},
+  {x:80,y:880,n:'Apple',m:'M Ultra',d:'Max×2を連結',art:()=>`<div class="die gray" style="left:10px;top:0;width:206px;height:70px"></div><div class="die gray" style="left:10px;top:92px;width:206px;height:70px"></div><div class="abs" style="left:56px;top:68px;width:114px;height:26px;background:#ffd84d;box-shadow:0 0 16px #ffd84d;border-radius:4px"></div>`},
+  {x:560,y:880,n:'Intel',m:'Core Ultra',d:'タイルを3D積層',art:()=>`<div class="die gray" style="left:0;top:110px;width:226px;height:44px"></div><div class="die cyan" style="left:6px;top:50px;width:66px;height:56px;border-radius:5px"></div><div class="die pink" style="left:78px;top:50px;width:70px;height:56px;border-radius:5px"></div><div class="die orange" style="left:154px;top:50px;width:66px;height:56px;border-radius:5px"></div>`}];
+ cards.forEach((c,i)=>{const d=53.5+i*.45;
+  const el=$(`<div class="abs p" style="--d:${d}s;left:${c.x}px;top:${c.y}px;width:440px;height:440px;border-radius:30px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14)"></div>`);
+  el.appendChild($(`<div class="abs c" style="top:26px;font-size:34px;font-weight:700;color:#9fb3d9">${c.n}</div>`));
+  el.appendChild($(`<div class="abs c" style="top:72px;font-size:50px;font-weight:900">${c.m}</div>`));
+  const art=$(`<div class="abs" style="left:107px;top:170px;width:226px;height:160px">${c.art()}</div>`);el.appendChild(art);
+  el.appendChild($(`<div class="abs c" style="top:358px;font-size:34px;font-weight:900;color:#ffd84d">${c.d}</div>`));
+  s.appendChild(el);});})();
+</script>
+</body>
+</html>
