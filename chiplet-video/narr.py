@@ -1,7 +1,12 @@
-# Synthesize narration per scene with Open JTalk; write narr/<key>.wav and narr/durations.json
-import pyopenjtalk, numpy as np, wave, json, os
+# Synthesize narration per scene with VOICEVOX (四国めたん / ノーマル); write narr/<key>.wav and narr/durations.json
+# Credit required: 「VOICEVOX:四国めたん」
+import numpy as np, wave, json, os, io, sys
+from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
+ORT_LIB, DICT_DIR, VVM = sys.argv[1], sys.argv[2], sys.argv[3]
+STYLE_ID = 2  # 四国めたん ノーマル
 os.makedirs('narr', exist_ok=True)
-SPEED = 1.12
+syn = Synthesizer(Onnxruntime.load_once(filename=ORT_LIB), OpenJtalk(DICT_DIR))
+with VoiceModelFile.open(VVM) as m: syn.load_voice_model(m)
 N = {
  's1': "チップレットとは、小さなチップを組み立てて、ひとつのプロセッサにする技術です。",
  's2': "なぜ分けるのでしょうか。チップを作るシリコンの円盤には、ランダムに欠陥が入ります。大きなチップほど欠陥に当たりやすく、ぶどまりが下がって、コストが上がります。さらに、露光装置の限界より大きなチップは、そもそも作れません。",
@@ -17,13 +22,15 @@ N = {
 }
 dur = {}
 for k, t in N.items():
-    x, sr = pyopenjtalk.tts(t, speed=SPEED)
+    q = syn.create_audio_query(t, STYLE_ID)
+    q.speed_scale = 1.12; q.intonation_scale = 1.1; q.output_sampling_rate = 48000
+    w = wave.open(io.BytesIO(syn.synthesis(q, STYLE_ID)))
+    sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32)
     x = x / max(1, np.abs(x).max()) * 0.9 * 32767
-    # trim leading/trailing silence
     nz = np.where(np.abs(x) > 300)[0]
     x = x[max(0, nz[0] - 800): nz[-1] + 2400]
-    w = wave.open(f'narr/{k}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
-    w.writeframes(x.astype(np.int16).tobytes()); w.close()
+    o = wave.open(f'narr/{k}.wav', 'wb'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
+    o.writeframes(x.astype(np.int16).tobytes()); o.close()
     dur[k] = round(len(x) / sr, 3)
 json.dump({'sr': sr, 'dur': dur}, open('narr/durations.json', 'w'), indent=1)
 print(dur, sum(dur.values()))
