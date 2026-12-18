@@ -8,10 +8,11 @@ const fs = require('fs');
 (async () => {
   const out = process.argv[2] || path.join(__dirname, 'output', 'video_silent.mp4');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });  // ローカル写真でキャンバスが汚染されないように
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   await page.goto('file://' + path.join(__dirname, 'render.html'));
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => window.assetsReady);
   const { FPS, DURATION } = await page.evaluate(() => ({ FPS: window.FPS, DURATION: window.DURATION }));
   const total = Math.round(FPS * DURATION);
 

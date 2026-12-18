@@ -1,3 +1,4 @@
 output/*.wav
 output/video_silent.mp4
+output/public_univ_ranking.mp4
 __pycache__/
