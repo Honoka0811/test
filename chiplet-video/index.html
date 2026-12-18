@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>60秒でわかるチップレット</title>
+<title>図解でわかるチップレット</title>
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/400.css">
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css">
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/900.css">
@@ -67,7 +67,7 @@ body{font-family:"Noto Sans JP",sans-serif;color:#fff;-webkit-font-smoothing:ant
 
 <!-- ============ S1 TITLE 0-5 ============ -->
 <div class="scene" style="--s:0s;--e:5s">
-  <div class="abs c a" style="--d:.2s;top:330px"><span style="font-size:54px;font-weight:900;background:#ffd84d;color:#070b18;padding:8px 30px;border-radius:40px">60秒でわかる</span></div>
+  <div class="abs c a" style="--d:.2s;top:330px"><span style="font-size:54px;font-weight:900;background:#ffd84d;color:#070b18;padding:8px 30px;border-radius:40px">図解でわかる</span></div>
   <div class="abs c a" style="--d:.5s;top:450px;font-size:150px;font-weight:900;letter-spacing:.04em;text-shadow:0 0 40px rgba(58,209,255,.7)">チップレット</div>
   <div class="abs c a" style="--d:.8s;top:650px;font-size:56px;font-weight:700;color:#9fb3d9;letter-spacing:.3em">CHIPLET</div>
   <!-- assembling squares -->
@@ -221,6 +221,32 @@ body{font-family:"Noto Sans JP",sans-serif;color:#fff;-webkit-font-smoothing:ant
   <div class="abs c a" style="--d:61.6s;top:1150px;font-size:66px;font-weight:900;line-height:1.4">大きな1枚から<br><span class="y">小さな部品を組み立てる</span><br>時代へ</div>
 </div>
 
+<!-- ============ S6c WHY 2.5D (old window 70-80) ============ -->
+<div class="scene" style="--s:70s;--e:80s">
+  <style>@keyframes tsvHi{0%{background:#ffe2a8}40%{background:#ff9f43;box-shadow:0 0 18px #ff9f43}100%{background:#ff9f43;box-shadow:0 0 10px #ff9f43}}</style>
+  <div class="abs c head a" style="--d:70.1s"><span class="num" style="background:#ffd84d">？</span><h2>なぜ「2.5D」？</h2></div>
+  <div class="abs c sub a" style="--d:70.3s;top:360px">2Dでも3Dでもない理由</div>
+  <!-- substrate / interposer / dies -->
+  <div class="abs dr" style="--d:70.4s;left:90px;width:900px;top:826px;height:76px;background:linear-gradient(#3f8a63,#2a6248);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900">パッケージ基板</div>
+  <div id="cb2" class="abs f" style="--d:70.9s;left:170px;width:740px;top:812px;height:14px"></div>
+  <div class="abs dr" style="--d:70.6s;left:150px;width:780px;top:680px;height:132px;background:linear-gradient(#8592ad,#5d6984);border-radius:6px;overflow:hidden">
+    <div class="abs" style="left:150px;width:480px;top:14px;height:7px;background:#ffd84d;box-shadow:0 0 12px #ffd84d;border-radius:4px"></div>
+    <div id="tsv2" class="abs" style="left:0;right:0;top:28px;height:104px"></div>
+    <div class="abs c" style="top:84px;font-size:30px;font-weight:900;text-shadow:0 2px 6px #000">シリコンインターポーザ</div>
+  </div>
+  <div id="ub2" class="abs f" style="--d:71.0s;left:0;width:1080px;top:664px;height:16px"></div>
+  <div class="die cyan dr" style="--d:70.8s;left:200px;top:520px;width:280px;height:144px;font-size:50px">ダイA</div>
+  <div class="die pink dr" style="--d:71.0s;left:600px;top:520px;width:280px;height:144px;font-size:50px">ダイB</div>
+  <!-- horizontal = 2D -->
+  <div class="abs" style="left:200px;top:478px;width:680px;height:8px;background:#3ad1ff;border-radius:4px;box-shadow:0 0 14px #3ad1ff;transform-origin:center;animation:growX .6s 71.8s both"></div>
+  <div class="abs p" style="--d:72.2s;left:0;right:0;top:450px;text-align:center"><span style="font-size:38px;font-weight:900;background:#3ad1ff;color:#06101f;padding:6px 26px;border-radius:30px">◀ ダイは横並び ＝ 2D ▶</span></div>
+  <!-- vertical = 3D tech -->
+  <div class="abs p" style="--d:74.4s;left:0;right:0;top:922px;text-align:center"><span style="font-size:38px;font-weight:900;background:#ff9f43;color:#06101f;padding:6px 26px;border-radius:30px">▲ 土台は縦に貫く電極 TSV ＝ 3Dの技術</span></div>
+  <!-- equation -->
+  <div class="abs c p" style="--d:76.0s;top:1020px;font-size:64px;font-weight:900"><span class="cy">2D</span> ＋ <span class="or">3Dの技術</span> ＝ <span class="y" style="font-size:96px;text-shadow:0 0 26px rgba(255,216,77,.6)">2.5D</span></div>
+  <div id="cmp"></div>
+</div>
+
 </div>
 
 <script>
@@ -343,6 +369,23 @@ wafer('w2','r2',40,6,5.4);
   el.appendChild($(`<div class="abs c" style="top:72px;font-size:50px;font-weight:900">${c.m}</div>`));
   const art=$(`<div class="abs" style="left:107px;top:170px;width:226px;height:160px">${c.art()}</div>`);el.appendChild(art);
   el.appendChild($(`<div class="abs c" style="top:358px;font-size:34px;font-weight:900;color:#ffd84d">${c.d}</div>`));
+  s.appendChild(el);});})();
+/* ---------- S6c why 2.5D ---------- */
+(()=>{const s=[...document.querySelectorAll('.scene')].find(e=>e.style.getPropertyValue('--s')==='70s');
+ const t=document.getElementById('tsv2');for(let i=0;i<14;i++)t.appendChild($(`<div class="abs" style="left:${40+i*52}px;top:0;width:9px;height:104px;background:#ffe2a8;opacity:.95;animation:tsvHi .8s ${74.0+i*.03}s both"></div>`));
+ const c=document.getElementById('cb2');for(let i=0;i<37;i++)c.appendChild($(`<div class="abs" style="left:${i*20+3}px;top:1px;width:12px;height:12px;border-radius:50%;background:#d9dfea"></div>`));
+ const u=document.getElementById('ub2');[[206,270],[606,270]].forEach(([x,w])=>{for(let p=x;p<x+w-6;p+=14)u.appendChild($(`<div class="abs" style="left:${p}px;top:3px;width:9px;height:9px;border-radius:50%;background:#ffd84d"></div>`));});
+ const sub=(y,w)=>`<div class="abs" style="left:${(260-w)/2}px;top:${y}px;width:${w}px;height:22px;border-radius:4px;background:#3f8a63"></div>`;
+ const D=(x,y,w,h,c)=>`<div class="die ${c}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:5px"></div>`;
+ const items=[
+  {x:60,t:'2D',d:'有機基板に並べる',lv:'密度：低',art:sub(108,240)+D(30,58,90,48,'cyan')+D(140,58,90,48,'pink')},
+  {x:390,t:'2.5D',d:'シリコン上に並べる',lv:'密度：高',hi:1,art:sub(108,240)+`<div class="abs" style="left:20px;top:84px;width:220px;height:22px;border-radius:3px;background:#7f8ba3"></div>`+D(36,36,84,46,'cyan')+D(140,36,84,46,'pink')},
+  {x:720,t:'3D',d:'縦に積む',lv:'密度：最高',art:sub(108,240)+D(60,58,140,48,'orange')+D(72,8,116,48,'green')}];
+ items.forEach((it,i)=>{const el=$(`<div class="abs p" style="--d:${77.2+i*.35}s;left:${it.x}px;top:1190px;width:300px;height:380px;border-radius:26px;background:rgba(255,255,255,${it.hi?.1:.05});border:${it.hi?'4px solid #ffd84d':'2px solid rgba(255,255,255,.14)'}"></div>`);
+  el.appendChild($(`<div class="abs c" style="top:18px;font-size:52px;font-weight:900;color:${it.hi?'#ffd84d':'#fff'}">${it.t}</div>`));
+  el.appendChild($(`<div class="abs" style="left:20px;top:100px;width:260px;height:140px">${it.art}</div>`));
+  el.appendChild($(`<div class="abs c" style="top:258px;font-size:28px;font-weight:700;color:#cfe0ff">${it.d}</div>`));
+  el.appendChild($(`<div class="abs c" style="top:306px;font-size:32px;font-weight:900;color:${it.hi?'#ffd84d':'#9fb3d9'}">${it.lv}</div>`));
   s.appendChild(el);});})();
 </script>
 </body>
