@@ -11,6 +11,8 @@ HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 3
 
 それぞれ字幕 `output/<名前>_subtitles_ja.srt` とサムネイル `output/<名前>_thumbnail.jpg` があります。音量は -14 LUFS に正規化済みです。
 
+完全版には投稿用の専用サムネイル（縦 `output/hbm_full_thumb_vertical.jpg`・横 `output/hbm_full_thumb_16x9.jpg`、`node capture_thumb.js` で作り直せます）と、タイトル案・説明文案 `upload_text.md` もあります。
+
 ## 構成
 
 **HBMのつくりかた** (`process`)

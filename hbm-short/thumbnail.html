@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>HBM サムネイル</title>
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<style>html,body{margin:0;background:#0b1020;}canvas{display:block;}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline_full.js"></script>
+<script src="lib.js"></script>
+<script>
+// 完全版のサムネイル。?mode=v … 縦 1080x1920(ショート用) / ?mode=h … 横 1280x720(通常動画用)
+const MODE = new URLSearchParams(location.search).get('mode') || 'v';
+if (MODE === 'h') { cv.width = 1280; cv.height = 720; }
+
+function background(w, h, gx, gy, gr) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0c1228'); g.addColorStop(0.55, '#141e46'); g.addColorStop(1, '#0b1020');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const r = ctx.createRadialGradient(gx, gy, 40, gx, gy, gr); r.addColorStop(0, 'rgba(110,150,255,0.34)'); r.addColorStop(1, 'rgba(110,150,255,0)');
+  ctx.fillStyle = r; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let y = 30; y < h; y += 60) for (let x = 30; x < w; x += 60) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); }
+}
+function glowText(str, x, y, size, color, glow, o = {}) {
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = size * 0.28;
+  text(str, x, y, { size, weight: 900, color, ...o });
+  ctx.restore();
+  text(str, x, y, { size, weight: 900, color, ...o });
+}
+function pill(str, x, y, size, bg, color, align = 'center') {
+  const w = tw(str, size, 900) + size * 1.3, h = size * 1.7, x0 = align === 'left' ? x : x - w / 2;
+  box(x0, y - h / 2, w, h, h / 2, bg);
+  text(str, x0 + w / 2, y + size * 0.04, { size, weight: 900, color });
+  return w;
+}
+// TSV入りのチップを積んだ斜視図。(x, yBottom) はベースダイ正面の左下
+function stackArt(x, yB, s, arrows = [true, true]) {
+  const w = 430 * s, ox = 150 * s, bh = 34 * s, dh = 26 * s, gap = 16 * s, n = 7, cols = 6;
+  const tsvX = i => x + 26 * s + (w - 52 * s) * i / (cols - 1);
+  const layer = (y, h, kind) => {
+    slab(x, y, w, h, ox, kind);
+    ctx.fillStyle = C.cu; for (let i = 0; i < cols; i++) ctx.fillRect(tsvX(i) - 3.5 * s, y + h * 0.22, 7 * s, h * 0.78);
+  };
+  const bumpRow = y => { ctx.fillStyle = C.cuL; for (let i = 0; i < cols; i++) { ctx.beginPath(); ctx.ellipse(tsvX(i), y, 8 * s, gap * 0.42, 0, 0, Math.PI * 2); ctx.fill(); } };
+  // 影
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.filter = `blur(${18 * s}px)`;
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + ox / 2, yB - 10 * s, w * 0.72, 40 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  let y = yB - bh;
+  layer(y, bh, 'base');
+  for (let k = 0; k < n; k++) { bumpRow(y - gap / 2); y -= gap + dh; layer(y, dh, 'dram'); }
+  // 上から降りてくる最後の1枚(光る縁)
+  const lift = 80 * s, yt = y - gap - dh - lift;
+  ctx.save(); ctx.shadowColor = C.zunda; ctx.shadowBlur = 40 * s; slab(x, yt, w, dh, ox, 'dram'); ctx.restore();
+  layer(yt, dh, 'dram');
+  topDots(x, yt, w, ox, cols, 4, C.cuL, 1, 8 * s);
+  // 下向きの矢印
+  for (const ax of [x - 46 * s, x + w + ox + 34 * s].filter((_, i) => arrows[i])) {
+    const ay0 = yt - 10 * s, ay1 = y - gap - dh * 0.2;
+    ctx.save(); ctx.strokeStyle = C.yellow; ctx.fillStyle = C.yellow; ctx.lineWidth = 9 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ax, ay0); ctx.lineTo(ax, ay1 - 18 * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax - 20 * s, ay1 - 26 * s); ctx.lineTo(ax + 20 * s, ay1 - 26 * s); ctx.lineTo(ax, ay1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  return { top: yt - ox * OB, right: x + w + ox };
+}
+const STEPS = [['1', '回路'], ['2', '穴'], ['3', '削る'], ['4', '積む'], ['5', '固める']];
+const STEP_COL = [C.ok, C.cu, '#5fe0c4', C.dramL, C.base];
+function stepRow(cx, y, size, gapW) {
+  const ws = STEPS.map(([, s]) => tw(s, size, 900) + size * 2.2), arrow = size * 0.9;
+  let x = cx - (ws.reduce((a, b) => a + b, 0) + arrow * (STEPS.length - 1)) / 2;
+  STEPS.forEach(([n, s], i) => {
+    const w = ws[i], h = size * 1.8;
+    box(x, y - h / 2, w, h, h / 2, 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0.22)', 2);
+    ctx.beginPath(); ctx.arc(x + h / 2, y, h * 0.36, 0, Math.PI * 2); ctx.fillStyle = STEP_COL[i]; ctx.fill();
+    text(n, x + h / 2, y + 2, { size: size * 0.9, weight: 900, color: C.dark });
+    text(s, x + h * 0.95, y + 2, { size, weight: 900, color: C.ink, align: 'left' });
+    x += w;
+    if (i < STEPS.length - 1) { text('›', x + arrow / 2, y, { size: size * 1.2, weight: 900, color: C.ink3 }); x += arrow; }
+  });
+}
+
+function drawV() {
+  background(1080, 1920, 540, 1050, 760);
+  pill('AIを支える超高速メモリ', 540, 300, 44, 'rgba(255,255,255,0.12)', C.ink);
+  glowText('HBM', 540, 470, 290, C.zunda, 'rgba(184,227,90,0.75)');
+  text('のつくり方', 540, 668, { size: 120, weight: 900, color: C.ink, stroke: C.dark, sw: 18 });
+  stackArt(250, 1350, 1.0);
+  ctx.save(); ctx.translate(925, 330); ctx.rotate(0.12);
+  pill('完全版', 0, 0, 56, C.yellow, C.dark); ctx.restore();
+  text('髪の毛より薄いチップを', 540, 1450, { size: 70, weight: 900, color: C.ink, stroke: C.dark, sw: 16 });
+  text('何段も積み上げる！', 540, 1580, { size: 112, weight: 900, color: C.yellow, stroke: C.dark, sw: 24 });
+  stepRow(540, 1740, 40);
+}
+function drawH() {
+  background(1280, 720, 930, 380, 520);
+  pill('AIを支える超高速メモリ', 64, 92, 32, 'rgba(255,255,255,0.12)', C.ink, 'left');
+  glowText('HBM', 60, 250, 210, C.zunda, 'rgba(184,227,90,0.75)', { align: 'left' });
+  text('のつくり方', 64, 405, { size: 96, weight: 900, color: C.ink, align: 'left', stroke: C.dark, sw: 14 });
+  text('5ステップで', 64, 530, { size: 84, weight: 900, color: C.yellow, align: 'left', stroke: C.dark, sw: 18 });
+  text('完全解説！', 64, 630, { size: 84, weight: 900, color: C.yellow, align: 'left', stroke: C.dark, sw: 18 });
+  stackArt(800, 650, 0.76, [true, false]);
+  ctx.save(); ctx.translate(1150, 96); ctx.rotate(0.12); pill('完全版', 0, 0, 44, C.yellow, C.dark); ctx.restore();
+}
+window.drawThumb = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; (MODE === 'h' ? drawH : drawV)(); };
+</script>
+</body>
+</html>
