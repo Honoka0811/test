@@ -435,4 +435,5 @@ function sceneEnd(lt) {
     '→ GPUのとなりに載せて完成！');
 }
 
-const DRAW = { hook: sceneHook, what: sceneWhat, tsv: sceneTsv, thin: sceneThin, stack: sceneStack, mold: sceneMold, pkg: scenePkg, yield: sceneYield, end: sceneEnd };
+SCENES_BY_EP.process = { hook: sceneHook, what: sceneWhat, tsv: sceneTsv, thin: sceneThin, stack: sceneStack, mold: sceneMold, pkg: scenePkg, yield: sceneYield, end: sceneEnd };
+window.DRAW = SCENES_BY_EP.process;

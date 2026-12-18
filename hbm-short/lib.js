@@ -2,7 +2,8 @@
 // 共通の描画コード(9:16 ショート動画)
 // render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
 // シーンの尺と字幕は narrate.py が書き出す timeline_<ep>.js(音声の実測長)に従い、
-// 各シーンの絵は scenes_<ep>.js の DRAW が描く。
+// 各シーンの絵は scenes_<ep>.js が SCENES_BY_EP に登録し、window.DRAW に入れたものが描く。
+// 複数の動画のシーンを組み合わせる場合(完全版)は、後から読む scenes_full.js が DRAW を組み直す。
 // ------------------------------------------------------------
 const W = 1080, H = 1920;
 const cv = document.getElementById('c');
@@ -107,7 +108,11 @@ function header(t) {
   const p = clamp(t / (DURATION - 0.3));
   box(90, 208, Math.max(10, 900 * p), 10, 5, C.zunda);
 }
+window.SCENES_BY_EP = {};
+// 見出しの差し替え: 別の動画のシーンを流用するとき、バッジ・タイトルを (badge, title) => [badge, title] で書き換える
+window.HEADING_HOOK = null;
 function heading(lt, badge, title, badgeColor = C.zunda) {
+  if (window.HEADING_HOOK) [badge, title] = window.HEADING_HOOK(badge, title);
   const a = easeOut(seg(lt, 0.05, 0.3));
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, (1 - a) * 24);
   let ty = 372;
@@ -208,7 +213,7 @@ function render(t) {
   const lt = t - sc.start;
   const fade = sc.id === 'end' ? 1 : 1 - seg(t, sc.end - 0.16, 0.16);
   ctx.save(); ctx.globalAlpha = fade;
-  DRAW[sc.id](lt);
+  window.DRAW[sc.id](lt);
   ctx.restore();
   caption(t);
   if (sc.id !== 'end') credit();   // まとめ画面は本文にクレジットがある

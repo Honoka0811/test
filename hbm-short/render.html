@@ -14,10 +14,11 @@
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-// ?ep=process(製造プロセス全体) / ?ep=stacking(積み上げ方)。?t=秒 で静止フレーム、指定なしでプレビュー再生
+// ?ep=process(製造プロセス全体) / stacking(積み上げ方) / full(2本を再構成した完全版)。?t=秒 で静止フレーム、指定なしでプレビュー再生
 const qs = new URLSearchParams(location.search);
 const EP = qs.get('ep') || 'process';
-for (const f of [`timeline_${EP}.js`, 'lib.js', `scenes_${EP}.js`]) document.write(`<script src="${f}"><\/script>`);
+const SCENE_FILES = { process: ['scenes_process.js'], stacking: ['scenes_stacking.js'], full: ['scenes_process.js', 'scenes_stacking.js', 'scenes_full.js'] };
+for (const f of [`timeline_${EP}.js`, 'lib.js', ...SCENE_FILES[EP]]) document.write(`<script src="${f}"><\/script>`);
 </script>
 <script>
 if (qs.has('t')) document.fonts.ready.then(() => render(parseFloat(qs.get('t'))));

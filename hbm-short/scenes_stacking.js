@@ -460,4 +460,5 @@ function sceneEnd(lt) {
     '方式：TC-NCF／MR-MUF／ハイブリッド');
 }
 
-const DRAW = { hook: sceneHook, wafer: sceneWafer, pick: scenePick, align: sceneAlign, bond: sceneBond, repeat: sceneRepeat, methods: sceneMethods, hybrid: sceneHybrid, warp: sceneWarp, end: sceneEnd };
+SCENES_BY_EP.stacking = { hook: sceneHook, wafer: sceneWafer, pick: scenePick, align: sceneAlign, bond: sceneBond, repeat: sceneRepeat, methods: sceneMethods, hybrid: sceneHybrid, warp: sceneWarp, end: sceneEnd };
+window.DRAW = SCENES_BY_EP.stacking;

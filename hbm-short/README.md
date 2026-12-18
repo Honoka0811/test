@@ -1,12 +1,13 @@
 # HBM ショート動画
 
-HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 30fps / 各約50秒)です。
+HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 30fps)です。
 ナレーションは **VOICEVOX:ずんだもん**、BGM は自作(numpy で合成、外部音源なし)。図は斜視図(斜投影)で描いています。
 
 | 動画 | 内容 | ファイル |
 |---|---|---|
 | HBMのつくりかた | 製造プロセス全体(TSV → 薄化 → 積層 → 封止 → 実装) | `output/hbm_short.mp4` |
 | HBMの積み上げ方 | 積層工程の詳細(つかむ → 位置合わせ → 接合 → くり返し、接合方式の違い) | `output/hbm_stacking.mp4` |
+| HBMのつくりかた 完全版 | 上の2本を再構成した約100秒版。全体の流れの中で積層工程を詳しく見せる | `output/hbm_full.mp4` |
 
 それぞれ字幕 `output/<名前>_subtitles_ja.srt` とサムネイル `output/<名前>_thumbnail.jpg` があります。音量は -14 LUFS に正規化済みです。
 
@@ -39,6 +40,19 @@ HBM(High Bandwidth Memory)を解説する縦型ショート動画(1080×1920 / 3
 
 数値は説明用の概数です(チップ厚・位置精度・段数は世代や製品で変わります)。採用メーカーの記載は一般に報じられている内容に基づきます。
 
+**HBMのつくりかた 完全版** (`full`) — 2本の絵を流用し、章立てとナレーションを組み直したもの(`scenes_full.js`)
+
+| 章 | 内容 |
+|---|---|
+| つかみ / HBMってなに？ | |
+| 作り方は4ステップ | 穴をあける・削る・積む・固める の地図(新規シーン) |
+| STEP 1・2 | TSV、薄化 |
+| STEP 3 / 3-1〜3-4 | 土台のウェハ → つかむ → 位置合わせ → はんだ接合 → くり返し、接合方式2種類 |
+| STEP 4 / FINISH | 樹脂で固める、GPU のとなりに実装 |
+| 難しさ 1・2 | 1段の接合失敗が命取り(歩留まり)、薄いチップの反り |
+| NEXT | ハイブリッドボンディング |
+| まとめ | 4ステップの振り返り(新規シーン) |
+
 ## 作り直し方
 
 ```bash
@@ -48,6 +62,7 @@ export VOICEVOX_VVM=/path/to/0.vvm              # ずんだもんを含む音声
 export VOICEVOX_DICT=/path/to/open_jtalk_dic_utf_8-1.11
 ./build.sh process     # HBMのつくりかた
 ./build.sh stacking    # HBMの積み上げ方
+./build.sh full        # 完全版
 ```
 
 - `narrate.py` … 原稿(`EPISODES`)を VOICEVOX(ずんだもん ノーマル, style 3)で合成し、BGM をナレーション中だけ下げてミックス。
@@ -55,7 +70,8 @@ export VOICEVOX_DICT=/path/to/open_jtalk_dic_utf_8-1.11
 - `bgm.py` … BGM(120BPM、IV–V–iii–vi の循環。マリンバ風アルペジオ+パッド+ベース+ドラム+ベル)を合成。動画ごとに移調と型を変えている。
 - `render.html?ep=<ep>` … Canvas 2D。`render(t)` が時刻 t 秒のフレームを描く。ブラウザで開くとプレビュー再生。
   - `lib.js` … 共通部品(文字・タグ・字幕・見出し・まとめ画面、斜視図用の `slab()` / `onTop()`)
-  - `scenes_process.js` / `scenes_stacking.js` … 各動画のシーン
+  - `scenes_process.js` / `scenes_stacking.js` … 各動画のシーン(`SCENES_BY_EP` に登録)
+  - `scenes_full.js` … 完全版。上の2つを読み込んだあとでシーンを並べ替え、見出しを `retitle()` で章番号に差し替える
 - `capture.js` … Playwright(Chromium)で 1 フレームずつ撮影し、ffmpeg にパイプして mp4 化。
 - 必要なもの: Node.js + `playwright`、`ffmpeg`、Python 3 + `numpy` + `voicevox_core`。フォント(M PLUS Rounded 1c)は `npm install` で入る。
 

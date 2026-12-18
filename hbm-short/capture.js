@@ -1,7 +1,7 @@
 // render.html を 1 フレームずつ撮影し、ffmpeg で mp4 にエンコードする
 // 使い方: node capture.js [--ep 名前] 出力mp4            … 全フレームを書き出す
 //         node capture.js [--ep 名前] --still 秒 出力png … 1 フレームだけ PNG で保存(確認用)
-// --ep は process(既定) か stacking
+// --ep は process(既定) / stacking / full
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');

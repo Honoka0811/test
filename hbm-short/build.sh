@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 動画を最初から作り直す: ナレーション+BGM → 映像 → 合成(-14 LUFS に正規化)
-# 使い方: ./build.sh [process|stacking]   (既定は process)
+# 使い方: ./build.sh [process|stacking|full]   (既定は process)
 # 事前に VOICEVOX_ORT / VOICEVOX_VVM / VOICEVOX_DICT を設定しておく(README 参照)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -8,6 +8,7 @@ EP=${1:-process}
 case "$EP" in
   process)  PRE=output/hbm_short;    THUMB_T=4.6 ;;
   stacking) PRE=output/hbm_stacking; THUMB_T=1.8 ;;
+  full)     PRE=output/hbm_full;     THUMB_T=4.6 ;;
   *) echo "unknown episode: $EP" >&2; exit 1 ;;
 esac
 [ -d node_modules ] || npm install
