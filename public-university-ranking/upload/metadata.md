@@ -59,8 +59,8 @@ BGM: 自作(権利フリー)
 ・Nagoya mizuho / CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Tsuru_university_zenkei.JPG
 ・Nagoya Mizuho / Public domain / https://commons.wikimedia.org/wiki/File:Tsuru_University_main_gate.JPG
 【高崎経済大学】
-・☆(・ω<) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020850.JPG_-_panoramio.jpg
-・☆(・ω<) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020833.JPG_-_panoramio.jpg
+・☆(・ω＜) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020850.JPG_-_panoramio.jpg
+・☆(・ω＜) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020833.JPG_-_panoramio.jpg
 ・Hasec / Public domain / https://commons.wikimedia.org/wiki/File:TCUE-Library02.jpg
 【北九州市立大学】
 ・Hactar / CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Kitakyushu_university.jpg
@@ -119,8 +119,8 @@ BGM: 自作(権利フリー)
 ・Nagoya mizuho / CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Tsuru_university_zenkei.JPG
 ・Nagoya Mizuho / Public domain / https://commons.wikimedia.org/wiki/File:Tsuru_University_main_gate.JPG
 【高崎経済大学】
-・☆(・ω<) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020850.JPG_-_panoramio.jpg
-・☆(・ω<) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020833.JPG_-_panoramio.jpg
+・☆(・ω＜) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020850.JPG_-_panoramio.jpg
+・☆(・ω＜) / CC BY 3.0 / https://commons.wikimedia.org/wiki/File:P1020833.JPG_-_panoramio.jpg
 ・Hasec / Public domain / https://commons.wikimedia.org/wiki/File:TCUE-Library02.jpg
 【北九州市立大学】
 ・Hactar / CC BY-SA 3.0 / https://commons.wikimedia.org/wiki/File:Kitakyushu_university.jpg
@@ -186,4 +186,5 @@ BGM: 自作(権利フリー)
 - [ ] ずんだもんの利用規約(東北ずん子・ずんだもんプロジェクトのガイドライン)を確認した
 - [ ] 順位が「目安」であることを説明文に書いた
 - [ ] 説明文に写真クレジット(撮影者・ライセンス・出典URL)が入っている(CC BY / CC BY-SA の条件)
+- [ ] タイトル・説明文に半角の `<` `>` が入っていない(YouTube では使えない。撮影者名「☆(・ω<)」は全角の「＜」に置き換え済み)
 - [ ] 限定公開で音量・字幕のズレがないか確認した
