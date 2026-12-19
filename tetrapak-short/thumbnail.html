@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サムネイル</title>
+<style>
+@font-face { font-family: "MR"; src: url("fonts/MPLUSRounded1c-Black.ttf"); font-weight: 900; }
+@font-face { font-family: "MR"; src: url("fonts/MPLUSRounded1c-Bold.ttf"); font-weight: 700; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "MR", sans-serif; color: #1d2b53; overflow: hidden; }
+.frame { position: relative; overflow: hidden;
+  background: radial-gradient(circle at 70% 40%, #ffffff 0%, #d6ecff 45%, #9fd0ff 100%); }
+.burst { position: absolute; inset: -50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.55) 0 8deg, rgba(255,255,255,0) 8deg 20deg); }
+.big { font-weight: 900; line-height: 1.1; letter-spacing: 1px;
+  -webkit-text-stroke: 0; paint-order: stroke fill; }
+.outline { text-shadow:
+  0 0 0 #fff, 4px 4px 0 #fff, -4px 4px 0 #fff, 4px -4px 0 #fff, -4px -4px 0 #fff,
+  0 5px 0 #fff, 0 -5px 0 #fff, 5px 0 0 #fff, -5px 0 0 #fff, 0 10px 0 rgba(29,43,83,.25); }
+.yellow { color: #ffcf3d; text-shadow:
+  4px 4px 0 #1d2b53, -4px 4px 0 #1d2b53, 4px -4px 0 #1d2b53, -4px -4px 0 #1d2b53,
+  0 5px 0 #1d2b53, 0 -5px 0 #1d2b53, 5px 0 0 #1d2b53, -5px 0 0 #1d2b53, 0 11px 0 rgba(0,0,0,.25); }
+.chip { display: inline-block; background: #d9468f; color: #fff; font-weight: 900; border-radius: 999px; }
+svg { position: absolute; overflow: visible; }
+
+/* vertical 1080x1920 */
+#v { width: 1080px; height: 1920px; }
+#v .t1 { position: absolute; top: 150px; width: 100%; text-align: center; font-size: 120px; }
+#v .t2 { position: absolute; top: 300px; width: 100%; text-align: center; font-size: 150px; }
+#v .chip { position: absolute; top: 40px; left: 50%; transform: translateX(-50%) rotate(-3deg); font-size: 52px; padding: 10px 40px; }
+#v .t3 { position: absolute; bottom: 230px; width: 100%; text-align: center; font-size: 104px; }
+
+/* horizontal 1280x720 */
+#h { width: 1280px; height: 720px; }
+#h .t1 { position: absolute; top: 120px; left: 60px; font-size: 84px; }
+#h .t2 { position: absolute; top: 225px; left: 40px; font-size: 104px; }
+#h .t3 { position: absolute; top: 400px; left: 60px; font-size: 92px; }
+#h .chip { position: absolute; top: 40px; left: 60px; font-size: 40px; padding: 8px 30px; transform: rotate(-3deg); }
+</style>
+</head>
+<body>
+
+<div class="frame" id="v">
+  <div class="burst"></div>
+  <div class="chip">知ってた？</div>
+  <div class="big outline t1">牛乳パックの底の</div>
+  <div class="big yellow t2">「Tetra Pak」</div>
+  <svg viewBox="0 0 1080 1920" width="1080" height="1920" style="left:0;top:0">
+    <!-- carton -->
+    <g transform="translate(120,760) scale(2.6) rotate(-8)"><use href="#carton"/></g>
+    <!-- magnifier -->
+    <line x1="440" y1="1330" x2="560" y2="1180" stroke="#1d2b53" stroke-width="14" stroke-dasharray="6 26" stroke-linecap="round"/>
+    <g transform="translate(740,1000)">
+      <circle r="290" fill="#fff" stroke="#1d2b53" stroke-width="22"/>
+      <g transform="rotate(6) translate(-210,-150) scale(2.1)"><use href="#stamp"/></g>
+      <line x1="200" y1="210" x2="290" y2="300" stroke="#1d2b53" stroke-width="40" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(905,640) rotate(10)">
+      <circle r="115" fill="#ffcf3d" stroke="#1d2b53" stroke-width="10"/>
+      <text y="62" text-anchor="middle" font-size="175" font-weight="900" fill="#1d2b53" font-family="MR">?</text>
+    </g>
+  </svg>
+  <div class="big outline t3">って何のこと？</div>
+</div>
+
+<div class="frame" id="h">
+  <div class="burst"></div>
+  <div class="chip">知ってた？</div>
+  <div class="big outline t1">牛乳パックの底の</div>
+  <div class="big yellow t2">「Tetra Pak」</div>
+  <div class="big outline t3">って何？</div>
+  <svg viewBox="0 0 1280 720" width="1280" height="720" style="left:0;top:0">
+    <g transform="translate(1015,400)">
+      <circle r="200" fill="#fff" stroke="#1d2b53" stroke-width="18"/>
+      <g transform="rotate(6) translate(-145,-104) scale(1.45)"><use href="#stamp"/></g>
+      <line x1="140" y1="145" x2="215" y2="220" stroke="#1d2b53" stroke-width="30" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1175,140) rotate(10)">
+      <circle r="78" fill="#ffcf3d" stroke="#1d2b53" stroke-width="8"/>
+      <text y="42" text-anchor="middle" font-size="120" font-weight="900" fill="#1d2b53" font-family="MR">?</text>
+    </g>
+    <g transform="translate(530,470) scale(.95) rotate(-8)"><use href="#carton"/></g>
+  </svg>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="carton">
+      <path d="M0 70 L90 70 L90 250 L0 250 Z" fill="#ffffff" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 175 L90 175 L90 250 L0 250 Z" fill="#4a9be8"/>
+      <path d="M0 175 Q22 160 45 175 T90 175" fill="#ffffff"/>
+      <path d="M90 70 L135 52 L135 232 L90 250 Z" fill="#dfe7f1" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M90 175 L135 157 L135 232 L90 250 Z" fill="#3a85cf"/>
+      <path d="M0 70 L90 70 L112.5 21 L22.5 21 Z" fill="#f4f8fc" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M90 70 L135 52 L112.5 21 Z" fill="#c9d6e6" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M22.5 21 L112.5 21 L112.5 8 L22.5 8 Z" fill="#ffffff" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+      <text x="45" y="135" text-anchor="middle" font-size="30" font-weight="900" fill="#1d2b53" font-family="MR">牛乳</text>
+      <path d="M0 250 L90 250" stroke="#1d2b53" stroke-width="4"/>
+    </g>
+    <g id="stamp">
+      <rect width="200" height="144" rx="16" fill="#efe6d6" stroke="#1d2b53" stroke-width="5"/>
+      <rect x="14" y="14" width="172" height="116" rx="10" fill="none" stroke="#d2c3a8" stroke-width="3" stroke-dasharray="6 6"/>
+      <text x="100" y="72" text-anchor="middle" font-size="38" font-weight="900" fill="#1d2b53" font-family="Arial, Helvetica, sans-serif">Tetra Pak</text>
+      <text x="100" y="104" text-anchor="middle" font-size="17" font-weight="700" fill="#8f7f62" font-family="monospace">L1 0412 A3</text>
+    </g>
+  </defs>
+</svg>
+</body>
+</html>
