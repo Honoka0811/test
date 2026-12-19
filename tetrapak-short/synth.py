@@ -17,7 +17,7 @@ HERE = Path(__file__).parent
 OUT = HERE / "build"
 OUT.mkdir(exist_ok=True)
 
-STYLE_ID = 2  # 四国めたん ノーマル
+STYLE_ID = 0  # 四国めたん あまあま
 RATE = 24000
 LEAD_IN = 0.6       # silence before first line
 GAP = 0.25          # pause between lines in the same scene
