@@ -12,7 +12,7 @@ for i, (scene, sub, yomi) in enumerate(LINES):
     q = urllib.parse.urlencode({"text": yomi, "speaker": SPEAKER})
     aq = json.load(urllib.request.urlopen(urllib.request.Request(
         f"http://localhost:50021/audio_query?{q}", method="POST")))
-    aq["speedScale"] = 1.15
+    aq["speedScale"] = 1.3
     aq["intonationScale"] = 1.2
     aq["prePhonemeLength"] = 0.05
     aq["postPhonemeLength"] = 0.1
