@@ -4,9 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 build_audio.py                      # output/mix.wav, timeline.js, 字幕SRT
 node capture.js output/video_silent.mp4     # 映像(無音)
-node capture.js --stills 5.6                # サムネイル用の静止画
-ffmpeg -y -hide_banner -loglevel error -i output/stills/t0005.6.png -q:v 2 output/thumbnail.jpg
-rm -rf output/stills
+node thumb.js                               # サムネイル(縦・横)
 
 OUT=output/metal_price_ranking.mp4
 # 音量を計測して -14 LUFS(YouTube 基準)まで持ち上げ、はみ出すピークだけリミッターで抑える

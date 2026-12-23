@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サムネイル</title>
+<style>
+  @font-face { font-family: "Dela"; src: url("fonts/DelaGothicOne-Regular.ttf"); }
+  @font-face { font-family: "Maru"; font-weight: 900; src: url("fonts/MPLUSRounded1c-Black.ttf"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0d18; font-family: "Maru", sans-serif; font-weight: 900; color: #fff; }
+  .t { position: relative; overflow: hidden; background: #0b0d18; }
+  .bg { position: absolute; inset: 0; background: url("photos/au_bars.jpg") center/cover; filter: saturate(1.15) brightness(0.92); }
+  .shade { position: absolute; inset: 0; }
+  .st { paint-order: stroke fill; -webkit-text-stroke: 26px #0b0d18; text-shadow: 0 12px 0 rgba(0,0,0,.45); line-height: 1; white-space: nowrap; }
+  .abs { position: absolute; }
+  .pill { background: rgba(11,13,24,.9); border: 5px solid #ffd34d; border-radius: 999px; white-space: nowrap; display: flex; align-items: center; gap: .4em; }
+  .pill b { font-family: "Dela"; font-weight: 400; color: #ffd34d; }
+  .burst { background: #e5322d; border: 8px solid #fff; border-radius: 30px; transform: rotate(-5deg); white-space: nowrap; box-shadow: 0 14px 0 rgba(0,0,0,.4); text-align: center; line-height: 1.05; }
+  .burst small { display: block; }
+  .burst b { font-family: "Dela"; font-weight: 400; color: #ffe45c; }
+  .q { background: rgba(11,13,24,.92); border: 6px solid #ffd34d; border-radius: 36px; display: flex; align-items: center; white-space: nowrap; }
+  .q .n { font-family: "Dela"; font-weight: 400; color: #ffd34d; line-height: 1; }
+  .q .m { color: #c9cfe6; }
+  .tag { background: #a6e05a; color: #1f3d12; border-radius: 999px; white-space: nowrap; }
+
+  /* 縦 1080×1920(ショート用)。上下は UI に隠れるので中央に寄せる */
+  .v { width: 1080px; height: 1920px; }
+  .v .shade { background: linear-gradient(180deg, rgba(11,13,24,.9) 0%, rgba(11,13,24,.35) 24%, rgba(11,13,24,.15) 45%, rgba(11,13,24,.6) 66%, rgba(11,13,24,.96) 86%); }
+  .v .pill { left: 50%; top: 250px; transform: translateX(-50%); font-size: 58px; padding: 16px 44px; }
+  .v .pill b { font-size: 70px; }
+  .v .h1 { left: 0; right: 0; top: 440px; text-align: center; font-size: 190px; }
+  .v .h2 { left: 0; right: 0; top: 690px; text-align: center; font-size: 168px; color: #ffd34d; font-family: "Dela"; font-weight: 400; -webkit-text-stroke-width: 26px; letter-spacing: -4px; }
+  .v .burst { left: 250px; top: 950px; font-size: 64px; padding: 20px 46px 26px; }
+  .v .burst b { font-size: 150px; }
+  .v .q { left: 80px; right: 80px; top: 1330px; padding: 26px 44px; gap: 34px; }
+  .v .q .n { font-size: 150px; }
+  .v .q .m { font-size: 56px; line-height: 1.25; }
+  .v .q .m em { font-style: normal; color: #fff; font-size: 84px; }
+  .v .tag { left: 50%; top: 1590px; transform: translateX(-50%); font-size: 46px; padding: 10px 40px; }
+
+  /* 横 1280×720(通常動画・SNS 共有用) */
+  .w { width: 1280px; height: 720px; }
+  .w .bg { left: 46%; }
+  .w .shade { background: linear-gradient(90deg, #0b0d18 0%, #0b0d18 40%, rgba(11,13,24,.55) 62%, rgba(11,13,24,.05) 100%); }
+  .w .pill { left: 44px; top: 36px; font-size: 38px; padding: 8px 28px; border-width: 4px; }
+  .w .pill b { font-size: 46px; }
+  .w .h1 { left: 44px; top: 150px; font-size: 118px; -webkit-text-stroke-width: 18px; }
+  .w .h2 { left: 36px; top: 280px; font-size: 168px; color: #ffd34d; font-family: "Dela"; font-weight: 400; -webkit-text-stroke-width: 22px; letter-spacing: -5px; }
+  .w .burst { left: 800px; top: 60px; font-size: 40px; padding: 12px 30px 18px; border-width: 6px; }
+  .w .burst b { font-size: 96px; }
+  .w .q { left: 44px; top: 512px; padding: 14px 32px; gap: 24px; border-width: 5px; border-radius: 28px; }
+  .w .q .n { font-size: 100px; }
+  .w .q .m { font-size: 36px; line-height: 1.25; }
+  .w .q .m em { font-style: normal; color: #fff; font-size: 56px; }
+  .w .tag { left: 880px; top: 630px; font-size: 34px; padding: 6px 28px; }
+</style>
+</head>
+<body>
+<div class="t" id="t">
+  <div class="bg"></div><div class="shade"></div>
+  <div class="abs pill">金属の値段ランキング <b>TOP12</b></div>
+  <div class="abs st h1">1位は</div>
+  <div class="abs st h2">金じゃない!</div>
+  <div class="abs burst"><small>1gで</small><b>約5万円</b></div>
+  <div class="abs q"><span class="n">？</span><span class="m">金の2.7倍<br><em>第1位は…</em></span></div>
+  <div class="abs tag">ずんだもんが解説</div>
+</div>
+<script>document.getElementById('t').classList.add(new URLSearchParams(location.search).get('v') === 'wide' ? 'w' : 'v');</script>
+</body>
+</html>

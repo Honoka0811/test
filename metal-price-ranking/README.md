@@ -4,7 +4,8 @@
 1080×1920 / 30fps / 約110秒。ナレーションは VOICEVOX:ずんだもん、BGM と効果音は自作、写真は Wikimedia Commons の39枚を使用しています。
 
 - **完成動画: `output/metal_price_ranking.mp4`**
-- サムネイル: `output/thumbnail.jpg`
+- サムネイル: `output/thumbnail.jpg`(縦 1080×1920)、`output/thumbnail_wide.jpg`(横 1280×720)
+- タイトル案・説明文案: `upload.md`
 - 字幕ファイル: `output/subtitles_ja.srt`(動画内にも字幕を焼き込み済み)
 - 写真のクレジット一覧: `photos/CREDITS.md`
 
@@ -55,6 +56,7 @@ cd metal-price-ranking
 | `bgm.py` | BGM(Fメジャー・124BPM)と効果音を numpy だけで合成。外部音源を使わないため権利表記は不要 |
 | `render.html` | Canvas 2D で時刻 t のフレームを描画(ブラウザで開くとプレビュー再生) |
 | `capture.js` | Playwright で1フレームずつ撮影し、ffmpeg で mp4 化 |
+| `thumb.html` / `thumb.js` | サムネイルのデザインと書き出し |
 | `build.sh` | 上記を順に実行し、音量を約 -14 LUFS に整えて完成動画を書き出す |
 
 必要なもの: Node.js + `playwright`(Chromium)、`ffmpeg`、Python 3 + `numpy` + `pyopenjtalk` + `voicevox_core`。
