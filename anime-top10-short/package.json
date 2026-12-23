@@ -1,0 +1,17 @@
+{
+  "name": "anime-top10-short",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "@fontsource/noto-sans-jp": "^5.3.2"
+  }
+}

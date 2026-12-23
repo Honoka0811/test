@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/900.css">
+<link rel="stylesheet" href="node_modules/@fontsource/dela-gothic-one/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<style>
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: 'Noto Sans JP', sans-serif; color: #fff; }
+  canvas { position: absolute; inset: 0; }
+  .abs { position: absolute; left: 0; width: 1080px; text-align: center; will-change: transform, opacity; }
+  #header { top: 92px; font-weight: 700; font-size: 34px; letter-spacing: 0.08em; color: rgba(255,255,255,.82); }
+  #ticks { top: 158px; display: flex; justify-content: center; gap: 10px; }
+  #ticks i { display: block; width: 58px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
+  #rank { top: 815px; font-family: 'Dela Gothic One', sans-serif; line-height: 1; }
+  #rank .s { font-size: 68px; vertical-align: 22px; }
+  #rank .n { font-size: 200px; margin: 0 14px; }
+  #title { top: 1030px; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
+  #meta { font-weight: 500; font-size: 33px; color: rgba(255,255,255,.78); letter-spacing: 0.02em; }
+  #catch span { display: inline-block; font-weight: 900; font-size: 62px; padding: 14px 40px 18px; border-radius: 18px; color: #0b0b12; }
+  #sub { bottom: 280px; }
+  #sub .wrap { display: inline-block; position: relative; }
+  #sub .box { display: block; max-width: 930px; padding: 22px 36px 26px; border-radius: 28px; background: rgba(8,10,16,.72);
+              font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 800; font-size: 54px; line-height: 1.32; text-wrap: balance; line-break: strict; }
+  #voice { position: absolute; left: 26px; top: -34px; display: flex; align-items: center; gap: 12px; }
+  #voice .pill { font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 800; font-size: 28px; line-height: 1.3; padding: 4px 20px 6px; border-radius: 999px; background: #8fe35a; color: #0f2a08; }
+  #voice .bars { display: flex; gap: 6px; align-items: center; height: 44px; }
+  #voice .bars i { display: block; width: 9px; border-radius: 5px; background: #8fe35a; }
+  #big { top: 500px; font-weight: 900; line-height: 1.18; }
+  #big .l1 { font-size: 92px; } #big .l2 { font-size: 132px; } #big .l3 { font-size: 92px; }
+  #big .top { font-family: 'Dela Gothic One', sans-serif; font-size: 220px; line-height: 1.05; display: block; margin-top: 24px; }
+  #list { top: 250px; }
+  #list .row { display: flex; align-items: baseline; gap: 22px; width: 900px; margin: 0 auto 13px; text-align: left; }
+  #list .row b { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; font-size: 50px; width: 92px; text-align: right; }
+  #list .row span { font-weight: 900; font-size: 44px; white-space: nowrap; }
+  #credit { bottom: 150px; font-weight: 500; font-size: 28px; color: rgba(255,255,255,.7); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1080" height="1920"></canvas>
+  <div id="header" class="abs">観ると価値観が変わるアニメ TOP10</div>
+  <div id="ticks" class="abs"></div>
+  <div id="rank" class="abs"><span class="s">第</span><span class="n"></span><span class="s">位</span></div>
+  <div id="title" class="abs"></div>
+  <div id="meta" class="abs"></div>
+  <div id="catch" class="abs"><span></span></div>
+  <div id="big" class="abs"><div class="l1">観ると</div><div class="l2">価値観が変わる</div><div class="l3">アニメ</div><span class="top">TOP10</span></div>
+  <div id="list" class="abs"></div>
+  <div id="sub" class="abs"><div class="wrap"><div id="voice"><div class="pill">ずんだもん</div><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="box"></div></div></div>
+  <div id="credit" class="abs">ナレーション VOICEVOX:ずんだもん<br>映像・BGM オリジナル制作</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d');
+const W = 1080, H = 1920, CX = 540, CY = 545;
+let TL, SC, curScene = -1;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const eo = x => 1 - Math.pow(1 - clamp(x), 3);              // ease-out cubic
+const eio = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const TAU = Math.PI * 2;
+
+function glow(x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+function stars(seed, n, t, a = 0.7) {
+  const r = rnd(seed);
+  for (let i = 0; i < n; i++) {
+    const x = r() * W, y = r() * 1250, s = 1 + r() * 2.2, ph = r() * TAU;
+    g.fillStyle = `rgba(255,255,255,${a * (0.45 + 0.55 * Math.sin(t * (1 + r() * 2) + ph) ** 2)})`;
+    g.fillRect(x, y, s, s);
+  }
+}
+
+// ---- abstract motifs (all original geometric drawings) ----
+const M = {
+  frame(t, s) {             // a picture frame that cracks apart
+    const r = rnd(11), cols = 4, rows = 5, w = 520, h = 640, x0 = CX - w / 2, y0 = CY - h / 2;
+    const P = [];
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const edge = i === 0 || j === 0 || i === cols || j === rows;
+      P.push([x0 + i * w / cols + (edge ? 0 : (r() - .5) * 70), y0 + j * h / rows + (edge ? 0 : (r() - .5) * 70)]);
+    }
+    const e = eo((t - 2.2) / 2.6) + Math.max(0, t - 2.2) * 0.035, shake = t > 1.6 && t < 2.2 ? Math.sin(t * 90) * 5 : 0;
+    glow(CX, CY, 430, s.accent, 0.16 + 0.1 * e);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) for (let k = 0; k < 2; k++) {
+      const a = P[j * (cols + 1) + i], b = P[j * (cols + 1) + i + 1], c = P[(j + 1) * (cols + 1) + i], d = P[(j + 1) * (cols + 1) + i + 1];
+      const tri = k ? [b, d, c] : [a, b, c];
+      const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+      const dx = mx - CX, dy = my - CY, dist = 120 + r() * 240, rot = (r() - .5) * 2.4 * e, inner = (i > 0 && i < cols - 1 && j > 0 && j < rows - 1);
+      g.save(); g.translate(mx + dx / 260 * dist * e + shake, my + dy / 260 * dist * e + 60 * e * e); g.rotate(rot); g.translate(-mx, -my);
+      g.beginPath(); g.moveTo(...tri[0]); g.lineTo(...tri[1]); g.lineTo(...tri[2]); g.closePath();
+      g.fillStyle = rgba(inner ? s.accent2 : s.accent, inner ? 0.07 : 0.2 + 0.15 * r()); g.fill();
+      g.strokeStyle = rgba(s.accent, 0.35 + 0.55 * e); g.lineWidth = 2.5; g.stroke(); g.restore();
+    }
+    g.strokeStyle = rgba(s.accent2, 0.95 * (1 - clamp(e * 2.2))); g.lineWidth = 16; g.strokeRect(x0, y0, w, h);
+  },
+  orbit(t, s) {             // a planet, orbit rings and drifting debris
+    stars(21, 110, t);
+    glow(CX, CY, 420, s.accent, 0.18);
+    const gr = g.createRadialGradient(CX - 50, CY - 60, 10, CX, CY, 150);
+    gr.addColorStop(0, '#bfeaff'); gr.addColorStop(.6, '#2f7fc2'); gr.addColorStop(1, '#0b2d5c');
+    const r = rnd(22);
+    for (let k = 0; k < 3; k++) {
+      const rx = 230 + k * 78, ry = 70 + k * 30, tilt = -0.38 + k * 0.12;
+      g.save(); g.translate(CX, CY); g.rotate(tilt);
+      g.strokeStyle = rgba(s.accent2, 0.3); g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, Math.PI, TAU); g.stroke(); g.restore();
+    }
+    g.fillStyle = gr; g.beginPath(); g.arc(CX, CY, 150, 0, TAU); g.fill();
+    for (let k = 0; k < 3; k++) {
+      const rx = 230 + k * 78, ry = 70 + k * 30, tilt = -0.38 + k * 0.12;
+      g.save(); g.translate(CX, CY); g.rotate(tilt);
+      g.strokeStyle = rgba(s.accent2, 0.3); g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI); g.stroke();
+      for (let i = 0; i < 9; i++) {
+        const a = r() * TAU + t * (0.5 + r() * 0.5) * (k % 2 ? -1 : 1), sz = 5 + r() * 11, x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+        if (y < 0 && Math.hypot(x, y * 1.6) < 150) { r(); continue; }
+        g.save(); g.translate(x, y); g.rotate(t * (1 + r() * 3)); g.fillStyle = rgba(i % 3 ? s.accent2 : s.accent, 0.9); g.fillRect(-sz / 2, -sz / 2, sz, sz * 0.6); g.restore();
+      }
+      g.restore();
+    }
+  },
+  lights(t, s) {            // warm lights drifting up in the dark
+    const r = rnd(31);
+    for (let i = 0; i < 46; i++) {
+      const x = 120 + r() * 840 + Math.sin(t * (0.5 + r()) + r() * 6) * 46, sp = 22 + r() * 36;
+      const y = 1050 - ((r() * 900 + t * sp) % 900), fl = 0.35 + 0.65 * Math.sin(t * (1.2 + r() * 2.2) + r() * 6) ** 2, sz = 5 + r() * 8;
+      const fade = clamp((y - 170) / 160) * clamp((1050 - y) / 120);
+      glow(x, y, sz * 7, s.accent, 0.3 * fl * fade); g.fillStyle = rgba(s.accent2, 0.95 * fl * fade); g.beginPath(); g.arc(x, y, sz * 0.55, 0, TAU); g.fill();
+    }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.moveTo(0, 1010);
+    for (let x = 0; x <= W; x += 40) g.lineTo(x, 990 - 50 * Math.sin(x / 190) - 26 * Math.sin(x / 67 + 1)); g.lineTo(W, 1250); g.lineTo(0, 1250); g.fill();
+  },
+  clocks(t, s) {            // two clocks running at different speeds
+    const r = rnd(41);
+    g.save(); g.translate(CX, CY);
+    for (let i = 0; i < 70; i++) {
+      const a = r() * TAU, sp = 0.25 + r() * 0.6, d = ((r() + t * sp) % 1), l = 30 + 150 * d;
+      g.strokeStyle = `rgba(255,255,255,${0.5 * d})`; g.lineWidth = 2; g.beginPath();
+      g.moveTo(Math.cos(a) * (90 + 620 * d), Math.sin(a) * (90 + 620 * d)); g.lineTo(Math.cos(a) * (90 + 620 * d + l), Math.sin(a) * (90 + 620 * d + l)); g.stroke();
+    }
+    g.restore();
+    const clock = (x, y, R, speed, col) => {
+      glow(x, y, R * 1.7, col, 0.22);
+      g.fillStyle = 'rgba(8,8,24,.85)'; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+      g.strokeStyle = col; g.lineWidth = R * 0.07; g.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.lineWidth = i % 3 ? 3 : 7; g.beginPath(); g.moveTo(x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8); g.lineTo(x + Math.cos(a) * R * 0.9, y + Math.sin(a) * R * 0.9); g.stroke(); }
+      const h = (a, len, w) => { g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * R * len, y - Math.cos(a) * R * len); g.stroke(); };
+      h(t * speed / 12, 0.45, R * 0.07); h(t * speed, 0.72, R * 0.045); g.lineCap = 'butt';
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, R * 0.07, 0, TAU); g.fill();
+    };
+    clock(330, 610, 150, 0.35, s.accent2); clock(700, 470, 215, 9.5, s.accent);
+  },
+  scale(t, s) {             // a balance: a wish on one side, its price on the other
+    glow(CX, CY - 40, 430, s.accent, 0.13);
+    const tilt = 0.26 * eio((t - 1.6) / 2.4) + 0.035 * Math.sin(t * 1.7), bx = CX, by = CY - 170, L = 310;
+    g.strokeStyle = s.accent; g.fillStyle = s.accent; g.lineWidth = 12; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, CY + 300); g.stroke();
+    g.beginPath(); g.moveTo(bx - 130, CY + 320); g.lineTo(bx + 130, CY + 320); g.stroke();
+    g.beginPath(); g.arc(bx, by, 20, 0, TAU); g.fill();
+    const ex = Math.cos(tilt) * L, ey = Math.sin(tilt) * L;
+    g.beginPath(); g.moveTo(bx - ex, by - ey); g.lineTo(bx + ex, by + ey); g.stroke();
+    const pan = (px, py, kind) => {
+      g.lineWidth = 4; g.strokeStyle = rgba(s.accent2, 0.75);
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px - 95, py + 230); g.moveTo(px, py); g.lineTo(px + 95, py + 230); g.stroke();
+      g.lineWidth = 10; g.strokeStyle = s.accent; g.beginPath(); g.arc(px, py + 205, 110, 0.18, Math.PI - 0.18); g.stroke();
+      if (kind === 'wish') {
+        const tw = 0.75 + 0.25 * Math.sin(t * 4); glow(px, py + 150, 130 * tw, '#ffffff', 0.5); glow(px, py + 150, 60, s.accent2, 0.95);
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + t * 0.4, l = 78 * tw; g.beginPath(); g.moveTo(px - Math.cos(a) * l, py + 150 - Math.sin(a) * l); g.lineTo(px + Math.cos(a) * l, py + 150 + Math.sin(a) * l); g.stroke(); }
+      } else {
+        g.fillStyle = '#08050f'; g.strokeStyle = rgba('#b48cff', 0.8); g.lineWidth = 3;
+        g.save(); g.translate(px, py + 190); g.rotate(0.2); g.fillRect(-62, -62, 124, 124); g.strokeRect(-62, -62, 124, 124); g.restore();
+        glow(px, py + 190, 150, '#5b2bd6', 0.25);
+      }
+    };
+    pan(bx - ex, by - ey, 'wish'); pan(bx + ex, by + ey, 'price'); g.lineCap = 'butt';
+  },
+  forest(t, s) {            // trees on one side, a furnace town on the other
+    const r = rnd(61), base = 900;
+    glow(250, 560, 420, s.accent, 0.16); glow(830, 560, 420, '#e0703f', 0.16);
+    for (let i = 0; i < 13; i++) {
+      const x = 30 + r() * 470, h = 190 + r() * 330, w = 70 + r() * 80, sway = Math.sin(t * (0.8 + r()) + r() * 6) * 9, a = 0.35 + r() * 0.6;
+      g.fillStyle = rgba(i % 3 ? '#3fae62' : s.accent, a);
+      for (let k = 0; k < 3; k++) { const yy = base - h * (0.25 + k * 0.25), ww = w * (1 - k * 0.24); g.beginPath(); g.moveTo(x + sway * (k + 1) / 3, yy - h * 0.42); g.lineTo(x - ww / 2, yy + 20); g.lineTo(x + ww / 2, yy + 20); g.fill(); }
+      g.fillStyle = rgba('#2a1c10', 0.9); g.fillRect(x - 6, base - h * 0.25, 12, h * 0.25);
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = 590 + i * 58 + r() * 14, h = 120 + r() * 250, w = 46 + r() * 36;
+      g.fillStyle = rgba(i % 2 ? '#8c3f24' : '#c0572f', 0.9); g.fillRect(x, base - h, w, h);
+      g.fillStyle = rgba('#ffcf7a', 0.5 + 0.5 * Math.sin(t * 5 + i) ** 2); g.fillRect(x + w * 0.3, base - h * 0.55, w * 0.4, 16);
+      if (i % 2 === 0) {
+        g.fillStyle = rgba('#5a2a1a', 1); g.fillRect(x + w * 0.3, base - h - 80, w * 0.34, 80);
+        for (let k = 0; k < 5; k++) { const p = ((t * 0.32 + k / 5 + r()) % 1); g.fillStyle = `rgba(200,190,185,${0.34 * (1 - p)})`; g.beginPath(); g.arc(x + w * 0.47 + Math.sin(p * 5 + k) * 22 + p * 40, base - h - 90 - p * 260, 18 + p * 44, 0, TAU); g.fill(); }
+      }
+    }
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, base, W, 60);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([14, 14]); g.lineWidth = 3; g.beginPath(); g.moveTo(CX, 250); g.lineTo(CX, base); g.stroke(); g.setLineDash([]);
+  },
+  galaxy(t, s) {            // two star-swarms facing each other
+    stars(71, 90, t, 0.5);
+    const swarm = (cx, cy, col, dir, seed) => {
+      const r = rnd(seed); glow(cx, cy, 300, col, 0.22);
+      for (let i = 0; i < 260; i++) {
+        const arm = i % 2, d = Math.pow(r(), 0.7) * 235, a = arm * Math.PI + d * 0.017 * dir + t * 0.3 * dir + (r() - .5) * 0.7;
+        g.fillStyle = rgba(r() > 0.25 ? col : '#ffffff', 0.35 + r() * 0.6); const sz = 1.5 + r() * 3.2;
+        g.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.62, sz, sz);
+      }
+      glow(cx, cy, 60, '#ffffff', 0.8);
+    };
+    const ap = 28 * eio(t / 6);
+    swarm(300 + ap, 440, s.accent, 1, 72); swarm(780 - ap, 690, s.accent2, -1, 73);
+    const r = rnd(74);
+    for (let i = 0; i < 12; i++) { const p = (t * (0.5 + r() * 0.6) + r()) % 1, x = 380 + r() * 320, y = 500 + r() * 140; g.fillStyle = `rgba(255,255,255,${Math.sin(p * Math.PI) ** 6})`; g.beginPath(); g.arc(x, y, 3 + r() * 5, 0, TAU); g.fill(); }
+  },
+  network(t, s) {           // a network of nodes with travelling pulses
+    const r = rnd(81), N = [];
+    glow(CX, CY, 440, s.accent, 0.13);
+    for (let i = 0; i < 34; i++) { const a = r() * TAU, d = 60 + Math.sqrt(r()) * 330; N.push([CX + Math.cos(a) * d + Math.sin(t * 0.7 + i) * 8, CY + Math.sin(a) * d * 0.95 + Math.cos(t * 0.6 + i * 2) * 8, 5 + r() * 9]); }
+    const E = [];
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) if (Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1]) < 170) E.push([i, j]);
+    const grow = clamp(t / 1.6);
+    E.forEach(([i, j], k) => {
+      if (k / E.length > grow) return;
+      g.strokeStyle = rgba(s.accent, 0.32); g.lineWidth = 2; g.beginPath(); g.moveTo(N[i][0], N[i][1]); g.lineTo(N[j][0], N[j][1]); g.stroke();
+      if (k % 3 === 0) { const p = (t * 0.75 + k * 0.137) % 1; const x = N[i][0] + (N[j][0] - N[i][0]) * p, y = N[i][1] + (N[j][1] - N[i][1]) * p; glow(x, y, 16, '#ffffff', 0.9); }
+    });
+    N.forEach(([x, y, sz], i) => { g.fillStyle = rgba(i % 5 ? s.accent : s.accent2, 0.95); g.beginPath(); g.arc(x, y, sz, 0, TAU); g.fill(); });
+    const pr = 96 + 8 * Math.sin(t * 2.4);
+    g.fillStyle = 'rgba(2,17,15,.9)'; g.beginPath(); g.arc(CX, CY, pr, 0, TAU); g.fill();
+    g.strokeStyle = s.accent2; g.lineWidth = 5; g.setLineDash([22, 14]); g.lineDashOffset = -t * 40; g.beginPath(); g.arc(CX, CY, pr, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.fillStyle = s.accent2; g.font = "900 96px 'Noto Sans JP'"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', CX, CY + 4);
+  },
+  radar(t, s) {             // a quiet skyline under a radar sweep
+    const r = rnd(91), R = 330, cy = CY - 40;
+    glow(CX, cy, 430, s.accent2, 0.10);
+    g.strokeStyle = rgba(s.accent2, 0.5); g.lineWidth = 2;
+    for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(CX, cy, R * k / 3, 0, TAU); g.stroke(); }
+    g.beginPath(); g.moveTo(CX - R, cy); g.lineTo(CX + R, cy); g.moveTo(CX, cy - R); g.lineTo(CX, cy + R); g.stroke();
+    const a = t * 1.5;
+    for (let k = 0; k < 40; k++) { g.fillStyle = rgba(s.accent2, 0.2 * (1 - k / 40)); g.beginPath(); g.moveTo(CX, cy); g.arc(CX, cy, R, a - (k + 1) * 0.03, a - k * 0.03); g.fill(); }
+    g.strokeStyle = '#eaf3ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(CX, cy); g.lineTo(CX + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke();
+    for (let i = 0; i < 7; i++) {
+      const ba = r() * TAU, bd = 60 + r() * 250, age = (((a - ba) % TAU) + TAU) % TAU, f = Math.max(0, 1 - age / 3.2), hot = i === 2;
+      if (hot) glow(CX + Math.cos(ba) * bd, cy + Math.sin(ba) * bd, 46, s.accent, 0.55 + 0.4 * Math.sin(t * 9) ** 2);
+      g.fillStyle = rgba(hot ? s.accent : '#eaf3ff', hot ? 1 : f); g.beginPath(); g.arc(CX + Math.cos(ba) * bd, cy + Math.sin(ba) * bd, hot ? 11 : 7, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#04070c';
+    for (let x = 0; x < W;) { const w = 36 + r() * 70, h = 60 + r() * 210; g.fillRect(x, 1010 - h, w + 1, h + 260); if (r() > 0.6) for (let y = 1010 - h + 14; y < 1000; y += 26) { g.fillStyle = `rgba(255,220,150,${r() > 0.5 ? 0.5 : 0.08})`; g.fillRect(x + 10, y, 8, 10); g.fillStyle = '#04070c'; } x += w; }
+  },
+  pair(t, s) {              // two spiky shapes that want to be close but hurt each other
+    const d = 205 + 135 * Math.cos(t * 1.25), near = clamp((230 - d) / 150), y = CY;
+    const sh = near > 0.75 ? Math.sin(t * 70) * 5 : 0;
+    const spiky = (x, col, ph) => {
+      glow(x, y, 250, col, 0.25);
+      g.beginPath(); const n = 22;
+      for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + ph, rr = i % 2 ? 88 : 132 + 8 * Math.sin(t * 3 + i); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      g.closePath(); g.fillStyle = rgba(col, 0.92); g.fill();
+      g.fillStyle = 'rgba(13,5,9,.9)'; g.beginPath(); g.arc(x, y, 62, 0, TAU); g.fill();
+      glow(x, y, 50, '#ffffff', 0.35 + 0.3 * Math.sin(t * 2.5 + ph) ** 2);
+    };
+    g.strokeStyle = `rgba(255,255,255,${0.2 + 0.5 * (1 - near)})`; g.setLineDash([10, 12]); g.lineWidth = 3; g.beginPath(); g.moveTo(CX - d, y); g.lineTo(CX + d, y); g.stroke(); g.setLineDash([]);
+    spiky(CX - d + sh, s.accent, t * 0.2); spiky(CX + d - sh, s.accent2, -t * 0.2 + 0.3);
+    if (near > 0.55) { glow(CX, y, 190 * near, '#ff3050', 0.6 * near); const r = rnd(101); for (let i = 0; i < 10; i++) { const a = r() * TAU, l = 40 + r() * 110 * near; g.strokeStyle = `rgba(255,255,255,${0.75 * near})`; g.lineWidth = 3; g.beginPath(); g.moveTo(CX + Math.cos(a) * 16, y + Math.sin(a) * 16); g.lineTo(CX + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
+  },
+  intro(t) {                // rotating rings of ten marks
+    glow(CX, 820, 700, '#7a5cff', 0.22);
+    for (let k = 0; k < 4; k++) {
+      const R = 300 + k * 120, n = 10 + k * 10;
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + t * (0.25 - k * 0.11) * (k % 2 ? -1 : 1); g.fillStyle = `rgba(255,255,255,${0.42 - k * 0.08})`; g.save(); g.translate(CX + Math.cos(a) * R, 820 + Math.sin(a) * R); g.rotate(a); g.fillRect(-14, -3, 28, 6); g.restore(); }
+    }
+  },
+  outro(t) { glow(CX, 700, 800, '#7a5cff', 0.18); stars(111, 80, t, 0.4); }
+};
+
+function bg(sc, a) {
+  const c = sc.bg || (sc.kind === 'intro' ? ['#0b0720', '#2b1466'] : ['#07061a', '#1d1147']);
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c[0]); gr.addColorStop(0.62, c[1]); gr.addColorStop(1, c[0]);
+  g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+}
+function setScene(i) {
+  curScene = i; const sc = SC[i];
+  const rankish = sc.kind === 'rank';
+  for (const id of ['rank', 'title', 'meta', 'catch']) $(id).style.display = rankish ? '' : 'none';
+  $('big').style.display = sc.kind === 'intro' ? '' : 'none';
+  $('list').style.display = $('credit').style.display = sc.kind === 'outro' ? '' : 'none';
+  $('header').style.display = $('ticks').style.display = sc.kind === 'intro' ? 'none' : '';
+  if (rankish) {
+    document.querySelector('#rank .n').textContent = sc.rank;
+    $('rank').style.color = sc.accent;
+    const lines = sc.title.split('|'), longest = Math.max(...lines.map(l => [...l].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 0.56 : 1), 0)));
+    $('title').innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+    $('title').style.fontSize = Math.min(lines.length > 1 ? 80 : 104, Math.floor(980 / longest)) + 'px';
+    $('meta').textContent = sc.meta;
+    const th = $('title').getBoundingClientRect().height;
+    $('meta').style.top = (1030 + th + 18) + 'px'; $('catch').style.top = (1030 + th + 86) + 'px';
+    const cs = $('catch').firstElementChild; cs.textContent = sc.catch; cs.style.background = sc.accent;
+    [...$('ticks').children].forEach((el, k) => { const rk = 10 - k; el.style.background = rk === sc.rank ? sc.accent : rk > sc.rank ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.2)'; });
+  }
+  if (sc.kind === 'outro') [...$('ticks').children].forEach(el => el.style.background = 'rgba(255,255,255,.6)');
+}
+function renderFrame(f) {
+  const t = f / TL.fps;
+  let i = TL.scenes.findIndex(e => t >= e.start - 1e-6 && t < e.start + e.dur - 1e-6); if (i < 0) i = TL.scenes.length - 1;
+  if (i !== curScene) setScene(i);
+  const e = TL.scenes[i], sc = SC[i], lt = t - e.start;
+  // background + motif
+  g.clearRect(0, 0, W, H); const xf = clamp(lt / 0.3);
+  if (i > 0 && xf < 1) bg(SC[i - 1], 1);
+  bg(sc, i > 0 ? xf : 1);
+  g.save(); g.globalAlpha = eo(lt / 0.5);
+  const zoom = 1 + 0.04 * (lt / e.dur) + (sc.kind === 'rank' ? 0.05 * (1 - eo(lt / 0.45)) : 0);
+  g.translate(CX, CY - 60); g.scale(zoom, zoom); g.translate(-CX, -CY);
+  (M[sc.motif] || M[sc.kind])(lt, sc); g.restore();
+  const vg = g.createRadialGradient(CX, 900, 500, CX, 900, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  const sh = g.createLinearGradient(0, 780, 0, 1120); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = sh; g.fillRect(0, 780, W, 1140);
+  if (sc.kind === 'rank' && lt < 0.22) { g.fillStyle = `rgba(255,255,255,${0.5 * (1 - lt / 0.22)})`; g.fillRect(0, 0, W, H); }
+  // text
+  if (sc.kind === 'rank') {
+    const a = back(lt / 0.42); $('rank').style.transform = `scale(${0.3 + 0.7 * a})`; $('rank').style.opacity = clamp(lt / 0.12);
+    const b = eo((lt - 0.2) / 0.45); $('title').style.transform = `translateY(${(1 - b) * 70}px)`; $('title').style.opacity = b;
+    $('meta').style.opacity = eo((lt - 0.5) / 0.4);
+    const c = back((lt - e.catchAt) / 0.4), cv_ = lt >= e.catchAt; $('catch').style.opacity = cv_ ? clamp((lt - e.catchAt) / 0.1) : 0;
+    $('catch').style.transform = `scale(${cv_ ? 0.5 + 0.5 * c : 0.5}) rotate(-2deg)`;
+  } else if (sc.kind === 'intro') {
+    [...$('big').children].forEach((el, k) => { const p = k === 3 ? back((lt - 1.75) / 0.45) : eo((lt - 0.1 - k * 0.22) / 0.4); el.style.opacity = k === 3 ? clamp((lt - 1.75) / 0.12) : p; el.style.transform = k === 3 ? `scale(${0.4 + 0.6 * p})` : `translateY(${(1 - p) * 60}px)`; });
+    document.querySelector('#big .top').style.color = '#ffd84a';
+  } else {
+    [...$('list').children].forEach((el, k) => { const p = eo((lt - 0.1 - k * 0.09) / 0.4); el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 80}px)`; });
+    $('credit').style.opacity = eo((lt - 1.3) / 0.5);
+  }
+  // subtitle + voice meter
+  const ci = e.chunks.findIndex(c => lt >= c[0] - 0.08 && lt < c[1] - 0.08), chunks = sc.sub.split('|');
+  const box = document.querySelector('#sub .box'), speaking = lt >= e.voiceStart - 0.1 && lt < e.voiceStart + e.voiceDur + 0.25;
+  const idx = ci >= 0 ? ci : (lt >= e.chunks[e.chunks.length - 1][1] - 0.08 && speaking ? chunks.length - 1 : -1);
+  if (idx >= 0) { if (box.textContent !== chunks[idx]) box.textContent = chunks[idx]; const p = eo((lt - (e.chunks[idx][0] - 0.08)) / 0.14); $('sub').style.opacity = 1; $('sub').style.transform = `translateY(${(1 - p) * 18}px) scale(${0.94 + 0.06 * p})`; }
+  else $('sub').style.opacity = 0;
+  const v = TL.venv[Math.min(f, TL.venv.length - 1)] || 0;
+  [...document.querySelectorAll('#voice .bars i')].forEach((el, k) => { el.style.height = (8 + 36 * v * (0.55 + 0.45 * Math.abs(Math.sin(f * 0.9 + k * 1.7)))) + 'px'; });
+  $('sub').style.bottom = sc.kind === 'rank' ? '280px' : '340px';
+}
+async function init(tl, scenes) {
+  TL = tl; SC = scenes;
+  $('ticks').innerHTML = '<i></i>'.repeat(10);
+  const ranks = scenes.filter(s => s.kind === 'rank').sort((a, b) => a.rank - b.rank);
+  $('list').innerHTML = ranks.map(s => `<div class="row"><b style="color:${s.accent}">${s.rank}</b><span>${s.title.split('|').pop() === 'the Movie' ? s.title.replace('|', ' ') : s.title.split('|').pop()}</span></div>`).join('');
+  // force every font subset we need to load before capture starts
+  const all = scenes.map(s => [s.title, s.meta, s.catch, s.sub].join('')).join('') + '第位観ると価値観が変わるアニメTOP10ずんだもんナレーションVOICEVOX:映像・BGMオリジナル制作?0123456789';
+  await Promise.all(["900 60px 'Noto Sans JP'", "700 60px 'Noto Sans JP'", "500 60px 'Noto Sans JP'", "400 60px 'Dela Gothic One'", "800 60px 'M PLUS Rounded 1c'"].map(f => document.fonts.load(f, all)));
+  await document.fonts.ready;
+  return [...document.fonts].filter(f => f.status === 'loaded').length;
+}
+</script>
+</body>
+</html>
