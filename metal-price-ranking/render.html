@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>金属の値段ランキング TOP12</title>
+<style>
+  @font-face { font-family: "Dela"; src: url("fonts/DelaGothicOne-Regular.ttf"); }
+  @font-face { font-family: "Maru"; font-weight: 700; src: url("fonts/MPLUSRounded1c-Bold.ttf"); }
+  @font-face { font-family: "Maru"; font-weight: 800; src: url("fonts/MPLUSRounded1c-ExtraBold.ttf"); }
+  @font-face { font-family: "Maru"; font-weight: 900; src: url("fonts/MPLUSRounded1c-Black.ttf"); }
+  html,body{margin:0;background:#0b0d18;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// 金属の値段ランキング TOP12 (9:16 ショート動画)
+// render(t) は時刻 t[秒] のフレームを決定論的に描画する。
+// タイミングは build_audio.py が書き出す timeline.js に従う。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const TL = window.TIMELINE;
+const FPS = TL.fps, DURATION = TL.total;
+window.FPS = FPS; window.DURATION = DURATION;
+
+const DELA = '"Dela","Maru",sans-serif';
+const MARU = '"Maru","IPAPGothic",sans-serif';
+const C = {
+  bg0: '#0b0d18', bg1: '#161a33', ink: '#ffffff', ink2: '#c9cfe6', ink3: '#8088a8',
+  panel: 'rgba(255,255,255,0.07)', line: 'rgba(255,255,255,0.14)',
+  zunda: '#a6e05a', zundaDark: '#1f3d12',
+};
+// 順位帯ごとのアクセント色
+function accent(rank) {
+  if (rank === 1) return '#ffd34d';
+  if (rank === 2) return '#dfe6f2';
+  if (rank === 3) return '#f0a06a';
+  if (rank <= 7) return '#c3a2ff';
+  return '#62c2ff';
+}
+function tier(rank) { return rank <= 7 ? '貴金属' : 'ベースメタル'; }
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, s, d) => clamp((t - s) / d);
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const backOut = t => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+function rand(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function font(size, family = MARU, weight = 800) { ctx.font = `${weight} ${size}px ${family}`; }
+function text(str, x, y, o = {}) {
+  const { size = 48, family = MARU, weight = 800, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1,
+          stroke = null, strokeW = 10, maxW = null } = o;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  let s = size; font(s, family, weight);
+  if (maxW) { const w = ctx.measureText(str).width; if (w > maxW) { s = size * maxW / w; font(s, family, weight); } }
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = strokeW; ctx.strokeStyle = stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+  ctx.restore();
+  return s;
+}
+function measure(str, size, family = MARU, weight = 800) { font(size, family, weight); return ctx.measureText(str).width; }
+
+// 日本語の折り返し。句読点・空白のあとで切り、2行に収まるなら長さが揃う位置を選ぶ
+function wrap(str, maxW, size, weight = 800) {
+  font(size, MARU, weight);
+  const mw = s => ctx.measureText(s).width;
+  if (mw(str) <= maxW) return [str];
+  const tokens = str.split(/(?<=[、。！？…\s])/);
+  let best = null;
+  for (let i = 1; i < tokens.length; i++) {
+    const a = tokens.slice(0, i).join('').trim(), b = tokens.slice(i).join('').trim();
+    const wa = mw(a), wb = mw(b);
+    if (wa > maxW || wb > maxW) continue;
+    const score = Math.abs(wa - wb);
+    if (!best || score < best.score) best = { score, lines: [a, b] };
+  }
+  if (best) return best.lines;
+  if (mw(str) <= maxW * 1.3) return [str];          // 少しはみ出すだけなら 1 行のまま縮小して収める
+  const lines = []; let cur = '';
+  for (const tk of tokens) {
+    if (mw(cur + tk) <= maxW) { cur += tk; continue; }
+    if (cur) { lines.push(cur.trim()); cur = ''; }
+    let rest = tk;
+    while (mw(rest) > maxW) { let i = rest.length; while (i > 1 && mw(rest.slice(0, i)) > maxW) i--; lines.push(rest.slice(0, i)); rest = rest.slice(i); }
+    cur = rest;
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+
+// ---------- 写真 ----------
+const IMG = {};
+function load(file) {
+  if (IMG[file]) return IMG[file].p;
+  const im = new Image();
+  const p = new Promise(res => { im.onload = () => res(true); im.onerror = () => res(false); });
+  im.src = 'photos/' + file; IMG[file] = { im, p }; return p;
+}
+const FILES = new Set();
+TL.scenes.forEach(s => (s.photos || []).forEach(p => FILES.add(p.file)));
+TL.ranking.forEach(r => FILES.add(r.thumb));
+window.READY = Promise.all([...FILES].map(load)).then(() => document.fonts.load('800 40px Maru'))
+  .then(() => document.fonts.load('40px Dela')).then(() => document.fonts.ready);
+
+// cover フィットで描く。zoom と (px,py) でゆっくり動かす(Ken Burns)
+function drawCover(file, x, y, w, h, zoom = 1, px = 0.5, py = 0.5) {
+  const e = IMG[file]; if (!e || !e.im.naturalWidth) { ctx.fillStyle = '#222'; ctx.fillRect(x, y, w, h); return; }
+  const im = e.im, iw = im.naturalWidth, ih = im.naturalHeight;
+  const sc = Math.max(w / iw, h / ih) * zoom;
+  const dw = iw * sc, dh = ih * sc;
+  ctx.drawImage(im, x + (w - dw) * px, y + (h - dh) * py, dw, dh);
+}
+
+// ---------- 共通パーツ ----------
+function background(t, col) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // アクセント色の光
+  const rg = ctx.createRadialGradient(W * 0.5, 260, 0, W * 0.5, 260, 900);
+  rg.addColorStop(0, col + '55'); rg.addColorStop(1, col + '00');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  // ゆっくり流れる斜めストライプ
+  ctx.save(); ctx.globalAlpha = 0.045; ctx.strokeStyle = '#fff'; ctx.lineWidth = 46;
+  const off = (t * 28) % 140;
+  for (let x = -H; x < W + 140; x += 140) { ctx.beginPath(); ctx.moveTo(x + off, H); ctx.lineTo(x + off + H * 0.5, 0); ctx.stroke(); }
+  ctx.restore();
+}
+
+function header(rankNow, col) {
+  text('金属の値段ランキング', 48, 128, { size: 44, weight: 900, color: C.ink });
+  // 右上のピル
+  const lbl = '1gあたりの価格';
+  const w = measure(lbl, 30, MARU, 800) + 44;
+  rr(W - 48 - w, 86, w, 54, 27); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.stroke();
+  text(lbl, W - 48 - w / 2, 124, { size: 30, color: C.ink2, align: 'center' });
+  // 進行バー: 12位 → 1位
+  const n = 12, gap = 8, bw = (W - 96 - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const rank = 12 - i; const x = 48 + i * (bw + gap);
+    rr(x, 160, bw, 10, 5);
+    ctx.fillStyle = rankNow == null ? C.line : (rank > rankNow ? 'rgba(255,255,255,0.38)' : rank === rankNow ? col : C.line);
+    ctx.fill();
+  }
+}
+
+function subtitle(sc, t) {
+  let cur = null;
+  for (const ln of sc.lines) if (t >= ln.start - 0.05) cur = ln;
+  if (!cur || t > cur.end + 0.6) return;
+  const a = Math.min(easeOut(seg(t, cur.start - 0.05, 0.12)), 1 - seg(t, cur.end + 0.45, 0.15));
+  const size = 52, maxW = W - 96 - 72;
+  const lines = wrap(cur.sub, maxW, size, 800);
+  const lh = 70, bh = Math.max(2, lines.length) * lh + 56, by = 1372, bx = 48, bw = W - 96;
+  ctx.save(); ctx.globalAlpha = a;
+  rr(bx, by, bw, bh, 30); ctx.fillStyle = 'rgba(8,12,10,0.86)'; ctx.fill();
+  ctx.strokeStyle = C.zunda; ctx.lineWidth = 5; ctx.stroke();
+  // 話者タグ
+  const tag = 'ずんだもん'; const tw = measure(tag, 28, MARU, 900) + 40;
+  rr(bx + 30, by - 24, tw, 46, 23); ctx.fillStyle = C.zunda; ctx.fill();
+  text(tag, bx + 30 + tw / 2, by + 9, { size: 28, weight: 900, color: C.zundaDark, align: 'center' });
+  const y0 = by + 28 + (bh - 56 - lines.length * lh) / 2 + lh * 0.74;
+  lines.forEach((l, i) => text(l, W / 2, y0 + i * lh, { size, align: 'center', color: '#fff', maxW }));
+  ctx.restore();
+}
+
+function footer() {
+  text('音声 VOICEVOX:ずんだもん', 48, 1868, { size: 26, weight: 700, color: C.ink3 });
+  text('価格は2026年12月時点の目安', W - 48, 1868, { size: 26, weight: 700, color: C.ink3, align: 'right' });
+}
+
+// 画面下の帯: 発表済みの金属を 12位 → 1位 の順に並べる(未発表は「?」)
+function ladder(sc, t) {
+  const n = 12, gap = 10, tw = (W - 96 - gap * (n - 1)) / n, y = 1650, th = 92;
+  TL.ranking.forEach((r, i) => {
+    const x = 48 + i * (tw + gap);
+    const shown = sc ? (r.rank > sc.rank || (r.rank === sc.rank && t >= sc.reveal)) : false;
+    const cur = sc && r.rank === sc.rank;
+    ctx.save(); rr(x, y, tw, th, 14); ctx.clip();
+    if (shown) drawCover(r.thumb, x, y, tw, th);
+    else { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, y, tw, th); text('?', x + tw / 2, y + 62, { size: 44, weight: 900, color: C.ink3, align: 'center' }); }
+    ctx.restore();
+    rr(x, y, tw, th, 14); ctx.lineWidth = cur ? 5 : 2; ctx.strokeStyle = cur ? accent(r.rank) : C.line; ctx.stroke();
+    text(r.rank + '位', x + tw / 2, y + th + 34, { size: 26, weight: 800, color: cur ? accent(r.rank) : C.ink3, align: 'center' });
+  });
+}
+
+function confetti(t0, t, col, n = 70) {
+  const lt = t - t0; if (lt < 0 || lt > 3.2) return;
+  const cols = [col, '#ffffff', '#a6e05a', '#ff8fb1', '#62c2ff'];
+  ctx.save();
+  for (let i = 0; i < n; i++) {
+    const x0 = rand(i) * W, vx = (rand(i + 50) - 0.5) * 260, vy = 380 + rand(i + 90) * 620, d = rand(i + 7) * 0.5;
+    const tt = lt - d; if (tt < 0) continue;
+    const x = x0 + vx * tt, y = 330 + vy * tt + 240 * tt * tt * 0.5;
+    if (y > H) continue;
+    ctx.globalAlpha = clamp(1.4 - tt / 2.2);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tt * (3 + rand(i + 3) * 6)); ctx.fillRect(-9, -5, 18, 10 + rand(i) * 8); ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- 対数スケールの価格メーター ----------
+const LOG_MIN = Math.log10(0.2), LOG_MAX = Math.log10(100000);
+function meter(x, y, w, sc, col, a) {
+  ctx.save(); ctx.globalAlpha *= a;
+  rr(x, y, w, 12, 6); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
+  const pos = v => x + w * (Math.log10(v) - LOG_MIN) / (LOG_MAX - LOG_MIN);
+  [[1, '1円'], [100, '100円'], [10000, '1万円']].forEach(([v, l]) => {
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pos(v) - 1.5, y - 6, 3, 24);
+    text(l, pos(v), y + 50, { size: 24, weight: 700, color: C.ink3, align: 'center' });
+  });
+  TL.ranking.forEach(r => {
+    const s = TL.scenes.find(q => q.type === 'rank' && q.rank === r.rank);
+    if (r.rank < sc.rank) return;                       // まだ発表していない順位は出さない
+    const cur = r.rank === sc.rank;
+    ctx.beginPath(); ctx.arc(pos(s.yen), y + 6, cur ? 15 : 7, 0, Math.PI * 2);
+    ctx.fillStyle = cur ? col : 'rgba(255,255,255,0.55)'; ctx.fill();
+    if (cur) { ctx.lineWidth = 5; ctx.strokeStyle = '#0b0d18'; ctx.stroke(); }
+  });
+  text('← 安い', x, y + 50, { size: 24, weight: 700, color: C.ink3 });
+  text('高い →', x + w, y + 50, { size: 24, weight: 700, color: C.ink3, align: 'right' });
+  ctx.restore();
+}
+
+// ---------- 順位シーン ----------
+const CARD = { x: 40, y: 452, w: 1000, h: 640, r: 38 };
+function photoCard(sc, t, col) {
+  const { x, y, w, h, r } = CARD;
+  ctx.save();
+  // 影
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+  rr(x, y, w, h, r); ctx.fillStyle = '#10131f'; ctx.fill();
+  ctx.restore();
+  ctx.save(); rr(x, y, w, h, r); ctx.clip();
+  const revealed = t >= sc.reveal;
+  if (!revealed) {
+    // 1位発表前: シルエット
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, '#1b1f38'); g.addColorStop(1, '#0d0f1c');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    const pulse = 1 + 0.06 * Math.sin(t * 9);
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2 + 20); ctx.scale(pulse, pulse);
+    text('？', 0, 0, { size: 380, family: DELA, color: col, align: 'center', base: 'middle', alpha: 0.9 });
+    ctx.restore();
+  } else {
+    sc.photos.forEach((p, i) => {
+      const fadeIn = i === 0 ? seg(t, p.start, 0.18) : seg(t, p.start - 0.12, 0.3);
+      if (fadeIn <= 0 || t > p.end + 0.3) return;
+      const k = clamp((t - p.start) / Math.max(0.1, p.end - p.start), 0, 1.2);
+      const zoom = 1.05 + 0.09 * k;
+      const dir = i % 2 ? 1 : -1;
+      ctx.save(); ctx.globalAlpha = fadeIn;
+      drawCover(p.file, x, y, w, h, zoom, 0.5 + dir * 0.18 * (k - 0.5), 0.5 - dir * 0.10 * (k - 0.5));
+      ctx.restore();
+    });
+    // 現在の写真
+    let cur = sc.photos[0];
+    for (const p of sc.photos) if (t >= p.start - 0.02) cur = p;
+    // 下部グラデーション
+    const g = ctx.createLinearGradient(0, y + h - 190, 0, y + h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.72)');
+    ctx.fillStyle = g; ctx.fillRect(x, y + h - 190, w, 190);
+    // ラベル
+    const la = easeOut(seg(t, cur.start, 0.25));
+    const lw = measure(cur.label, 50, MARU, 900) + 64;
+    ctx.save(); ctx.globalAlpha = la; ctx.translate(-30 * (1 - la), 0);
+    rr(x + 28, y + 28, lw, 82, 22); ctx.fillStyle = 'rgba(10,12,22,0.82)'; ctx.fill();
+    rr(x + 28, y + 28, 12, 82, 6); ctx.fillStyle = col; ctx.fill();
+    text(cur.label, x + 28 + 38, y + 28 + 59, { size: 50, weight: 900 });
+    ctx.restore();
+    // クレジット
+    if (cur.credit) text('Photo: ' + cur.credit, x + w - 26, y + h - 24, { size: 22, weight: 700, color: 'rgba(255,255,255,0.86)', align: 'right', maxW: w - 260 });
+    // 枚数ドット
+    const n = sc.photos.length, idx = sc.photos.indexOf(cur);
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + 44 + i * 30, y + h - 32, i === idx ? 10 : 7, 0, Math.PI * 2); ctx.fillStyle = i === idx ? '#fff' : 'rgba(255,255,255,0.45)'; ctx.fill(); }
+    // 発表のフラッシュ
+    const fl = 1 - seg(t, sc.reveal, 0.35); if (fl > 0 && sc.rank <= 3) { ctx.fillStyle = `rgba(255,255,255,${0.75 * fl})`; ctx.fillRect(x, y, w, h); }
+  }
+  ctx.restore();
+  ctx.save(); rr(x, y, w, h, r); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.globalAlpha = 0.9; ctx.stroke(); ctx.restore();
+}
+
+function rankHeader(sc, t, col) {
+  const lt = t - sc.start;
+  const a = backOut(seg(lt, 0.05, 0.42));
+  // 順位バッジ
+  ctx.save(); ctx.translate(48 - 260 * (1 - a), 0); ctx.globalAlpha = clamp(a * 1.4);
+  const num = String(sc.rank);
+  text('第', 0, 372, { size: 60, weight: 900, color: C.ink2 });
+  const nw = measure(num, 204, DELA, 400);
+  text(num, 68, 398, { size: 204, family: DELA, weight: 400, color: col, stroke: 'rgba(0,0,0,0.35)', strokeW: 14 });
+  text('位', 68 + nw + 10, 372, { size: 60, weight: 900, color: C.ink2 });
+  ctx.restore();
+  // 名前
+  const nx = 48 + 68 + nw + 10 + 60 + 34, maxW = W - 48 - nx;
+  const revealed = t >= sc.reveal;
+  const na = revealed ? backOut(seg(t, sc.reveal + (sc.rank === 1 ? 0 : 0.12), 0.4)) : 1;
+  ctx.save(); ctx.translate(nx, 330); ctx.scale(lerp(0.6, 1, na), lerp(0.6, 1, na)); ctx.globalAlpha = clamp(na * 1.5);
+  if (revealed) {
+    text(sc.name, 0, 0, { size: 112, weight: 900, color: '#fff', maxW, stroke: 'rgba(0,0,0,0.35)', strokeW: 10 });
+  } else {
+    text('？？？', 0, 0, { size: 112, weight: 900, color: C.ink3, maxW });
+  }
+  ctx.restore();
+  if (revealed) {
+    // 元素記号チップ + 分類
+    const ca = easeOut(seg(t, sc.reveal + 0.25, 0.3));
+    ctx.save(); ctx.globalAlpha = ca;
+    const sw = measure(sc.sym, 40, DELA, 400) + 36;
+    rr(nx, 362, sw, 58, 14); ctx.fillStyle = col; ctx.fill();
+    text(sc.sym, nx + sw / 2, 405, { size: 40, family: DELA, weight: 400, color: '#10131f', align: 'center' });
+    text(tier(sc.rank), nx + sw + 18, 404, { size: 34, weight: 800, color: C.ink2 });
+    ctx.restore();
+  }
+}
+
+function fmtPrice(sc, k) {
+  if (k >= 1) return sc.price;
+  const v = sc.yen * k;
+  if (sc.yen < 10) return v.toFixed(1);
+  return Math.round(v).toLocaleString('en-US');
+}
+
+function pricePanel(sc, t, col) {
+  const x = 40, y = 1118, w = 1000, h = 226;
+  rr(x, y, w, h, 30); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.stroke();
+  const shown = t >= sc.priceAt;
+  text('1gあたり', x + 34, y + 62, { size: 38, weight: 800, color: C.ink2 });
+  const k = easeOut(seg(t, sc.priceAt, 0.45));
+  const pop = shown ? 1 + 0.16 * (1 - easeOut(seg(t, sc.priceAt + 0.45, 0.3))) * seg(t, sc.priceAt, 0.45) : 1;
+  const str = shown ? fmtPrice(sc, k) : '？';
+  // 「約 12,345 円」を右寄せで組む
+  const numSize = 132;
+  const nw = measure(str, numSize, DELA, 400), yw = measure('円', 64, MARU, 900), aw = measure('約', 56, MARU, 900);
+  const total = aw + 16 + nw + 12 + yw;
+  const bx = x + w - 40 - total, by = y + 138;
+  ctx.save();
+  const cx = bx + total / 2, cy = by - 40;
+  ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.translate(-cx, -cy);
+  text('約', bx, by - 6, { size: 56, weight: 900, color: C.ink2 });
+  text(str, bx + aw + 16, by, { size: numSize, family: DELA, weight: 400, color: shown ? col : C.ink3, stroke: 'rgba(0,0,0,0.3)', strokeW: 10 });
+  text('円', bx + aw + 16 + nw + 12, by - 4, { size: 64, weight: 900, color: '#fff' });
+  ctx.restore();
+  meter(x + 34, y + 168, w - 68, sc, col, shown ? easeOut(seg(t, sc.priceAt + 0.1, 0.4)) : 0.0);
+}
+
+function sceneRank(sc, t) {
+  const col = accent(sc.rank);
+  background(t, col);
+  header(sc.rank, col);
+  // シーン頭で全体を少し持ち上げてフェードイン
+  const inA = easeOut(seg(t, sc.start, 0.28));
+  ctx.save(); ctx.globalAlpha = inA; ctx.translate(0, 46 * (1 - inA));
+  rankHeader(sc, t, col);
+  photoCard(sc, t, col);
+  pricePanel(sc, t, col);
+  ctx.restore();
+  subtitle(sc, t);
+  ladder(sc, t);
+  footer();
+  if (sc.rank <= 3) confetti(sc.reveal, t, col, sc.rank === 1 ? 150 : 60);
+  // 切り替えのフラッシュ
+  const fl = 1 - seg(t, sc.start, 0.22); if (fl > 0) { ctx.fillStyle = `rgba(255,255,255,${0.22 * fl})`; ctx.fillRect(0, 0, W, H); }
+}
+
+// ---------- イントロ ----------
+function sceneIntro(sc, t) {
+  const col = '#ffd34d';
+  background(t, '#62c2ff');
+  // 背景に写真のタイル(3列 × 4段)をゆっくり流す
+  const tiles = TL.ranking.map(r => r.thumb);
+  const tw = 340, th = 300, gap = 20;
+  ctx.save();
+  for (let i = 0; i < 15; i++) {
+    const cx = i % 3, cy = Math.floor(i / 3);
+    const x = 10 + cx * (tw + gap), y = 250 + cy * (th + gap) - ((t * 26 + cx * 60) % (th + gap));
+    const a = easeOut(seg(t, 0.05 + i * 0.03, 0.4));
+    ctx.save(); ctx.globalAlpha = a * 0.55; rr(x, y, tw, th, 24); ctx.clip();
+    drawCover(tiles[(i * 5 + 3) % tiles.length], x, y, tw, th, 1.08);
+    ctx.restore();
+  }
+  ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(11,13,24,0.92)'); g.addColorStop(0.22, 'rgba(11,13,24,0.55)'); g.addColorStop(0.55, 'rgba(11,13,24,0.72)'); g.addColorStop(1, 'rgba(11,13,24,0.98)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // タイトル
+  const l2 = sc.lines[1];
+  const a1 = backOut(seg(t, 0.15, 0.5));
+  ctx.save(); ctx.translate(W / 2, 560); ctx.scale(a1, a1); ctx.globalAlpha = clamp(a1 * 1.5);
+  text('金属って', 0, 0, { size: 132, weight: 900, align: 'center', stroke: '#0b0d18', strokeW: 22 });
+  text('1g いくら？', 0, 170, { size: 148, weight: 900, align: 'center', color: col, stroke: '#0b0d18', strokeW: 22 });
+  ctx.restore();
+  const a2 = backOut(seg(t, l2.start, 0.5));
+  if (a2 > 0) {
+    ctx.save(); ctx.translate(W / 2, 1000); ctx.scale(a2, a2); ctx.globalAlpha = clamp(a2 * 1.5);
+    rr(-430, -110, 860, 300, 40); ctx.fillStyle = 'rgba(10,12,22,0.86)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.stroke();
+    text('値段ランキング', 0, -8, { size: 92, weight: 900, align: 'center' });
+    text('TOP 12', 0, 148, { size: 150, family: DELA, weight: 400, align: 'center', color: col });
+    ctx.restore();
+  }
+  subtitle(sc, t);
+  ladder(null, t);
+  footer();
+}
+
+// ---------- アウトロ(まとめ) ----------
+function sceneOutro(sc, t) {
+  const col = '#ffd34d';
+  background(t, col);
+  header(null, col);
+  text('まとめ', 48, 252, { size: 64, weight: 900 });
+  text('高い順・1gあたり', 250, 250, { size: 34, weight: 800, color: C.ink2 });
+  const rows = [...TL.ranking].sort((a, b) => a.rank - b.rank);
+  const y0 = 286, rh = 86;
+  rows.forEach((r, i) => {
+    const a = easeOut(seg(t, sc.start + 0.15 + i * 0.05, 0.35));
+    const y = y0 + i * rh, c = accent(r.rank);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(60 * (1 - a), 0);
+    rr(40, y, 1000, rh - 10, 18); ctx.fillStyle = r.rank <= 3 ? 'rgba(255,255,255,0.12)' : C.panel; ctx.fill();
+    text(String(r.rank), 96, y + 56, { size: 52, family: DELA, weight: 400, color: c, align: 'center' });
+    ctx.save(); rr(140, y + 6, 96, rh - 22, 12); ctx.clip(); drawCover(r.thumb, 140, y + 6, 96, rh - 22); ctx.restore();
+    text(r.name, 258, y + 54, { size: 44, weight: 900, maxW: 380 });
+    text(r.sym, 258 + Math.min(380, measure(r.name, 44, MARU, 900)) + 16, y + 54, { size: 30, weight: 800, color: C.ink3 });
+    text('約' + r.price + '円', 1014, y + 56, { size: 48, weight: 900, color: c, align: 'right' });
+    ctx.restore();
+  });
+  subtitle(sc, t);
+  // クレジット
+  const ca = easeOut(seg(t, sc.start + 0.9, 0.4));
+  const cy = 1680;
+  [
+    '音声: VOICEVOX:ずんだもん  /  BGM・効果音: 自作',
+    '写真: Wikimedia Commons(各写真に作者・ライセンスを表記)',
+    '価格: 2026年12月22日前後の国際相場を 1ドル=約161.7円 で換算した目安',
+  ].forEach((s, i) => text(s, 48, cy + i * 40, { size: 25, weight: 700, color: C.ink3, alpha: ca, maxW: W - 96 }));
+  // 最後はフェードアウト
+  const fo = seg(t, sc.end - 0.5, 0.5); if (fo > 0) { ctx.fillStyle = `rgba(11,13,24,${fo})`; ctx.fillRect(0, 0, W, H); }
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  t = clamp(t, 0, DURATION - 1e-3);
+  const sc = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  if (sc.type === 'intro') sceneIntro(sc, t);
+  else if (sc.type === 'outro') sceneOutro(sc, t);
+  else sceneRank(sc, t);
+}
+window.render = render;
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+window.READY.then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>
