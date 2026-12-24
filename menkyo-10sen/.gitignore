@@ -1,0 +1,9 @@
+photos/
+web/node_modules/
+web/assets/
+output/frames/
+output/*.wav
+output/video_silent.mp4
+output/still_*.png
+output/capture.log
+__pycache__/

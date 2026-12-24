@@ -1,0 +1,9 @@
+{
+  "name": "menkyo-10sen-web",
+  "private": true,
+  "description": "render.html 用のフォント(M PLUS Rounded 1c / Dela Gothic One)",
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1"
+  }
+}
