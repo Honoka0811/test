@@ -4,6 +4,7 @@
 ナレーションは **VOICEVOX:四国めたん**、BGM と効果音は自作の合成音、写真は Pexels(1項目3枚・計30枚)を使っています。
 
 - 完成動画: `output/menkyo_10sen.mp4`
+- サムネイル: `output/thumbnail.jpg`(1080×1920。`node thumb.js` で `web/thumb.html` から再生成)
 - 字幕: `output/subtitles_ja.srt`
 - ナレーションのみ: `output/narration.m4a` / BGMのみ: `output/bgm.m4a`(wav は再生成時に `output/` に出力されます)
 - 素材クレジット: `CREDITS.md`
