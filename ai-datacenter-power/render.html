@@ -260,7 +260,7 @@ function sceneGas(lt, a, cue) {
 }
 
 function sceneAfter(lt, a, cue) {
-  header('2030年前後からの電源', 'いつ効き始めるか(目安)', a);
+  header('2030年前後からの電源', '●の年から効き始める(年表・目安)', a);
   const x0 = 110, x1 = 1010, Y0 = 2026, Y1 = 2035;
   const X = yr => lerp(x0, x1, (yr - Y0) / (Y1 - Y0));
   const top = 440;
@@ -269,24 +269,40 @@ function sceneAfter(lt, a, cue) {
     text(String(yr), X(yr), top, { size: 30, weight: 500, color: C.ink2, align: 'center', alpha: a });
   });
   const lanes = [
-    ['太陽光・蓄電池', 'いまの主力', 2026, C.s1],
-    ['ガス火力', 'タービン増産分が届く', 2028.9, C.s2],
-    ['次世代地熱', '2020年代末に1GW超の計画', 2028, C.s3],
-    ['小型原子炉', '初号機は2032〜34年', 2032, C.s4],
+    ['太陽光・蓄電池', '2026年〜 いまの主力', 2026, C.s1],
+    ['ガス火力', '2028年末〜 タービン増産分が届く', 2028.9, C.s2],
+    ['次世代地熱', '2028年〜 1GW超へ拡大する計画', 2028, C.s3],
+    ['小型原子炉', '2032〜34年 初号機が運転開始', 2032, C.s4],
   ];
   const slow = cue(1, 0.6);   // 文2: 太陽光・風力の伸びが鈍る
+  // 年表(ガント)であって量の棒グラフではないので、棒ではなく「開始点の丸 + 右向きの矢印」で描く。
+  // 全幅の薄いレールを敷き、左端が 0 ではなく「始まる年」だと読めるようにする。
+  const arrow = (xa, xb, y, color, alpha, head) => {
+    if (xb - xa <= 0 || alpha <= 0) return;
+    const t = 6, bt = 40, hd = head ? Math.min(24, xb - xa) : 0;
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.beginPath();
+    ctx.moveTo(xa, y + t); ctx.lineTo(xb - hd, y + t); ctx.lineTo(xb, y + (t + bt) / 2);
+    ctx.lineTo(xb - hd, y + bt); ctx.lineTo(xa, y + bt); ctx.closePath(); ctx.fill(); ctx.restore();
+  };
   lanes.forEach(([name, note, start, color], i) => {
     const y = 486 + i * 122, p = easeOut((lt - 0.3 - i * 0.22) / 0.9);
-    const xs = X(start), w = (x1 - xs) * p;
+    const xs = X(start), xe = xs + (x1 - xs) * p, cy = y + 23;
+    rrect(x0, cy - 3, x1 - x0, 6, 3, C.grid, a);
     if (i === 0) {
       // 2028年以降は薄くして「鈍化」を示す(2px の隙間で区切る)
       const xm = X(2028);
-      rrect(xs, y, Math.min(w, xm - xs - 2), 46, 0, color, a);
-      if (xs + w > xm) rrect(xm + 2, y, xs + w - xm - 2, 46, [0, 10, 10, 0], color, a * lerp(1, 0.38, slow));
-      text('伸びが鈍る', (xm + x1) / 2, y + 24, { size: 28, weight: 700, align: 'center', base: 'middle', alpha: a * slow });
+      arrow(xs, Math.min(xe, xm - 2), y, color, a, xe <= xm);
+      arrow(xm + 2, xe, y, color, a * lerp(1, 0.38, slow), true);
+      text('伸びが鈍る', (xm + x1) / 2, cy + 1, { size: 26, weight: 700, align: 'center', base: 'middle', alpha: a * slow });
     } else {
-      rrect(xs, y, w, 46, [0, 10, 10, 0], color, a);
+      arrow(xs, xe, y, color, a, true);
     }
+    // 開始点の丸(背景色のリングつき)
+    const dp = a * clamp((lt - 0.25 - i * 0.22) / 0.3);
+    ctx.save(); ctx.globalAlpha *= dp;
+    ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(xs, cy, 23, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(xs, cy, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     const ap = a * clamp((lt - 0.2 - i * 0.22) / 0.4);
     text(name, x0, y + 86, { size: 36, weight: 700, alpha: ap });
     text(note, x0 + measure(name, 36, 700) + 22, y + 86, { size: 28, color: C.ink2, alpha: ap });
@@ -296,6 +312,7 @@ function sceneAfter(lt, a, cue) {
     ctx.save(); ctx.translate(0, (1 - slow) * 20);
     card(60, 990, 960, 270, a * slow);
     text('太陽光+風力の導入予測(GW)', 100, 1046, { size: 34, weight: 700, color: C.ink2, alpha: a * slow });
+    line(250, 1072, 250, 1226, C.ink3, 2, a * slow);
     [['2027年', 81], ['2028年', 48]].forEach(([lab, v], i) => {
       const y = 1084 + i * 78, p = easeOut(cue(1, 0.8, 0.2 + i * 0.25));
       text(lab, 100, y + 28, { size: 38, weight: 700, base: 'middle', alpha: a * slow });
