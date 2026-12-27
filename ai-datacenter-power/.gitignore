@@ -1,0 +1,3 @@
+__pycache__/
+output/*.wav
+output/video_silent.mp4

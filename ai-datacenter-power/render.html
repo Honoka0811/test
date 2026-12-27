@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>AI × 電力 どの国に余力がある?</title>
+<style>
+  html,body{margin:0;background:#15171c;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script>
+// ------------------------------------------------------------
+// AI × 電力 (9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// シーンの長さと字幕のタイミングは timeline.js(build_audio.py が生成)に従う。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Noto Sans JP","IPAPGothic",sans-serif';
+const C = {
+  bg: '#15171c', panel: '#1f232b', panel2: '#272c36', grid: '#2f3541',
+  ink: '#f1f2f4', ink2: '#b4b9c4', ink3: '#7f8592',
+  zunda: '#9bd34a', zundaDark: '#1d2a0c',
+  // データ用の系列色(dataviz パレットの dark ステップ。validate_palette.js で検証済み)
+  s1: '#338ced', s2: '#e76624', s3: '#00a888', s4: '#d28e05',
+};
+const TL = window.TIMELINE;
+const FPS = 30, DURATION = TL.total;
+window.FPS = FPS; window.DURATION = DURATION;
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function text(str, x, y, { size = 48, weight = 400, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1, ls = 0 } = {}) {
+  if (alpha <= 0) return 0;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = color;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = base;
+  if (ls) ctx.letterSpacing = ls + 'px';
+  ctx.fillText(str, x, y);
+  const w = ctx.measureText(str).width;
+  ctx.restore();
+  return w;
+}
+function measure(str, size, weight = 400) {
+  ctx.save(); ctx.font = `${weight} ${size}px ${FONT}`; const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+// 角丸矩形。radii = [左上, 右上, 右下, 左下]
+function rrect(x, y, w, h, r, color, alpha = 1, stroke = null, lw = 3) {
+  if (w <= 0 || h <= 0 || alpha <= 0) return;
+  const rs = (Array.isArray(r) ? r : [r, r, r, r]).map(v => Math.min(v, w / 2, h / 2));
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.beginPath();
+  ctx.moveTo(x + rs[0], y); ctx.lineTo(x + w - rs[1], y); ctx.quadraticCurveTo(x + w, y, x + w, y + rs[1]);
+  ctx.lineTo(x + w, y + h - rs[2]); ctx.quadraticCurveTo(x + w, y + h, x + w - rs[2], y + h);
+  ctx.lineTo(x + rs[3], y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rs[3]);
+  ctx.lineTo(x, y + rs[0]); ctx.quadraticCurveTo(x, y, x + rs[0], y); ctx.closePath();
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  ctx.restore();
+}
+function line(x1, y1, x2, y2, color, width = 2, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+// 横棒: 基線側(左)は角を立て、データ端(右)だけ丸める
+function barH(x, y, w, h, color, alpha = 1) { rrect(x, y, w, h, [0, 12, 12, 0], color, alpha); }
+// 縦棒: 基線側(下)は角を立て、データ端(上)だけ丸める
+function colV(x, yBase, w, h, color, alpha = 1) { rrect(x, yBase - h, w, h, [12, 12, 0, 0], color, alpha); }
+
+function header(title, sub, a) {
+  text(title, 70, 290, { size: 70, weight: 900, alpha: a });
+  if (sub) text(sub, 72, 352, { size: 36, weight: 500, color: C.ink2, alpha: a });
+  rrect(70, 384, 120, 8, 4, C.zunda, a);
+}
+function footnote(str, a) { text(str, W / 2, 1304, { size: 26, color: C.ink3, align: 'center', alpha: a }); }
+// 強調用のカード(緑の枠)
+function callout(str, cx, y, a, { size = 54, padX = 40, h = 104 } = {}) {
+  if (a <= 0) return;
+  const w = measure(str, size, 900) + padX * 2;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, (1 - a) * 18);
+  rrect(cx - w / 2, y, w, h, 22, C.panel, 1, C.zunda, 4);
+  text(str, cx, y + h / 2 + 2, { size, weight: 900, align: 'center', base: 'middle' });
+  ctx.restore();
+}
+function card(x, y, w, h, a) { rrect(x, y, w, h, 26, C.panel, a); }
+function chip(str, x, y, a, { size = 30, bg = C.panel2, color = C.ink2 } = {}) {
+  const w = measure(str, size, 700) + 36;
+  rrect(x, y, w, size + 22, (size + 22) / 2, bg, a);
+  text(str, x + 18, y + (size + 22) / 2 + 1, { size, weight: 700, color, base: 'middle', alpha: a });
+  return w;
+}
+
+// ---------- シーン ----------
+// 各シーン関数は (lt, a, cue) を受け取る。lt = シーン内の経過秒、a = シーン全体の不透明度、
+// cue(i, d) = i 番目の文が始まってから d 秒かけて 0→1 になる進捗。
+
+function bolt(cx, cy, s, color, a) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = color; ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(18, -100); ctx.lineTo(-52, 12); ctx.lineTo(-8, 12); ctx.lineTo(-24, 100);
+  ctx.lineTo(54, -22); ctx.lineTo(8, -22); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function sceneTitle(lt, a, cue) {
+  const p0 = easeOut(lt / 0.7);
+  bolt(W / 2, 430, 1.25 * lerp(0.7, 1, p0), C.zunda, a * p0);
+  text('AI × 電力', W / 2, 720, { size: 176, weight: 900, align: 'center', alpha: a * easeOut((lt - 0.15) / 0.7), ls: 4 });
+  text('データセンターと発電の余力', W / 2, 800, { size: 46, weight: 500, color: C.ink2, align: 'center', alpha: a * easeOut((lt - 0.5) / 0.7) });
+
+  // 文2: データセンターの電力消費(ヒーローナンバー)
+  const p1 = cue(1, 0.5);
+  if (p1 > 0) {
+    ctx.save(); ctx.translate(0, (1 - p1) * 24);
+    card(90, 870, 900, 270, a * p1);
+    text('世界のデータセンター電力消費(2030年)', W / 2, 936, { size: 34, weight: 500, color: C.ink2, align: 'center', alpha: a * p1 });
+    const n = Math.round(lerp(470, 945, easeOut(cue(1, 1.2))));
+    text('約' + n + 'TWh', W / 2, 1046, { size: 104, weight: 900, align: 'center', alpha: a * p1 });
+    text('2024年の約2倍(IEA見通し)', W / 2, 1104, { size: 32, color: C.ink2, align: 'center', alpha: a * p1 });
+    ctx.restore();
+  }
+  // 文3: 問い
+  const p2 = cue(2, 0.45);
+  if (p2 > 0) {
+    text('増やせる国はどこ?', W / 2, 1238 + (1 - p2) * 18, { size: 76, weight: 900, align: 'center', alpha: a * p2 });
+  }
+}
+
+function sceneChina(lt, a, cue) {
+  header('発電所を建てる速さ', '2025年に新設した電源の容量(GW)', a);
+  const yBase = 1130, maxH = 600, maxV = 543, cw = 170;
+  const xs = [330, 750];
+  line(150, yBase, 930, yBase, C.grid, 3, a);
+  const names = ['中国', '米国'], vals = [543, 53];
+  [cue(0, 1.3, 0.7), cue(2, 0.8)].forEach((p, i) => {
+    const e = easeOut(p), h = maxH * vals[i] / maxV * e;
+    // 名前は最初から出し、文に合わせて棒を伸ばす
+    text(names[i], xs[i], yBase + 70, { size: 56, weight: 700, align: 'center', alpha: a * easeOut((lt - 0.2 - i * 0.1) / 0.5) });
+    if (p > 0) {
+      colV(xs[i] - cw / 2, yBase, cw, h, C.s1, a);
+      text(String(Math.round(vals[i] * e)), xs[i], yBase - h - 22, { size: 92, weight: 900, align: 'center', alpha: a * clamp(p * 3) });
+    }
+  });
+  // 文1 のあいだは中国を指す印
+  const hi = clamp(lt / 0.5) * (1 - cue(0, 0.3, 0.7));
+  if (hi > 0) {
+    rrect(xs[0] - 130, yBase + 8, 260, 90, 20, null, a * hi, C.zunda, 4);
+  }
+  callout('およそ10倍の差', 750, 560, a * cue(2, 0.5, 1.0));
+  footnote('出典: 中国国家能源局の発表(報道)・米EIA|全電源の新設容量、概数', a);
+}
+
+function sceneCountries(lt, a, cue) {
+  header('国ごとの余力', '発電を増やす余地(4段階の定性評価)', a);
+  const rows = [
+    ['中国', '建設の速さが桁違い', 4],
+    ['湾岸(UAE・サウジ)', '安いガスと太陽光', 3],
+    ['北欧・フランス・カナダ', '水力と原子力の余剰', 2],
+    ['米国', '需要は最大、送電網が詰まる', 2],
+    ['日本', '送電網の接続待ちが長い', 1],
+  ];
+  const y0 = 430, pitch = 132;
+  // 文1 → 湾岸、文2 以降 → 日本 を強調
+  const hiGulf = cue(0, 0.3) * (1 - cue(1, 0.3)), hiJp = cue(1, 0.3);
+  rows.forEach(([name, note, lv], i) => {
+    const p = easeOut((lt - 0.1 - i * 0.09) / 0.5), y = y0 + i * pitch;
+    const hi = i === 1 ? hiGulf : i === 4 ? hiJp : 0;
+    ctx.save(); ctx.translate((1 - p) * 40, 0);
+    rrect(60, y, 960, pitch - 16, 20, C.panel, a * p);
+    if (hi > 0) rrect(60, y, 960, pitch - 16, 20, null, a * p * hi, C.zunda, 5);
+    text(name, 92, y + 52, { size: 42, weight: 700, alpha: a * p });
+    text(note, 92, y + 96, { size: 29, color: C.ink2, alpha: a * p });
+    for (let k = 0; k < 4; k++) {
+      const on = k < lv, pk = easeOut((lt - 0.4 - i * 0.09 - k * 0.06) / 0.35);
+      rrect(706 + k * 74, y + 40, 62, 36, 8, on ? C.s1 : C.grid, a * p * (on ? pk : 1));
+    }
+    ctx.restore();
+  });
+  // 文3: 印西の事例
+  const p2 = cue(2, 0.5);
+  if (p2 > 0) {
+    ctx.save(); ctx.translate(0, (1 - p2) * 20);
+    rrect(60, 1100, 960, 150, 22, C.panel, a * p2, C.zunda, 4);
+    text('千葉・印西', 100, 1192, { size: 44, weight: 700, color: C.ink2, alpha: a * p2 });
+    text('受電まで最大10年待ち', 980, 1196, { size: 58, weight: 900, align: 'right', alpha: a * p2 });
+    ctx.restore();
+  }
+  footnote('各種統計・報道にもとづく定性評価|印西は報道された事例', a);
+}
+
+function sceneUS(lt, a, cue) {
+  header('米国:2026年の新設計画', '電源別の新設容量(GW・計画値)', a);
+  const rows = [['太陽光', 43.4], ['蓄電池', 24], ['風力', 11.8], ['ガス火力', 6.3]];
+  const x0 = 320, maxW = 520, y0 = 470, pitch = 142, th = 64;
+  line(x0, y0 - 20, x0, y0 + pitch * 3 + th + 20, C.grid, 3, a);
+  rows.forEach(([name, v], i) => {
+    const p = easeOut((lt - 0.35 - i * 0.18) / 0.9), y = y0 + i * pitch;
+    text(name, x0 - 28, y + th / 2 + 2, { size: 46, weight: 700, align: 'right', base: 'middle', alpha: a * clamp((lt - 0.1 - i * 0.1) / 0.4) });
+    barH(x0, y, maxW * v / 43.4 * p, th, C.s1, a);
+    const shown = (v * p).toFixed(v % 1 ? 1 : 0);
+    text(shown, x0 + maxW * v / 43.4 * p + 20, y + th / 2 + 2, { size: 56, weight: 900, base: 'middle', alpha: a * clamp(p * 3) });
+  });
+  const p1 = cue(1, 0.5);
+  if (p1 > 0) {
+    ctx.save(); ctx.translate(0, (1 - p1) * 22);
+    rrect(90, 1050, 900, 200, 26, C.panel, a * p1, C.zunda, 4);
+    text('合計', 150, 1172, { size: 50, weight: 700, color: C.ink2, alpha: a * p1 });
+    text('約' + Math.round(lerp(53, 86, easeOut(cue(1, 1.0)))) + 'GW', 280, 1184, { size: 104, weight: 900, alpha: a * p1 });
+    text('過去最高', 940, 1136, { size: 44, weight: 700, align: 'right', alpha: a * p1 });
+    text('2025年は53GW', 940, 1192, { size: 30, color: C.ink2, align: 'right', alpha: a * p1 });
+    ctx.restore();
+  }
+  footnote('出典: 米EIA(2026年2月)|計画値のため実績は下回ることがある', a);
+}
+
+function sceneGas(lt, a, cue) {
+  header('ガス火力と原子力', '安定して動く電源は時間がかかる', a);
+  // カードA: ガスタービン
+  const pA = easeOut((lt - 0.1) / 0.5);
+  ctx.save(); ctx.translate(0, (1 - pA) * 20);
+  card(60, 430, 960, 370, a * pA);
+  chip('ガスタービン', 96, 462, a * pA, { size: 32 });
+  text('注文が殺到して製造が追いつかない', 100, 580, { size: 44, weight: 700, alpha: a * pA });
+  const p1 = cue(1, 0.5);
+  text('納期', 100, 706, { size: 44, weight: 500, color: C.ink2, alpha: a * pA * p1 });
+  text('早くて2028年末', 214, 716 + (1 - p1) * 14, { size: 92, weight: 900, alpha: a * pA * p1 });
+  text('多くは2030年以降|GE Vernovaは2030年までほぼ売り切れ', 100, 770, { size: 28, color: C.ink2, alpha: a * pA * cue(1, 0.5, 0.5) });
+  ctx.restore();
+  // カードB: 原発の再稼働
+  const pB = cue(2, 0.5);
+  if (pB > 0) {
+    ctx.save(); ctx.translate(0, (1 - pB) * 20);
+    card(60, 830, 960, 430, a * pB);
+    chip('止めた原発の再稼働', 96, 862, a * pB, { size: 32 });
+    const rows = [
+      ['Palisades', 'ミシガン州', '日程は未定', ''],
+      ['Crane', '旧スリーマイル島1号機', '2027年目標', 'Microsoftが購入'],
+      ['Duane Arnold', 'アイオワ州', '2029年初めまで', 'Googleが購入'],
+    ];
+    rows.forEach(([n, place, when, buyer], i) => {
+      const y = 986 + i * 106, p = cue(2, 0.4, 0.25 + i * 0.2);
+      if (i) line(100, y - 66, 980, y - 66, C.grid, 2, a * pB * p);
+      text(n, 100, y - 14, { size: 40, weight: 700, alpha: a * pB * p });
+      text(place, 100, y + 22, { size: 26, color: C.ink2, alpha: a * pB * p });
+      text(when, 980, y - 14, { size: 40, weight: 900, align: 'right', alpha: a * pB * p });
+      if (buyer) text(buyer, 980, y + 22, { size: 26, color: C.ink2, align: 'right', alpha: a * pB * p });
+    });
+    ctx.restore();
+  }
+  footnote('出典: 各社の発表・報道(2026年時点)', a);
+}
+
+function sceneAfter(lt, a, cue) {
+  header('2030年前後からの電源', 'いつ効き始めるか(目安)', a);
+  const x0 = 110, x1 = 1010, Y0 = 2026, Y1 = 2035;
+  const X = yr => lerp(x0, x1, (yr - Y0) / (Y1 - Y0));
+  const top = 440;
+  [2026, 2028, 2030, 2032, 2034].forEach(yr => {
+    line(X(yr), top + 18, X(yr), 960, C.grid, 2, a);
+    text(String(yr), X(yr), top, { size: 30, weight: 500, color: C.ink2, align: 'center', alpha: a });
+  });
+  const lanes = [
+    ['太陽光・蓄電池', 'いまの主力', 2026, C.s1],
+    ['ガス火力', 'タービン増産分が届く', 2028.9, C.s2],
+    ['次世代地熱', '2020年代末に1GW超の計画', 2028, C.s3],
+    ['小型原子炉', '初号機は2032〜34年', 2032, C.s4],
+  ];
+  const slow = cue(1, 0.6);   // 文2: 太陽光・風力の伸びが鈍る
+  lanes.forEach(([name, note, start, color], i) => {
+    const y = 486 + i * 122, p = easeOut((lt - 0.3 - i * 0.22) / 0.9);
+    const xs = X(start), w = (x1 - xs) * p;
+    if (i === 0) {
+      // 2028年以降は薄くして「鈍化」を示す(2px の隙間で区切る)
+      const xm = X(2028);
+      rrect(xs, y, Math.min(w, xm - xs - 2), 46, 0, color, a);
+      if (xs + w > xm) rrect(xm + 2, y, xs + w - xm - 2, 46, [0, 10, 10, 0], color, a * lerp(1, 0.38, slow));
+      text('伸びが鈍る', (xm + x1) / 2, y + 24, { size: 28, weight: 700, align: 'center', base: 'middle', alpha: a * slow });
+    } else {
+      rrect(xs, y, w, 46, [0, 10, 10, 0], color, a);
+    }
+    const ap = a * clamp((lt - 0.2 - i * 0.22) / 0.4);
+    text(name, x0, y + 86, { size: 36, weight: 700, alpha: ap });
+    text(note, x0 + measure(name, 36, 700) + 22, y + 86, { size: 28, color: C.ink2, alpha: ap });
+  });
+  // 文2: 太陽光+風力の導入予測
+  if (slow > 0) {
+    ctx.save(); ctx.translate(0, (1 - slow) * 20);
+    card(60, 990, 960, 270, a * slow);
+    text('太陽光+風力の導入予測(GW)', 100, 1046, { size: 34, weight: 700, color: C.ink2, alpha: a * slow });
+    [['2027年', 81], ['2028年', 48]].forEach(([lab, v], i) => {
+      const y = 1084 + i * 78, p = easeOut(cue(1, 0.8, 0.2 + i * 0.25));
+      text(lab, 100, y + 28, { size: 38, weight: 700, base: 'middle', alpha: a * slow });
+      barH(250, y, 560 * v / 81 * p, 52, C.s1, a * slow);
+      text(String(Math.round(v * p)), 250 + 560 * v / 81 * p + 18, y + 28, { size: 50, weight: 900, base: 'middle', alpha: a * slow * clamp(p * 3) });
+    });
+    ctx.restore();
+  }
+  footnote('出典: BloombergNEF(2025年7月の予測)・各社の計画|時期は目安', a);
+}
+
+function sceneSpace(lt, a, cue) {
+  header('宇宙データセンター', '計画は続々、壁はコスト', a);
+  // 地球と軌道(装飾)
+  const p0 = easeOut(lt / 0.8);
+  ctx.save(); ctx.globalAlpha *= a * p0;
+  ctx.beginPath(); ctx.rect(60, 420, 960, 300); ctx.clip();
+  rrect(60, 420, 960, 300, 26, C.panel);
+  const ex = W / 2, ey = 1150, er = 520;
+  ctx.fillStyle = '#263247'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 3;
+  [610, 680].forEach(r => { ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.stroke(); });
+  for (let i = 0; i < 26; i++) {
+    const r = i % 2 ? 610 : 680, ang = -Math.PI / 2 + (i - 13) * 0.085 + lt * (i % 2 ? 0.035 : -0.028);
+    const x = ex + r * Math.cos(ang), y = ey + r * Math.sin(ang);
+    ctx.fillStyle = C.ink; ctx.globalAlpha = a * p0 * (0.55 + 0.45 * Math.sin(lt * 2 + i) ** 2);
+    ctx.fillRect(x - 7, y - 7, 14, 14);
+    ctx.fillStyle = C.s1; ctx.fillRect(x - 25, y - 4, 14, 8); ctx.fillRect(x + 11, y - 4, 14, 8);
+  }
+  ctx.restore();
+  // 文2: 100万基
+  const p1 = cue(1, 0.5);
+  if (p1 > 0) {
+    ctx.save(); ctx.translate(0, (1 - p1) * 20);
+    text('SpaceXの申請(2026年1月)', 80, 800, { size: 34, weight: 500, color: C.ink2, alpha: a * p1 });
+    text('最大100万基', 76, 912, { size: 110, weight: 900, alpha: a * p1 });
+    text('の衛星', 76 + measure('最大100万基', 110, 900) + 16, 912, { size: 50, weight: 700, color: C.ink2, alpha: a * p1 });
+    ctx.restore();
+  }
+  // 文3: コスト比較
+  const p2 = cue(2, 0.5);
+  if (p2 > 0) {
+    ctx.save(); ctx.translate(0, (1 - p2) * 20);
+    card(60, 960, 960, 300, a * p2);
+    text('1GWを5年運用する費用(億ドル)', 100, 1018, { size: 34, weight: 700, color: C.ink2, alpha: a * p2 });
+    [['宇宙', 510], ['地上', 160]].forEach(([lab, v], i) => {
+      const y = 1062 + i * 88, p = easeOut(cue(2, 0.8, 0.15 + i * 0.2));
+      text(lab, 100, y + 30, { size: 42, weight: 700, base: 'middle', alpha: a * p2 });
+      barH(220, y, 480 * v / 510 * p, 56, C.s1, a * p2);
+      text(String(Math.round(v * p)), 220 + 480 * v / 510 * p + 18, y + 30, { size: 54, weight: 900, base: 'middle', alpha: a * p2 * clamp(p * 3) });
+    });
+    ctx.restore();
+    callout('約3倍', 880, 1146, a * cue(2, 0.4, 0.9), { size: 50, padX: 30, h: 92 });
+  }
+  footnote('出典: FCCへの申請・IEEE Spectrumの試算', a);
+}
+
+function sceneSummary(lt, a, cue) {
+  const p0 = easeOut(lt / 0.6);
+  bolt(W / 2, 330, 0.8, C.zunda, a * p0);
+  text('AIを増やせるかは', W / 2, 520, { size: 84, weight: 900, align: 'center', alpha: a * p0 });
+  text('電気を増やせるかで決まる', W / 2, 626, { size: 76, weight: 900, align: 'center', alpha: a * easeOut((lt - 0.25) / 0.6) });
+  const rows = [
+    ['中国', '建設の速さが桁違い'],
+    ['米国', '太陽光・蓄電池 → ガス → 地熱・原子力'],
+    ['宇宙', 'まだ地上の約3倍のコスト'],
+  ];
+  rows.forEach(([k, v], i) => {
+    const p = easeOut((lt - 0.8 - i * 0.35) / 0.5), y = 700 + i * 112;
+    ctx.save(); ctx.translate((1 - p) * 40, 0);
+    rrect(60, y, 960, 96, 20, C.panel, a * p);
+    rrect(60, y, 10, 96, [20, 0, 0, 20], C.zunda, a * p);
+    text(k, 104, y + 50, { size: 42, weight: 900, base: 'middle', alpha: a * p });
+    text(v, 230, y + 50, { size: 36, weight: 500, color: C.ink2, base: 'middle', alpha: a * p });
+    ctx.restore();
+  });
+  // 文2: クレジット
+  const p1 = cue(1, 0.5);
+  if (p1 > 0) {
+    const y = 1070;
+    line(60, y - 18, 1020, y - 18, C.grid, 2, a * p1);
+    [['音声', 'VOICEVOX:ずんだもん'], ['BGM', 'オリジナル(プログラムで合成)'], ['出典', 'IEA・EIA・BloombergNEF・BCG・IEEE Spectrum ほか']].forEach(([k, v], i) => {
+      text(k, 80, y + 40 + i * 58, { size: 32, weight: 700, color: C.ink2, alpha: a * p1 });
+      text(v, 190, y + 40 + i * 58, { size: 32, weight: 500, alpha: a * p1 });
+    });
+    text('2026年12月時点の情報です', 80, y + 40 + 3 * 58 + 6, { size: 28, color: C.ink3, alpha: a * p1 });
+  }
+}
+
+const SCENE_FN = {
+  title: sceneTitle, china: sceneChina, countries: sceneCountries, us2026: sceneUS,
+  gas: sceneGas, after: sceneAfter, space: sceneSpace, summary: sceneSummary,
+};
+
+// ---------- 常時表示(進捗バー・字幕) ----------
+function progress(t) {
+  const n = TL.scenes.length, gap = 10, x0 = 60, w = (W - 120 - gap * (n - 1)) / n;
+  TL.scenes.forEach((s, i) => {
+    const x = x0 + i * (w + gap), p = clamp((t - s.start) / s.dur);
+    rrect(x, 150, w, 8, 4, C.grid);
+    rrect(x, 150, w * p, 8, 4, C.zunda);
+  });
+}
+function subtitle(t) {
+  let cur = null;
+  for (const s of TL.scenes) for (const c of s.cues) if (t >= c.start - 0.06 && t < c.end + 0.14) cur = c;
+  const y = 1370, h = 232;
+  // 字幕の台座は常に出す(声の主が分かるように名札つき)
+  rrect(50, y, 980, h, 28, '#0d0f12', 0.92);
+  rrect(50, y, 980, h, 28, null, 1, C.grid, 2);
+  const tagW = measure('ずんだもん', 32, 900) + 92;
+  rrect(84, y - 30, tagW, 60, 30, C.zunda);
+  text('ずんだもん', 84 + 28, y + 2, { size: 32, weight: 900, color: C.zundaDark, base: 'middle' });
+  // 話しているあいだ動く音量バー
+  for (let k = 0; k < 3; k++) {
+    const amp = cur ? 8 + 14 * Math.abs(Math.sin(t * (9 + k * 2.3) + k)) : 6;
+    rrect(84 + tagW - 54 + k * 12, y - amp / 2, 7, amp, 3.5, C.zundaDark);
+  }
+  if (!cur) return;
+  const a = clamp((t - (cur.start - 0.06)) / 0.12);
+  const lines = cur.sub.split('\n');
+  const size = 58, lh = 78;
+  const yy = y + h / 2 + 14 - (lines.length - 1) * lh / 2;
+  lines.forEach((ln, i) => text(ln, W / 2, yy + i * lh, { size, weight: 900, align: 'center', base: 'middle', alpha: a }));
+}
+
+function render(t) {
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  t = clamp(t, 0, DURATION - 1e-3);
+  const idx = Math.max(0, TL.scenes.findIndex(s => t < s.start + s.dur));
+  const sc = TL.scenes[idx], lt = t - sc.start;
+  const last = idx === TL.scenes.length - 1;
+  const fadeIn = idx === 0 ? 1 : clamp(lt / 0.3);
+  const fadeOut = last ? clamp((sc.dur - lt) / 0.5) : clamp((sc.dur - lt) / 0.22);
+  const a = Math.min(fadeIn, fadeOut);
+  // cue(i, d, delay): i 番目の文の開始 + delay 秒から d 秒かけて 0→1
+  const cue = (i, d = 0.5, delay = 0) => {
+    const c = sc.cues[i]; if (!c) return 0;
+    return clamp((t - (c.start + delay)) / d);
+  };
+  ctx.save(); ctx.translate(0, (1 - fadeIn) * 16);
+  SCENE_FN[sc.id](lt, a, cue);
+  ctx.restore();
+  progress(t);
+  ctx.save(); ctx.globalAlpha = last ? clamp((sc.dur - lt) / 0.5) : 1;
+  subtitle(t);
+  text('音声:VOICEVOX:ずんだもん', W / 2, 1668, { size: 26, color: C.ink3, align: 'center' });
+  ctx.restore();
+}
+window.render = render;
+
+// ブラウザで直接開いたときはプレビュー再生(?t=12.3 で静止)
+const q = new URLSearchParams(location.search);
+if (q.has('t')) render(parseFloat(q.get('t')));
+else if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); }
+else render(0);
+</script>
+</body>
+</html>
