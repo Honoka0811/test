@@ -223,7 +223,7 @@ function sceneUS(lt, a, cue) {
 }
 
 function sceneGas(lt, a, cue) {
-  header('ガス火力と原子力', '安定して動く電源は時間がかかる', a);
+  header('米国:ガス火力と原子力', '安定して動く電源は時間がかかる', a);
   // カードA: ガスタービン
   const pA = easeOut((lt - 0.1) / 0.5);
   ctx.save(); ctx.translate(0, (1 - pA) * 20);
@@ -260,7 +260,7 @@ function sceneGas(lt, a, cue) {
 }
 
 function sceneAfter(lt, a, cue) {
-  header('2030年前後からの電源', '●の年から効き始める(年表・目安)', a);
+  header('米国:2030年前後からの電源', '●の年から効き始める(年表・目安)', a);
   const x0 = 110, x1 = 1010, Y0 = 2026, Y1 = 2035;
   const X = yr => lerp(x0, x1, (yr - Y0) / (Y1 - Y0));
   const top = 440;
@@ -311,7 +311,7 @@ function sceneAfter(lt, a, cue) {
   if (slow > 0) {
     ctx.save(); ctx.translate(0, (1 - slow) * 20);
     card(60, 990, 960, 270, a * slow);
-    text('太陽光+風力の導入予測(GW)', 100, 1046, { size: 34, weight: 700, color: C.ink2, alpha: a * slow });
+    text('米国の太陽光+風力の導入予測(GW)', 100, 1046, { size: 34, weight: 700, color: C.ink2, alpha: a * slow });
     line(250, 1072, 250, 1226, C.ink3, 2, a * slow);
     [['2027年', 81], ['2028年', 48]].forEach(([lab, v], i) => {
       const y = 1084 + i * 78, p = easeOut(cue(1, 0.8, 0.2 + i * 0.25));
@@ -321,7 +321,7 @@ function sceneAfter(lt, a, cue) {
     });
     ctx.restore();
   }
-  footnote('出典: BloombergNEF(2025年7月の予測)・各社の計画|時期は目安', a);
+  footnote('税額控除は米国の制度|出典: BloombergNEF(2025年7月の予測)・各社の計画', a);
 }
 
 function sceneSpace(lt, a, cue) {
