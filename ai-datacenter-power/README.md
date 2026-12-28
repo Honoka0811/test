@@ -6,6 +6,7 @@ AIデータセンターの電力需要と、国ごとの発電の余力をまと
 - 完成動画: `output/ai_datacenter_power_short.mp4`
 - 字幕: `output/subtitles_ja.srt`
 - サムネイル: `output/thumbnail.jpg`
+- タイトル案・説明文案・タグ案: `output/metadata.md`
 
 ## 構成
 
@@ -31,6 +32,8 @@ AIデータセンターの電力需要と、国ごとの発電の余力をまと
 1. `build_audio.py` … `script.py` の原稿を文ごとに VOICEVOX(ずんだもん ノーマル, style 3)で合成し、`timeline.js` と字幕SRTを書き出す。`bgm.py` のBGMをナレーション中だけ音量を下げてミックスする
 2. `capture.js` … `render.html`(Canvas 2D、`render(t)` が時刻 t のフレームを描く)を Playwright で1フレームずつ撮り、ffmpeg で mp4 にする
 3. 音量を -14 LUFS に正規化して映像と合成する
+
+読みの確認は `python3 build_audio.py --kana` でできます。誤読やアクセントは `script.py` の `KANA_FIX` で直します。
 
 映像のシーンの長さは `timeline.js`(音声の長さ)に従うので、原稿を変えたら `./build.sh` を実行し直すだけで同期します。
 

@@ -8,9 +8,9 @@
   VOICEVOX_DICT  Open JTalk 辞書ディレクトリ
   VOICEVOX_STYLE スタイルID(既定 3 = ずんだもん ノーマル)
 """
-import os, io, json, wave, glob
+import os, io, sys, json, wave, glob
 import numpy as np
-from script import SCENES
+from script import SCENES, KANA_FIX
 import bgm as bgm_mod
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,8 +32,28 @@ for f in sorted(glob.glob(os.path.join(os.environ.get('VOICEVOX_VVMS', '/home/us
         synthesizer.load_voice_model(m)
 print('voice:', next(c.name + '/' + st.name for c in synthesizer.metas() for st in c.styles if st.id == STYLE))
 
-def synth(text):
+_used = set()
+def query(text):
+    """読みを KANA_FIX で直した AudioQuery を返す"""
     q = synthesizer.create_audio_query(text, STYLE)
+    kana = q.kana
+    for old, new in KANA_FIX:
+        if old in kana:
+            kana = kana.replace(old, new); _used.add(old)
+    if kana != q.kana:
+        q = synthesizer.create_audio_query_from_kana(kana, STYLE)
+    return q, kana
+
+if '--kana' in sys.argv:   # 読みの確認だけして終わる
+    for _, sents in SCENES:
+        for speak, _sub in sents:
+            print(query(speak)[1])
+    unused = [o for o, _ in KANA_FIX if o not in _used]
+    if unused: print('未使用の KANA_FIX:', unused)
+    sys.exit(0)
+
+def synth(text):
+    q, _ = query(text)
     q.speed_scale = SPEED
     q.intonation_scale = 1.15
     q.pre_phoneme_length = 0.05

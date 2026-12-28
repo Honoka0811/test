@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 build_audio.py          # output/mix.wav, timeline.js, 字幕SRT
 node capture.js                 # output/video_silent.mp4
+node thumbnail.js               # output/thumbnail.png / .jpg
 SRC=output/video_silent.mp4; MIX=output/mix.wav; DST=output/ai_datacenter_power_short.mp4
 # 音量を -14 LUFS(YouTube 基準)に正規化してステレオ AAC で合成
 M=$(ffmpeg -hide_banner -i "$MIX" -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')
