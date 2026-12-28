@@ -1,0 +1,8 @@
+{
+  "name": "shorts-video",
+  "private": true,
+  "description": "大学以外の狭き門・受験資格まとめ ショート動画（VOICEVOX:四国めたん）",
+  "dependencies": {
+    "@fontsource/m-plus-rounded-1c": "^5.0.0"
+  }
+}

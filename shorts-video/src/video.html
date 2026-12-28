@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>shorts</title>
+<link rel="stylesheet" href="../node_modules/@fontsource/m-plus-rounded-1c/500.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/m-plus-rounded-1c/900.css">
+<style>
+  :root { --accent: #FFD23F; --ink: #0B1026; --paper: #F6F7FB; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+  body { font-family: "M PLUS Rounded 1c", sans-serif; color: #fff; font-weight: 800;
+         font-feature-settings: "palt"; }
+  #stage { position: absolute; inset: 0; overflow: hidden; background: #0B1026; }
+
+  /* 背景：ゆっくり動く光のかたまり */
+  .blob { position: absolute; border-radius: 50%; filter: blur(110px); will-change: transform; }
+  #b1 { width: 900px; height: 900px; left: -260px; top: -200px; background: var(--accent); opacity: .34; }
+  #b2 { width: 820px; height: 820px; right: -300px; top: 760px; background: #5B6CFF; opacity: .42; }
+  #b3 { width: 760px; height: 760px; left: -200px; bottom: -260px; background: var(--accent); opacity: .20; }
+  #grid { position: absolute; inset: 0; opacity: .07;
+          background-image: linear-gradient(#fff 2px, transparent 2px), linear-gradient(90deg, #fff 2px, transparent 2px);
+          background-size: 90px 90px; }
+
+  /* 上部の進行バー */
+  #bar { position: absolute; left: 60px; right: 60px; top: 120px; display: flex; gap: 12px; }
+  #bar i { flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.22); overflow: hidden; }
+  #bar i b { display: block; height: 100%; width: 0; background: #fff; border-radius: 6px; }
+
+  .scene { position: absolute; inset: 0; opacity: 0; }
+
+  /* フック */
+  .hook .kicker { position: absolute; left: 0; right: 0; top: 430px; text-align: center; font-size: 84px; letter-spacing: .04em; }
+  .hook .big { position: absolute; left: 0; right: 0; top: 574px; text-align: center; font-weight: 900;
+               font-size: 176px; line-height: 1.02; white-space: nowrap; color: var(--accent); text-shadow: 0 10px 0 rgba(0,0,0,.35); }
+  .hook .big2 { position: absolute; left: 0; right: 0; top: 800px; text-align: center; }
+  .hook .big2 span { display: inline-block; background: #fff; color: var(--ink); font-weight: 900; font-size: 150px;
+                     line-height: 1; padding: 22px 56px 30px; border-radius: 40px; transform: rotate(-3deg); }
+  .hook .sub { position: absolute; left: 0; right: 0; top: 1060px; text-align: center; font-size: 76px; }
+  .hook .sub span { border-bottom: 10px solid var(--accent); padding-bottom: 8px; }
+
+  /* 各校のカード */
+  .card .head { position: absolute; left: 70px; right: 70px; top: 210px; display: flex; align-items: center; gap: 34px; }
+  .card .no { flex: none; width: 190px; height: 190px; border-radius: 48px; background: var(--accent); color: var(--ink);
+              font-weight: 900; font-size: 140px; line-height: 190px; text-align: center; box-shadow: 0 12px 0 rgba(0,0,0,.3); }
+  .card .name { font-weight: 900; font-size: 84px; line-height: 1.16; letter-spacing: .01em; white-space: nowrap; }
+  .card .name em { font-style: normal; color: var(--accent); }
+  .rows { position: absolute; left: 70px; right: 70px; top: 456px; display: flex; flex-direction: column; gap: 22px; }
+  .row { display: flex; align-items: stretch; background: var(--paper); color: var(--ink); border-radius: 36px;
+         min-height: 160px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+  .row .k { flex: none; width: 232px; background: var(--ink); color: var(--accent); font-size: 52px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center; margin: 14px 0 14px 14px; border-radius: 26px; white-space: nowrap; }
+  .row .vs { flex: 1; padding: 14px 34px; display: flex; flex-direction: column; justify-content: center; }
+  .row .v { font-size: 66px; font-weight: 900; line-height: 1.18; white-space: nowrap; }
+  .row .v2 { font-size: 42px; font-weight: 800; line-height: 1.3; color: #4A5170; white-space: nowrap; }
+  .row.hot { background: var(--accent); }
+  .row.hot .v2 { color: rgba(11,16,38,.72); }
+  .row.hot .k { color: #fff; }
+  .foot { align-self: center; margin-top: 8px; font-size: 46px; padding: 14px 40px; border-radius: 999px;
+          border: 4px solid rgba(255,255,255,.6); background: rgba(11,16,38,.45); }
+
+  /* 締め */
+  .outro .t1 { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font-size: 92px; line-height: 1.25; font-weight: 900; }
+  .outro .t2 { position: absolute; left: 0; right: 0; top: 566px; text-align: center; font-size: 128px; line-height: 1.25; font-weight: 900; color: var(--accent);
+               text-shadow: 0 8px 0 rgba(0,0,0,.35); }
+  .outro .sub { position: absolute; left: 0; right: 0; top: 800px; text-align: center; font-size: 60px; opacity: .9; }
+  .outro .cta { position: absolute; left: 0; right: 0; top: 930px; text-align: center; }
+  .outro .cta span { display: inline-block; background: #fff; color: var(--ink); font-weight: 900; font-size: 60px;
+                     padding: 32px 50px 38px; border-radius: 40px; box-shadow: 0 14px 0 rgba(0,0,0,.3); }
+  .outro .note { position: absolute; left: 0; right: 0; top: 1150px; text-align: center; font-size: 38px; font-weight: 500; opacity: .85; line-height: 1.6; }
+
+  /* 字幕 */
+  #subs { position: absolute; left: 60px; right: 60px; top: 1390px; height: 240px; }
+  .cap { position: absolute; left: 0; right: 0; top: 0; text-align: center; opacity: 0; }
+  .cap span { display: inline-block; max-width: 960px; background: rgba(8,11,28,.86); border: 5px solid var(--accent);
+              color: #fff; font-size: 54px; font-weight: 800; line-height: 1.34; padding: 22px 36px 26px; border-radius: 32px;
+              text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  #credit { position: absolute; right: 60px; top: 148px; font-size: 30px; font-weight: 500; opacity: .75; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div>
+  <div id="grid"></div>
+  <div id="scenes"></div>
+  <div id="bar"></div>
+  <div id="subs"></div>
+  <div id="credit"></div>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const backOut = x => { x = clamp(x); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const mix = (a, b, k) => a + (b - a) * k;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+let DATA, TL, anims = [];
+
+// 画面を組み立てる（文字はすべて最初から置いて、フォントを先に読み込ませる）
+window.setup = async (data, tl) => {
+  DATA = data; TL = tl;
+  const root = document.getElementById("scenes");
+  data.scenes.forEach((s, si) => {
+    const el = document.createElement("div");
+    el.className = "scene " + s.type;
+    el.style.setProperty("--accent", s.accent);
+    if (s.type === "hook") {
+      el.innerHTML = `<div class="kicker" data-at="0">${esc(s.kicker)}</div>
+        <div class="big" data-at="1" data-pop>${esc(s.title[0])}</div>
+        <div class="big2" data-at="1" data-delay=".18" data-pop><span>${esc(s.title[1])}</span></div>
+        <div class="sub" data-at="2"><span>${esc(s.sub)}</span></div>`;
+    } else if (s.type === "card") {
+      el.innerHTML = `<div class="head" data-at="0" data-pop>
+          <div class="no">${esc(s.no)}</div>
+          <div class="name">${esc(s.name[0])}<br><em>${esc(s.name[1])}</em></div></div>
+        <div class="rows">${s.rows.map(r => `<div class="row${r.hot ? " hot" : ""}" data-at="${r.at}" data-slide>
+            <div class="k">${esc(r.k)}</div>
+            <div class="vs"><div class="v">${esc(r.v)}</div>${r.v2 ? `<div class="v2">${esc(r.v2)}</div>` : ""}</div>
+          </div>`).join("")}
+          <div class="foot" data-at="${s.lines.length - 1}" data-delay=".5">${esc(s.foot)}</div></div>`;
+    } else {
+      el.innerHTML = `<div class="t1" data-at="0">${esc(s.title[0])}</div>
+        <div class="t2" data-at="0" data-delay=".5" data-pop>${esc(s.title[1])}</div>
+        <div class="sub" data-at="1">${esc(s.sub)}</div>
+        <div class="cta" data-at="2" data-pop><span>${esc(s.cta)}</span></div>
+        <div class="note" data-at="2" data-delay=".6">※ ${esc(data.meta.note)}<br>ナレーション　${esc(data.meta.credit)}</div>`;
+    }
+    root.appendChild(el);
+    s.el = el;
+    // 登場アニメーションの開始時刻を、対応するナレーションの行に合わせる
+    el.querySelectorAll("[data-at]").forEach((n, k) => {
+      const line = TL.scenes[si].lines[+n.dataset.at];
+      const sameAt = [...el.querySelectorAll(`[data-at="${n.dataset.at}"]`)].indexOf(n);
+      const delay = n.dataset.delay !== undefined ? +n.dataset.delay : sameAt * 0.22;
+      anims.push({ n, t: line.start - 0.08 + delay, pop: "pop" in n.dataset, slide: "slide" in n.dataset });
+    });
+    // 字幕
+    s.lines.forEach((l, li) => {
+      const c = document.createElement("div");
+      c.className = "cap";
+      c.style.setProperty("--accent", s.accent);
+      c.innerHTML = `<span>${esc(l.t)}</span>`;
+      document.getElementById("subs").appendChild(c);
+      l.cap = c;
+    });
+  });
+  document.getElementById("bar").innerHTML = data.scenes.map(() => "<i><b></b></i>").join("");
+  document.getElementById("credit").textContent = data.meta.credit;
+  // 画面に出る文字に必要なフォントだけを待つ（使わないサブセットは読み込まれないので待たない）
+  await document.fonts.ready;
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await document.fonts.ready;
+};
+
+// 時刻 t（秒）の1コマを描く
+window.renderAt = t => {
+  const scenes = TL.scenes;
+  // アクセント色はシーンの境目でなめらかに変える
+  let si = scenes.findIndex(s => t < s.end); if (si < 0) si = scenes.length - 1;
+  const X = 0.32;
+  let col = hex(DATA.scenes[si].accent);
+  if (si > 0 && t < scenes[si].start + X) {
+    const k = easeOut((t - scenes[si].start) / X), p = hex(DATA.scenes[si - 1].accent);
+    col = col.map((c, i) => Math.round(mix(p[i], c, k)));
+  }
+  document.getElementById("stage").style.setProperty("--accent", `rgb(${col})`);
+
+  // 背景
+  const w = t * 0.5;
+  b1.style.transform = `translate(${Math.sin(w) * 120}px, ${Math.cos(w * 0.8) * 90}px)`;
+  b2.style.transform = `translate(${Math.cos(w * 0.7) * 110}px, ${Math.sin(w * 0.9) * 130}px)`;
+  b3.style.transform = `translate(${Math.sin(w * 0.6 + 1) * 140}px, ${Math.cos(w * 0.5) * 70}px)`;
+  grid.style.backgroundPosition = `0px ${-(t * 24) % 90}px`;
+
+  // シーンの出入り
+  DATA.scenes.forEach((s, i) => {
+    const a = scenes[i].start, b = scenes[i].end;
+    const fin = i === 0 ? 1 : easeOut((t - a) / X);
+    const fout = i === scenes.length - 1 ? 0 : easeOut((t - (b - 0.22)) / 0.22);
+    const vis = t >= a - 0.001 && t < b ? fin * (1 - fout) : 0;
+    s.el.style.opacity = vis;
+    s.el.style.transform = `translateX(${(1 - fin) * 90 - fout * 90}px) scale(${1 - fout * 0.04})`;
+  });
+
+  // 要素の登場
+  for (const a of anims) {
+    const p = (t - a.t) / (a.pop ? 0.42 : 0.38);
+    const o = clamp(p * 2.2);
+    a.n.style.opacity = o;
+    if (a.pop) a.n.style.transform = `scale(${mix(0.6, 1, backOut(p))})`;
+    else if (a.slide) a.n.style.transform = `translateX(${(1 - backOut(p)) * 140}px)`;
+    else a.n.style.transform = `translateY(${(1 - easeOut(p)) * 44}px)`;
+  }
+
+  // 進行バー
+  [...bar.children].forEach((seg, i) => {
+    seg.firstChild.style.width = clamp((t - scenes[i].start) / (scenes[i].end - scenes[i].start)) * 100 + "%";
+  });
+
+  // 字幕：話している行だけを出す
+  DATA.scenes.forEach((s, i) => s.lines.forEach((l, li) => {
+    const { start, end } = scenes[i].lines[li];
+    const next = scenes[i].lines[li + 1];
+    const until = next ? next.start - 0.03 : end + 0.2;
+    const pin = (t - (start - 0.05)) / 0.16, pout = (t - until) / 0.08;
+    const o = t >= start - 0.05 && t < until + 0.08 ? clamp(pin * 1.6) * (1 - clamp(pout)) : 0;
+    l.cap.style.opacity = o;
+    l.cap.style.transform = `translateY(${(1 - easeOut(pin)) * 26}px) scale(${mix(0.94, 1, backOut(pin))})`;
+  }));
+};
+</script>
+</body>
+</html>
