@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>電力の需給バランス — ショート動画</title>
+<style>
+  @font-face{font-family:"MPRL";font-weight:500;src:url(fonts/m-plus-rounded-1c-latin-500-normal.woff2) format("woff2");}
+  @font-face{font-family:"MPRL";font-weight:700;src:url(fonts/m-plus-rounded-1c-latin-700-normal.woff2) format("woff2");}
+  @font-face{font-family:"MPRL";font-weight:900;src:url(fonts/m-plus-rounded-1c-latin-900-normal.woff2) format("woff2");}
+  @font-face{font-family:"MPRJ";font-weight:500;src:url(fonts/m-plus-rounded-1c-japanese-500-normal.woff2) format("woff2");}
+  @font-face{font-family:"MPRJ";font-weight:700;src:url(fonts/m-plus-rounded-1c-japanese-700-normal.woff2) format("woff2");}
+  @font-face{font-family:"MPRJ";font-weight:900;src:url(fonts/m-plus-rounded-1c-japanese-900-normal.woff2) format("woff2");}
+  html,body{margin:0;background:#0a1222;}
+  canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="map_data.js"></script>
+<script src="timings.js"></script>
+<script>
+// ------------------------------------------------------------
+// 電力の需給バランス調整のしくみ (9:16 ショート動画)
+// render(t) は時刻 t[秒] の静止フレームを決定論的に描画する。
+// タイムラインは timings.js(narrate.py がナレーション音声の長さから生成)に従う。
+// ------------------------------------------------------------
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"MPRL","MPRJ","IPAPGothic",sans-serif';
+const T = window.TIMINGS;
+const FPS = T.fps, DURATION = T.total;
+const C = {
+  bg0: '#0a1222', bg1: '#101c36', panel: '#17233f', panel2: '#22335a', line: '#2e4068',
+  ink: '#f3f6fb', ink2: '#b6c0d3', ink3: '#7c89a6',
+  blue: '#338ced', orange: '#e76624', aqua: '#00a888', yellow: '#d28e05', magenta: '#e24d8b',
+  zunda: '#9bd651', good: '#0aac23', warn: '#fbb315', crit: '#dc3c3d',
+  land: '#31446f', landDim: '#1b2846', dark: '#131b2e', light: '#ffd766', steam: '#e4ecf8',
+};
+
+// ---------- ユーティリティ ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const seg = (u, s, d) => clamp((u - s) / d);
+const app = (u, s, d = 0.45) => easeOut(seg(u, s, d));        // s 秒から d 秒かけて現れる
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function mix(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); t = clamp(t);
+  const r = Math.round(lerp(pa >> 16, pb >> 16, t)), g = Math.round(lerp((pa >> 8) & 255, (pb >> 8) & 255, t)), bl = Math.round(lerp(pa & 255, pb & 255, t));
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
+}
+let GA = 1;   // シーン全体の不透明度
+const setA = a => { ctx.globalAlpha = clamp(GA * a); };
+
+function text(str, x, y, { size = 44, weight = 700, color = C.ink, align = 'left', base = 'alphabetic', alpha = 1 } = {}) {
+  if (alpha <= 0) return;
+  ctx.save(); setA(alpha);
+  ctx.fillStyle = color; ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.fillText(str, x, y); ctx.restore();
+}
+function tw(str, size, weight = 700) { ctx.save(); ctx.font = `${weight} ${size}px ${FONT}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+function rpath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2); ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function rrect(x, y, w, h, r, color, alpha = 1, stroke = null, sw = 2) {
+  if (w <= 0 || h <= 0 || alpha <= 0) return;
+  ctx.save(); setA(alpha); rpath(x, y, w, h, r);
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
+  ctx.restore();
+}
+function line(x1, y1, x2, y2, color, width = 2, alpha = 1, dash = null) {
+  if (alpha <= 0) return;
+  ctx.save(); setA(alpha); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+function circle(x, y, r, color, alpha = 1, stroke = null, sw = 2) {
+  if (r <= 0 || alpha <= 0) return;
+  ctx.save(); setA(alpha); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
+  ctx.restore();
+}
+function arc(x, y, r, a0, a1, color, width, alpha = 1, cap = 'butt') {
+  if (alpha <= 0 || a1 <= a0) return;
+  ctx.save(); setA(alpha); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = cap;
+  ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); ctx.restore();
+}
+function glow(x, y, r, color, alpha = 1) {
+  if (alpha <= 0) return;
+  ctx.save(); setA(alpha);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function arrow(x1, y1, x2, y2, color, width = 5, alpha = 1, head = 16) {
+  if (alpha <= 0) return;
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  line(x1, y1, x2 - Math.cos(a) * head * 0.6, y2 - Math.sin(a) * head * 0.6, color, width, alpha);
+  ctx.save(); setA(alpha); ctx.fillStyle = color; ctx.translate(x2, y2); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-head * 1.3, -head * 0.75); ctx.lineTo(-head * 1.3, head * 0.75); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// 中央寄せのピル(ラベル)。戻り値は幅
+function pill(str, cx, cy, { size = 34, color = C.ink, bg = C.panel2, alpha = 1, weight = 700, padX = 24, stroke = null, h = null } = {}) {
+  const w = tw(str, size, weight) + padX * 2, hh = h || size * 1.7;
+  rrect(cx - w / 2, cy - hh / 2, w, hh, hh / 2, bg, alpha, stroke);
+  text(str, cx, cy + size * 0.04, { size, weight, color, align: 'center', base: 'middle', alpha });
+  return w;
+}
+function qbez(p0, p1, p2, t) { const m = 1 - t; return [m * m * p0[0] + 2 * m * t * p1[0] + t * t * p2[0], m * m * p0[1] + 2 * m * t * p1[1] + t * t * p2[1]]; }
+
+// ---------- 地図 ----------
+const AREA_ORDER = ['hokkaido', 'tohoku', 'tokyo', 'chubu', 'hokuriku', 'kansai', 'chugoku', 'shikoku', 'kyushu'];
+const PATHS = {};
+for (const [k, a] of Object.entries(MAP.areas)) {
+  const p = new Path2D();
+  for (const ring of a.polys) { p.moveTo(ring[0], ring[1]); for (let i = 2; i < ring.length; i += 2) p.lineTo(ring[i], ring[i + 1]); p.closePath(); }
+  PATHS[k] = p;
+}
+const PRJ = (lon, lat) => [(lon - MAP.lon0) * MAP.kx, -(lat - MAP.lat0)];
+const mkView = (lon, lat, s, ox, oy) => { const [cx, cy] = PRJ(lon, lat); return { cx, cy, s, ox, oy }; };
+const scr = (v, lon, lat) => { const [x, y] = PRJ(lon, lat); return [v.ox + (x - v.cx) * v.s, v.oy + (y - v.cy) * v.s]; };
+const JAPAN = (s, ox, oy) => ({ cx: 0.4, cy: -2.25, s, ox, oy });
+// style(key) → 塗り色。エリアごとに「縁取り→塗り」の順で描くので、県境は消えてエリア境界だけが残る
+function drawAreas(v, style, alpha = 1, border = C.bg0) {
+  if (alpha <= 0) return;
+  ctx.save(); setA(alpha);
+  ctx.translate(v.ox, v.oy); ctx.scale(v.s, v.s); ctx.translate(-v.cx, -v.cy); ctx.lineJoin = 'round';
+  for (const k of AREA_ORDER) {
+    const col = style(k); if (!col) continue;
+    ctx.lineWidth = 6 / v.s; ctx.strokeStyle = border; ctx.stroke(PATHS[k]);
+    ctx.fillStyle = col; ctx.fill(PATHS[k]);
+    ctx.lineWidth = 1.2 / v.s; ctx.strokeStyle = col; ctx.stroke(PATHS[k]);
+  }
+  ctx.restore();
+}
+function drawOkinawa(v, bx, by, col, alpha = 1) {
+  if (alpha <= 0) return;
+  const bw = 150, bh = 132, c = MAP.areas.okinawa.c;
+  rrect(bx, by, bw, bh, 12, null, alpha, C.line, 2);
+  ctx.save(); setA(alpha); ctx.translate(bx + bw / 2, by + bh / 2 - 8); ctx.scale(v.s, v.s); ctx.translate(-c[0], -c[1]);
+  ctx.fillStyle = col; ctx.fill(PATHS.okinawa); ctx.restore();
+  text('沖縄', bx + bw / 2, by + bh - 12, { size: 24, color: C.ink3, align: 'center', alpha });
+}
+const HZ_COL = k => MAP.areas[k].hz === 50 ? C.blue : C.orange;
+const CITIES = [[141.35, 43.06], [140.87, 38.27], [139.69, 35.69], [139.64, 35.44], [136.91, 35.18], [135.50, 34.69], [135.77, 35.01], [135.19, 34.69],
+  [132.46, 34.39], [130.40, 33.59], [130.71, 32.80], [139.02, 37.90], [136.63, 36.59], [133.55, 33.56], [134.04, 34.34], [140.12, 35.61], [138.38, 34.98],
+  [133.92, 34.66], [130.56, 31.60], [140.74, 40.82], [141.15, 39.70], [140.10, 39.72], [142.36, 43.77], [137.21, 36.70], [131.61, 33.24], [132.77, 33.84]];
+
+// ---------- 共通パーツ ----------
+function background(t) {
+  ctx.globalAlpha = 1;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.bg1); g.addColorStop(0.55, C.bg0); g.addColorStop(1, '#070d1a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(120,150,210,0.07)';
+  for (let y = 60; y < H; y += 60) for (let x = 60; x < W; x += 60) ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+}
+function header(no, title, a) {
+  if (no) {
+    circle(112, 250, 40, C.zunda, a);
+    text(String(no), 112, 253, { size: 50, weight: 900, color: '#16260a', align: 'center', base: 'middle', alpha: a });
+    text(title, 172, 271, { size: 58, weight: 900, alpha: a });
+  } else text(title, 70, 271, { size: 58, weight: 900, alpha: a });
+  line(70, 308, 1010, 308, C.line, 3, a);
+}
+function footnote(str, y, a = 1, align = 'center', x = W / 2) { text(str, x, y, { size: 27, weight: 500, color: C.ink3, align, alpha: a }); }
+
+function wrapJa(str, maxW, size) {
+  ctx.save(); ctx.font = `700 ${size}px ${FONT}`;
+  let out = [str];
+  if (ctx.measureText(str).width > maxW) {
+    const noHead = '、。！？）」ー', part = 'はをがでにともへ';
+    let best = null;
+    for (let i = 2; i < str.length - 1; i++) {
+      if (noHead.includes(str[i])) continue;
+      const wa = ctx.measureText(str.slice(0, i)).width, wb = ctx.measureText(str.slice(i)).width;
+      if (wa > maxW || wb > maxW) continue;
+      let score = Math.abs(wa - wb);
+      if (str[i - 1] === '、') score -= 330; else if (part.includes(str[i - 1])) score -= 30; else score += 420;
+      if (!best || score < best.score) best = { score, i };
+    }
+    if (best) out = [str.slice(0, best.i), str.slice(best.i)];
+  }
+  ctx.restore(); return out;
+}
+const SUB_CACHE = {};
+function subtitle(t) {
+  let cur = null;
+  for (const sc of T.scenes) for (const ln of sc.lines) if (t >= ln.start - 0.12 && t < ln.end + 0.18) cur = ln;
+  const env = T.env[Math.min(T.env.length - 1, Math.max(0, Math.round(t * FPS)))] || 0;
+  // 話者タグ
+  GA = 1;
+  rrect(60, 1214, 268, 56, 28, C.panel2, 1);
+  circle(92, 1242, 15, C.zunda, 1);
+  for (let i = 0; i < 4; i++) {
+    const hgt = 8 + 26 * env * (0.55 + 0.45 * Math.sin(t * 17 + i * 1.9) ** 2);
+    rrect(278 + i * 10, 1242 - hgt / 2, 6, hgt, 3, C.zunda, cur ? 1 : 0.35);
+  }
+  text('ずんだもん', 116, 1254, { size: 31, weight: 700, color: C.ink });
+  // 字幕
+  rrect(60, 1282, W - 120, 196, 26, C.panel, 0.96, C.line, 2);
+  if (!cur) return;
+  const size = 48;
+  const lines = SUB_CACHE[cur.sub] || (SUB_CACHE[cur.sub] = wrapJa(cur.sub, 900, size));
+  const a = Math.min(seg(t, cur.start - 0.12, 0.15), 1 - seg(t, cur.end + 0.06, 0.12));
+  const y0 = 1380 - (lines.length - 1) * 34;
+  lines.forEach((s, i) => text(s, W / 2, y0 + i * 68, { size, weight: 700, align: 'center', base: 'middle', alpha: a }));
+}
+function progress(t) {
+  GA = 1;
+  const x0 = 60, x1 = W - 60, y = 1500, gap = 8, n = T.scenes.length;
+  const tot = (x1 - x0) - gap * (n - 1);
+  let x = x0;
+  for (const sc of T.scenes) {
+    const w = tot * (sc.end - sc.start) / DURATION;
+    rrect(x, y, w, 6, 3, C.line, 1);
+    rrect(x, y, w * clamp((t - sc.start) / (sc.end - sc.start)), 6, 3, C.zunda, 1);
+    x += w + gap;
+  }
+}
+
+// ---------- アイコン ----------
+function turbine(x, y, r, ang, alpha = 1) {
+  circle(x, y, r, C.panel, alpha, C.ink3, 5);
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = C.ink2;
+  for (let i = 0; i < 10; i++) {
+    ctx.rotate(Math.PI * 2 / 10); ctx.beginPath();
+    ctx.moveTo(r * 0.2, -r * 0.05); ctx.quadraticCurveTo(r * 0.6, -r * 0.34, r * 0.88, -r * 0.1);
+    ctx.quadraticCurveTo(r * 0.62, -r * 0.1, r * 0.2, r * 0.07); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  circle(x, y, r * 0.2, C.ink, alpha);
+}
+function rotor(x, y, r, ang, alpha = 1, letters = true) {
+  circle(x, y, r, C.panel, alpha, C.yellow, r * 0.11);
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.rotate(ang);
+  rpath(-r * 0.74, -r * 0.24, r * 0.74, r * 0.48, r * 0.1); ctx.fillStyle = C.crit; ctx.fill();
+  rpath(0, -r * 0.24, r * 0.74, r * 0.48, r * 0.1); ctx.fillStyle = C.blue; ctx.fill();
+  if (letters) {
+    ctx.fillStyle = '#fff'; ctx.font = `900 ${r * 0.34}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('N', -r * 0.4, r * 0.02); ctx.fillText('S', r * 0.4, r * 0.02);
+  }
+  ctx.restore();
+}
+function miniRotor(x, y, r, ang, col, alpha = 1) {
+  circle(x, y, r, C.bg0, alpha, col, 4);
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.rotate(ang); ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-r * 0.62, 0); ctx.lineTo(r * 0.62, 0); ctx.stroke(); ctx.restore();
+  circle(x + Math.cos(ang) * r * 0.62, y + Math.sin(ang) * r * 0.62, 4.5, C.light, alpha);
+}
+function iconFlame(x, y, s, alpha = 1) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = C.orange; ctx.beginPath(); ctx.moveTo(0, -44); ctx.bezierCurveTo(34, -12, 38, 10, 30, 26); ctx.bezierCurveTo(22, 46, -22, 46, -30, 26);
+  ctx.bezierCurveTo(-40, 4, -18, -6, -16, -24); ctx.bezierCurveTo(-8, -18, -4, -26, 0, -44); ctx.fill();
+  ctx.fillStyle = C.light; ctx.beginPath(); ctx.moveTo(0, -8); ctx.bezierCurveTo(16, 8, 18, 22, 12, 30); ctx.bezierCurveTo(6, 38, -8, 38, -13, 30); ctx.bezierCurveTo(-19, 18, -6, 10, 0, -8); ctx.fill();
+  ctx.restore();
+}
+function iconAtom(x, y, s, alpha = 1) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = C.ink2; ctx.lineWidth = 4;
+  for (let i = 0; i < 3; i++) { ctx.save(); ctx.rotate(i * Math.PI / 3); ctx.beginPath(); ctx.ellipse(0, 0, 44, 16, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  ctx.fillStyle = C.magenta; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function iconDrop(x, y, s, alpha = 1) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = C.blue;
+  ctx.beginPath(); ctx.moveTo(0, -44); ctx.bezierCurveTo(30, -6, 34, 8, 34, 16); ctx.bezierCurveTo(34, 52, -34, 52, -34, 16); ctx.bezierCurveTo(-34, 8, -30, -6, 0, -44); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 14, 20, Math.PI * 0.55, Math.PI * 0.9); ctx.stroke();
+  ctx.restore();
+}
+function iconBolt(x, y, s, alpha = 1, color = C.light) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(8, -40); ctx.lineTo(-22, 6); ctx.lineTo(-3, 6); ctx.lineTo(-10, 40); ctx.lineTo(22, -8); ctx.lineTo(3, -8); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function iconBattery(x, y, s, level, alpha = 1, col = C.good) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 5; rpath(-52, -30, 96, 60, 10); ctx.stroke();
+  ctx.fillStyle = C.ink; rpath(46, -12, 12, 24, 4); ctx.fill();
+  if (level > 0) { ctx.fillStyle = col; rpath(-44, -22, 80 * clamp(level), 44, 5); ctx.fill(); }
+  ctx.restore();
+}
+function iconSolar(x, y, s, alpha = 1) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = C.blue; ctx.beginPath(); ctx.moveTo(-36, -22); ctx.lineTo(44, -22); ctx.lineTo(36, 26); ctx.lineTo(-48, 26); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.bg0; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(-10, -22); ctx.lineTo(-20, 26); ctx.moveTo(17, -22); ctx.lineTo(8, 26); ctx.moveTo(-42, 2); ctx.lineTo(40, 2); ctx.stroke();
+  ctx.restore();
+}
+function iconWind(x, y, s, ang, alpha = 1) {
+  ctx.save(); setA(alpha); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = C.ink2; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 44); ctx.stroke();
+  ctx.translate(0, -10); ctx.rotate(ang); ctx.fillStyle = C.ink;
+  for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -18, 0, -40); ctx.quadraticCurveTo(-5, -18, 0, 0); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function iconPause(x, y, r, alpha = 1) {
+  circle(x, y, r, C.warn, alpha);
+  rrect(x - r * 0.42, y - r * 0.45, r * 0.28, r * 0.9, 3, '#2a1d00', alpha); rrect(x + r * 0.14, y - r * 0.45, r * 0.28, r * 0.9, 3, '#2a1d00', alpha);
+}
+function plantMark(x, y, r, on, alpha = 1, col = C.light) {
+  if (on > 0) glow(x, y, r * 2.6, 'rgba(255,215,102,0.45)', alpha * on);
+  circle(x, y, r, mix('#3a4258', col, on), alpha, C.bg0, 3);
+  iconBolt(x, y, r / 62, alpha, mix('#1a2134', '#5a3b00', on));
+}
+
+// 周波数メーター(半円ダイヤル)。f0 を中心に ±0.5Hz
+function gauge(cx, cy, R, f, f0, alpha = 1) {
+  const A0 = Math.PI * 1.1, A1 = Math.PI * 1.9, ang = v => lerp(A0, A1, clamp((v - (f0 - 0.5)) / 1.0));
+  arc(cx, cy, R, A0, A1, C.panel2, 40, alpha);
+  arc(cx, cy, R, ang(f0 - 0.2), ang(f0 + 0.2), C.good, 40, alpha);
+  for (let i = -5; i <= 5; i++) {
+    const a = ang(f0 + i / 10), big = i % 2 === 0;
+    line(cx + Math.cos(a) * (R + 26), cy + Math.sin(a) * (R + 26), cx + Math.cos(a) * (R + (big ? 44 : 36)), cy + Math.sin(a) * (R + (big ? 44 : 36)), C.ink3, big ? 4 : 2, alpha);
+  }
+  for (const d of [-0.4, -0.2, 0, 0.2, 0.4]) {
+    const a = ang(f0 + d);
+    text((f0 + d).toFixed(1), cx + Math.cos(a) * (R + 78), cy + Math.sin(a) * (R + 78) + 4, { size: 30, weight: 700, color: C.ink2, align: 'center', base: 'middle', alpha });
+  }
+  const a = ang(f);
+  ctx.save(); setA(alpha); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = C.ink;
+  ctx.beginPath(); ctx.moveTo(R + 14, 0); ctx.lineTo(R * 0.6, -12); ctx.lineTo(R * 0.6, 12); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function statusPill(cx, cy, kind, label, alpha = 1, size = 36) {
+  const col = { good: C.good, warn: C.warn, crit: C.crit }[kind], ink = kind === 'warn' ? '#2a1d00' : '#fff';
+  pill(label, cx, cy, { size, color: ink, bg: col, alpha, weight: 900, padX: 28 });
+}
+// 上部の周波数表示(数値+状態)
+function freqBar(valStr, kind, label, alpha = 1) {
+  rrect(60, 340, 960, 132, 24, C.panel, alpha, C.line, 2);
+  text('周波数', 96, 424, { size: 38, weight: 700, color: C.ink2, alpha });
+  text(valStr, 500, 434, { size: 84, weight: 900, align: 'right', alpha });
+  text('Hz', 512, 432, { size: 42, weight: 700, color: C.ink2, alpha });
+  statusPill(805, 406, kind, label, alpha, 36);
+}
+function integ(fn, u, dt = 1 / 60) { let s = 0; for (let x = 0; x < u; x += dt) s += fn(x) * dt; return s; }
+
+// ============================================================
+// シーン 1: タイトル
+// ============================================================
+function scTitle(u, D, L) {
+  const v = JAPAN(38, 540, 985);
+  drawAreas(v, () => C.land, 0.9 * app(u, 0.1, 0.8));
+  drawOkinawa(v, 80, 760, C.land, 0.9 * app(u, 0.1, 0.8));
+  CITIES.forEach((c, i) => {
+    const [x, y] = scr(v, c[0], c[1]), tw_ = 0.55 + 0.45 * Math.sin(u * (2 + rnd(i) * 3) + i);
+    glow(x, y, 26, 'rgba(255,215,102,0.55)', app(u, 0.3 + rnd(i + 9) * 1.2) * tw_);
+    circle(x, y, 3.5, C.light, app(u, 0.3 + rnd(i + 9) * 1.2));
+  });
+  text('電気は', W / 2, 400, { size: 66, weight: 700, color: C.ink2, align: 'center', alpha: app(u, 0.15) });
+  const a1 = app(u, 0.9), a2 = app(u, 1.9), aeq = app(u, 3.0, 0.35);
+  text('作る量', 270, 520, { size: 112, weight: 900, align: 'center', alpha: a1 });
+  text('使う量', 810, 520, { size: 112, weight: 900, align: 'center', alpha: a2 });
+  const pop = 1 + 0.35 * (1 - aeq) + 0.05 * Math.sin(u * 5);
+  text('＝', 540, 512, { size: 104 * pop, weight: 900, color: C.zunda, align: 'center', alpha: aeq });
+  // 発電と消費のバー(いつも同じ長さで動く)
+  const wv = 300 + 46 * Math.sin(u * 1.5) + 22 * Math.sin(u * 3.7 + 1);
+  const ab = app(u, 1.2);
+  rrect(120, 568, 300, 26, 13, C.panel2, ab); rrect(120, 568, wv * 0.88, 26, 13, C.aqua, ab);
+  rrect(660, 568, 300, 26, 13, C.panel2, a2); rrect(660, 568, wv * 0.88, 26, 13, C.magenta, a2);
+  text('発電', 270, 640, { size: 38, color: C.ink2, align: 'center', alpha: ab });
+  text('消費', 810, 640, { size: 38, color: C.ink2, align: 'center', alpha: a2 });
+  const a3 = app(u, L[1]);
+  if (a3 > 0) {
+    ctx.save(); ctx.translate(540, 700); ctx.rotate(-0.035); ctx.translate(-540, -700);
+    pill('どうやって合わせてる？', 540, 700 + (1 - a3) * 20, { size: 46, color: '#16260a', bg: C.zunda, alpha: a3, weight: 900, padX: 38 });
+    ctx.restore();
+  }
+}
+
+// ============================================================
+// シーン 2: 発電のしくみ
+// ============================================================
+function scGenerate(u, D, L) {
+  header(1, '発電のしくみ', app(u, 0));
+  const cards = [
+    { x: 70, name: '火力', cap: '燃料の熱で蒸気', icon: iconFlame },
+    { x: 400, name: '原子力', cap: '核分裂の熱で蒸気', icon: iconAtom },
+    { x: 730, name: '水力', cap: 'ダムなどの水', icon: iconDrop },
+  ];
+  cards.forEach((c, i) => {
+    const a = app(u, L[1] + [0, 0.55, 2.3][i]);
+    rrect(c.x, 350 + (1 - a) * 16, 280, 218, 22, C.panel, a, C.line, 2);
+    c.icon(c.x + 140, 418, 0.95, a);
+    text(c.name, c.x + 140, 510, { size: 44, weight: 900, align: 'center', alpha: a });
+    text(c.cap, c.x + 140, 549, { size: 27, weight: 500, color: C.ink2, align: 'center', alpha: a });
+  });
+  const TX = 540, TY = 790, TR = 118, GY = 1050, GR = 88;
+  // 蒸気・水の流れ
+  const flows = [
+    { p: [[210, 575], [215, 690], [445, 728]], col: C.steam, t0: L[1] + 0.4, lab: '蒸気', lx: 122, ly: 668 },
+    { p: [[540, 575], [540, 630], [540, 668]], col: C.steam, t0: L[1] + 0.9, lab: null },
+    { p: [[870, 575], [865, 690], [635, 728]], col: C.blue, t0: L[1] + 2.5, lab: '水', lx: 950, ly: 668 },
+  ];
+  flows.forEach((f, k) => {
+    const a = app(u, f.t0, 0.6); if (a <= 0) return;
+    ctx.save(); setA(0.35 * a); ctx.strokeStyle = f.col; ctx.lineWidth = 16; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(...f.p[0]); ctx.quadraticCurveTo(...f.p[1], ...f.p[2]); ctx.stroke(); ctx.restore();
+    for (let i = 0; i < 7; i++) {
+      const ph = ((u - f.t0) * 0.75 + i / 7) % 1;
+      const [x, y] = qbez(f.p[0], f.p[1], f.p[2], ph);
+      circle(x, y, 8, f.col, a * Math.sin(ph * Math.PI) ** 0.6);
+    }
+    if (f.lab) text(f.lab, f.lx, f.ly, { size: 38, weight: 900, color: C.ink, align: 'center', alpha: a });
+  });
+  // タービン → 軸 → 発電機
+  const spinStart = L[1] + 1.0;
+  const ang = Math.PI * 2 * 0.55 * integ(x => easeInOut(seg(x, spinStart, 1.6)), u);
+  const ta = app(u, 0.5);
+  rrect(TX - 13, TY + TR - 4, 26, GY - GR - (TY + TR) + 8, 4, C.ink3, ta);
+  for (let i = 0; i < 4; i++) { const yy = TY + TR + ((ang * 6 + i * 16) % 64); if (yy < GY - GR - 6) rrect(TX - 13, yy, 26, 5, 2, C.bg0, ta * 0.7); }
+  turbine(TX, TY, TR, ang, ta);
+  text('タービン', TX - TR - 34, TY + 4, { size: 42, weight: 900, align: 'right', alpha: ta });
+  text('(羽根車)', TX - TR - 34, TY + 46, { size: 28, weight: 500, color: C.ink2, align: 'right', alpha: ta });
+  const ga = app(u, 0.7), gon = app(u, L[2] + 0.3, 0.8);
+  if (gon > 0) glow(TX, GY, GR * 2.1, 'rgba(255,215,102,0.35)', gon);
+  rotor(TX, GY, GR, ang, ga);
+  text('発電機', TX - GR - 34, GY + 14, { size: 42, weight: 900, align: 'right', alpha: ga });
+  // 電気(交流の波)
+  if (gon > 0) {
+    const x0 = TX + GR + 14, x1 = 900;
+    ctx.save(); setA(gon); ctx.strokeStyle = C.light; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    const xe = lerp(x0, x1, gon);
+    for (let x = x0; x <= xe; x += 3) { const yy = GY + 30 * Math.sin((x - x0) / 80 * Math.PI * 2 - ang) * Math.min(1, (x - x0) / 30); x === x0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); }
+    ctx.stroke(); ctx.restore();
+    const ea = app(u, L[2] + 1.0);
+    glow(965, GY, 80, 'rgba(255,215,102,0.4)', ea * (0.7 + 0.3 * Math.sin(u * 6)));
+    iconBolt(965, GY - 8, 1.15, ea);
+    text('電気', 965, GY + 82, { size: 42, weight: 900, align: 'center', alpha: ea });
+  }
+  footnote('※太陽光発電は回転を使わず、パネルで直接発電する', 1192, app(u, L[2] + 1.6));
+}
+
+// ============================================================
+// シーン 3: 回る速さ = 周波数 / 50Hz・60Hz の地図
+// ============================================================
+const ROTOR_SITES = [[142.2, 43.3], [140.6, 39.6], [140.0, 36.4], [137.6, 35.5], [136.7, 36.6], [135.5, 34.5], [132.8, 34.9], [133.4, 33.7], [130.9, 32.9]];
+function scFrequency(u, D, L) {
+  header(2, '回る速さ ＝ 周波数', app(u, 0));
+  // 上段: 発電機の回転と交流の波
+  const pa = app(u, 0.2);
+  rrect(60, 336, 960, 236, 24, C.panel, pa, C.line, 2);
+  const ang = Math.PI * 2 * 0.5 * u;
+  rotor(178, 446, 80, ang, pa);
+  ctx.save(); setA(pa); ctx.strokeStyle = C.light; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let x = 290; x <= 660; x += 3) { const yy = 436 + 52 * Math.sin((x - 290) / 185 * Math.PI * 2 - ang); x === 290 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); }
+  ctx.stroke(); ctx.restore();
+  line(290, 436, 660, 436, C.ink3, 2, pa * 0.6, [6, 8]);
+  text('1回転 → 波1つ(2極機の場合)', 475, 546, { size: 27, weight: 500, color: C.ink2, align: 'center', alpha: pa });
+  text('1秒に', 850, 402, { size: 34, color: C.ink2, align: 'center', alpha: pa });
+  text('50回', 850, 478, { size: 78, weight: 900, align: 'center', alpha: pa });
+  text('＝ 50Hz', 850, 536, { size: 42, weight: 900, color: C.ink2, align: 'center', alpha: pa });
+  // 地図
+  const v = JAPAN(45, 540, 925);
+  const k = easeInOut(seg(u, L[1] - 0.1, 0.7));
+  const ma = app(u, 0.4, 0.8);
+  drawAreas(v, key => mix(C.land, HZ_COL(key), k), ma);
+  drawOkinawa(v, 70, 640, mix(C.land, C.orange, k), ma);
+  // 境目
+  const p1 = scr(v, 137.86, 37.04), p2 = scr(v, 138.62, 35.12);
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+  line(p1[0] - dx * 0.18, p1[1] - dy * 0.18, p2[0] + dx * 0.18, p2[1] + dy * 0.18, C.ink, 4, k * 0.95, [10, 9]);
+  // ラベル
+  const ae = app(u, L[1] + 0.15), aw = app(u, L[1] + 1.75);
+  if (ae > 0) { rrect(690, 806, 320, 150, 24, C.panel, ae * 0.97, C.blue, 4); text('東日本', 850, 858, { size: 38, color: C.ink2, align: 'center', alpha: ae }); text('50Hz', 850, 930, { size: 74, weight: 900, align: 'center', alpha: ae }); }
+  if (aw > 0) { rrect(70, 800, 320, 150, 24, C.panel, aw * 0.97, C.orange, 4); text('西日本', 230, 852, { size: 38, color: C.ink2, align: 'center', alpha: aw }); text('60Hz', 230, 924, { size: 74, weight: 900, align: 'center', alpha: aw }); }
+  footnote('境目：富士川(静岡)〜糸魚川(新潟) ※概略', 1256, k, 'right', 1020);
+  // 同じリズムで回る発電機
+  ROTOR_SITES.forEach((s, i) => {
+    const a = app(u, L[2] + 0.05 + i * 0.07); if (a <= 0) return;
+    const [x, y] = scr(v, s[0], s[1]), east = i < 3, rev = (east ? 0.5 : 0.6) * (u - L[2]);
+    const ph = rev % 1;
+    circle(x, y, 22 + ph * 30, null, a * (1 - ph) * 0.8, C.ink, 3);
+    miniRotor(x, y, 22, rev * Math.PI * 2, C.ink, a);
+  });
+}
+
+// ============================================================
+// シーン 4: ずれると周波数が変わる
+// ============================================================
+function scBalance(u, D, L) {
+  header(3, 'ずれると周波数が変わる', app(u, 0));
+  const tUp = L[1] + 0.25, tDn = L[2] - 0.1;
+  const gen = 100 + 18 * easeInOut(seg(u, tUp, 1.5)) - 34 * easeInOut(seg(u, tDn, 1.4));
+  const f = 50 + (gen - 100) * 0.0185 + 0.008 * Math.sin(u * 5.1);
+  const a0 = app(u, 0.15);
+  // ためておけない
+  rrect(200, 338, 680, 92, 46, C.panel, a0, C.line, 2);
+  iconBattery(290, 384, 0.72, 0, a0);
+  line(250, 352, 330, 416, C.crit, 7, a0); line(330, 352, 250, 416, C.crit, 7, a0);
+  text('電気はためにくい', 375, 400, { size: 44, weight: 900, alpha: a0 });
+  // メーター
+  const cx = 540, cy = 770, R = 232;
+  gauge(cx, cy, R, f, 50, a0);
+  text(f.toFixed(2), cx + 62, cy + 22, { size: 112, weight: 900, align: 'right', alpha: a0 });
+  text('Hz', cx + 74, cy + 18, { size: 48, weight: 700, color: C.ink2, alpha: a0 });
+  const df = f - 50;
+  if (df > 0.2) statusPill(cx, cy + 92, 'warn', '▲ 高い(作りすぎ)', a0);
+  else if (df < -0.2) statusPill(cx, cy + 92, 'warn', '▼ 低い(足りない)', a0);
+  else statusPill(cx, cy + 92, 'good', '✓ ちょうどいい', a0);
+  // 発電機の回転
+  const ang = Math.PI * 2 * integ(x => {
+    const g = 100 + 18 * easeInOut(seg(x, tUp, 1.5)) - 34 * easeInOut(seg(x, tDn, 1.4));
+    return 0.5 + (g - 100) * 0.022;
+  }, u);
+  rotor(150, 560, 62, ang, a0, false);
+  text('発電機', 150, 662, { size: 28, color: C.ink2, align: 'center', alpha: a0 });
+  // シーソー
+  const py = 1136, th = clamp(-(gen - 100) * 0.0075, -0.16, 0.16);
+  ctx.save(); setA(a0); ctx.fillStyle = C.ink3; ctx.beginPath(); ctx.moveTo(540, py - 6); ctx.lineTo(585, py + 68); ctx.lineTo(495, py + 68); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(540, py - 8); ctx.rotate(th);
+  rrect(-400, -12, 800, 20, 10, C.ink2, a0);
+  const hG = 60 + gen * 1.05, hL = 60 + 100 * 1.05;
+  rrect(-385, -12 - hG, 250, hG, 18, C.aqua, a0);
+  rrect(135, -12 - hL, 250, hL, 18, C.magenta, a0);
+  text('発電', -260, -12 - hG / 2 - 14, { size: 50, weight: 900, color: '#fff', align: 'center', base: 'middle', alpha: a0 });
+  text('(作る量)', -260, -12 - hG / 2 + 32, { size: 30, weight: 700, color: '#fff', align: 'center', base: 'middle', alpha: a0 });
+  text('消費', 260, -12 - hL / 2 - 14, { size: 50, weight: 900, color: '#fff', align: 'center', base: 'middle', alpha: a0 });
+  text('(使う量)', 260, -12 - hL / 2 + 32, { size: 30, weight: 700, color: '#fff', align: 'center', base: 'middle', alpha: a0 });
+  ctx.restore();
+}
+
+// ============================================================
+// シーン 5: ずれすぎると大停電(北海道)
+// ============================================================
+const HK_PLANTS = [[141.81, 42.61], [143.93, 42.95], [140.86, 42.47], [141.92, 43.52], [140.41, 41.62], [142.9, 43.9]];
+const HK_CITIES = [[141.35, 43.06], [142.36, 43.77], [140.73, 41.77], [144.38, 42.98], [143.2, 42.92], [143.9, 43.8], [141.6, 42.63], [140.97, 42.32], [141.35, 43.2], [141.2, 43.0], [141.7, 45.4], [145.58, 43.33]];
+function scBlackout(u, D, L) {
+  header(4, 'ずれすぎると大停電', app(u, 0));
+  const v = mkView(142.85, 43.42, 165, 540, 850);
+  const t0 = L[0] + 1.9, step = 0.5, n = HK_PLANTS.length;
+  const tB = t0 + (n - 1) * step + 0.45;
+  const dark = easeInOut(seg(u, tB, 0.6));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 480, W, 775); ctx.clip();
+  const ma = app(u, 0.1, 0.6);
+  drawAreas(v, k => k === 'hokkaido' ? mix(C.blue, C.dark, dark) : C.landDim, ma);
+  HK_CITIES.forEach((c, i) => {
+    const [x, y] = scr(v, c[0], c[1]), on = (1 - dark) * ma;
+    glow(x, y, 30, 'rgba(255,225,140,0.6)', on * (0.7 + 0.3 * Math.sin(u * 3 + i)));
+    circle(x, y, 4, C.light, on); circle(x, y, 3, '#3a4258', dark * ma);
+  });
+  let tripped = 0;
+  HK_PLANTS.forEach((p, i) => {
+    const [x, y] = scr(v, p[0], p[1]), tt = t0 + i * step, off = seg(u, tt, 0.25);
+    if (off > 0) tripped++;
+    plantMark(x, y, 27, 1 - off, ma);
+    if (off > 0) { line(x - 19, y - 19, x + 19, y + 19, C.crit, 7, off * ma); line(x + 19, y - 19, x - 19, y + 19, C.crit, 7, off * ma); }
+    if (off > 0 && off < 1) circle(x, y, 27 + off * 40, null, (1 - off) * ma, C.crit, 4);
+  });
+  ctx.restore();
+  // 周波数
+  const drop = [50.0, 49.3, 48.6, 47.9, 47.2, 46.6, 46.1];
+  let f = 50 + 0.01 * Math.sin(u * 5);
+  if (u > t0) { const i = Math.min(n - 1, Math.floor((u - t0) / step)); f = lerp(drop[i], drop[i + 1], easeOut(seg(u, t0 + i * step, 0.4))); }
+  if (dark > 0.5) freqBar('--.--', 'crit', '✕ 停電', ma);
+  else if (tripped > 0) freqBar(f.toFixed(2), 'crit', '▼ 急低下', ma);
+  else freqBar(f.toFixed(2), 'good', '✓ 正常', ma);
+  text('発電所', 112, 532, { size: 30, color: C.ink2, alpha: ma }); plantMark(82, 521, 16, 1, ma);
+  text('※発電所の位置・止まる順番はイメージ', 1020, 532, { size: 26, weight: 500, color: C.ink3, align: 'right', alpha: ma });
+  // 2018年
+  const ca = app(u, L[1] + 0.1);
+  if (ca > 0) {
+    rrect(60, 1004 + (1 - ca) * 20, 960, 196, 24, C.panel, ca * 0.97, C.crit, 3);
+    text('2018年9月6日 北海道ブラックアウト', W / 2, 1076, { size: 46, weight: 900, align: 'center', alpha: ca });
+    text('地震で大型の発電所が停止 → 周波数が急低下', W / 2, 1130, { size: 33, color: C.ink2, align: 'center', alpha: ca });
+    text('道内ほぼ全域・約295万戸が停電', W / 2, 1176, { size: 33, color: C.ink2, align: 'center', alpha: ca });
+  }
+}
+
+// ============================================================
+// シーン 6: まず予測で先回り(需要カーブと発電計画)
+// ============================================================
+const gss = (h, m, s) => Math.exp(-(((h - m) / s) ** 2));
+const DEMAND = h => 0.50 + 0.22 * gss(h, 10, 3.2) + 0.30 * gss(h, 18.5, 3.0) + 0.10 * gss(h, 14, 2.5);
+const SUPPLY = [
+  { name: '原子力・石炭など', col: C.blue, f: h => 0.24 },
+  { name: '火力(ガスなど)', col: C.orange, f: h => Math.max(0.05, DEMAND(h) - 0.24 - SUPPLY[2].f(h) - SUPPLY[3].f(h)) },
+  { name: '水力', col: C.aqua, f: h => 0.06 + 0.03 * gss(h, 18.5, 2.5) },
+  { name: '太陽光', col: C.yellow, f: h => (h > 5.5 && h < 18.5) ? 0.30 * Math.sin(Math.PI * (h - 5.5) / 13) ** 1.5 : 0 },
+];
+function scForecast(u, D, L) {
+  header(5, 'まず「予測」で先回り', app(u, 0));
+  // 問いかけ
+  const qa = Math.min(app(u, L[0], 0.4), 1 - seg(u, L[1] - 0.25, 0.3));
+  if (qa > 0) {
+    text('どうやって', W / 2, 700, { size: 96, weight: 900, align: 'center', alpha: qa });
+    text('合わせる', W / 2 - 40, 840, { size: 120, weight: 900, align: 'center', color: C.zunda, alpha: qa });
+    text('？', W / 2 + 250, 842 + 10 * Math.sin(u * 5), { size: 130, weight: 900, align: 'center', color: C.zunda, alpha: qa });
+  }
+  const ca = app(u, L[1] - 0.05, 0.5); if (ca <= 0) return;
+  ['気温', '曜日', '時間帯'].forEach((s, i) => {
+    const a = app(u, L[1] + 0.35 + i * 0.4);
+    pill(s, 250 + i * 290, 392 + (1 - a) * 14, { size: 42, bg: C.panel2, alpha: a, weight: 900, padX: 44, stroke: C.line });
+  });
+  arrow(540, 446, 540, 500, C.ink2, 6, app(u, L[1] + 1.3), 16);
+  const X0 = 110, X1 = 1000, Y0 = 600, Y1 = 1086, X = h => lerp(X0, X1, h / 24), Y = val => lerp(Y1, Y0, val / 0.98);
+  text('1日の電力需要と発電計画', X0, 566, { size: 36, weight: 900, alpha: ca });
+  pill('イメージ図', 925, 554, { size: 26, color: C.ink2, bg: C.panel2, alpha: ca, weight: 700, padX: 18 });
+  // 軸
+  line(X0, Y1, X1, Y1, C.ink3, 3, ca);
+  [0, 6, 12, 18, 24].forEach(h => { line(X(h), Y0, X(h), Y1, C.line, 2, ca * 0.7, h % 24 ? [4, 8] : null); text(h + '時', X(h), Y1 + 42, { size: 30, color: C.ink2, align: 'center', alpha: ca }); });
+  text('電力 ↑', X0 + 8, Y0 + 30, { size: 26, weight: 500, color: C.ink3, alpha: ca });
+  // 発電計画(積み上げ)
+  const p2 = easeInOut(seg(u, L[1] + 3.2, 2.0)), p1 = easeInOut(seg(u, L[1] + 1.4, 1.5));
+  if (p2 > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0 - 10, (X1 - X0) * p2, Y1 - Y0 + 10); ctx.clip();
+    let base = h => 0;
+    SUPPLY.forEach(s => {
+      const lo = base, hi = h => lo(h) + s.f(h);
+      ctx.beginPath();
+      for (let h = 0; h <= 24.001; h += 0.2) { h === 0 ? ctx.moveTo(X(h), Y(hi(h))) : ctx.lineTo(X(h), Y(hi(h))); }
+      for (let h = 24; h >= -0.001; h -= 0.2) ctx.lineTo(X(h), Y(lo(h)));
+      ctx.closePath(); setA(ca); ctx.fillStyle = s.col; ctx.fill();
+      ctx.strokeStyle = C.bg0; ctx.lineWidth = 2; ctx.stroke();
+      base = hi;
+    });
+    ctx.restore();
+    const la = app(u, L[1] + 4.6);
+    text('原子力・石炭など', X(12), Y(0.12) + 12, { size: 32, weight: 900, color: '#fff', align: 'center', alpha: la });
+    text('火力(ガスなど)', X(19.3), Y(0.47) + 12, { size: 32, weight: 900, color: '#fff', align: 'center', alpha: la });
+    text('太陽光', X(11.6), Y(0.55) + 12, { size: 32, weight: 900, color: '#fff', align: 'center', alpha: la });
+  }
+  // 需要の予測カーブ
+  if (p1 > 0) {
+    ctx.save(); setA(ca); ctx.strokeStyle = C.ink; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let h = 0; h <= 24 * p1 + 0.001; h += 0.1) { h === 0 ? ctx.moveTo(X(h), Y(DEMAND(h)) - 3) : ctx.lineTo(X(h), Y(DEMAND(h)) - 3); }
+    ctx.stroke(); ctx.restore();
+    const hh = 24 * p1; if (p1 < 1) circle(X(hh), Y(DEMAND(hh)) - 3, 10, C.ink, ca);
+    const da = app(u, L[1] + 2.6);
+    text('需要の予測', X(8.4), Y(0.86), { size: 34, weight: 900, align: 'center', alpha: da });
+    line(X(9.2), Y(0.84) + 4, X(10.6), Y(DEMAND(10.6)) - 12, C.ink, 3, da);
+  }
+  // 凡例
+  const lg = app(u, L[1] + 3.4);
+  let lx = 78;
+  SUPPLY.forEach(s => { rrect(lx, 1166, 26, 26, 6, s.col, lg); text(s.name, lx + 34, 1189, { size: 26, color: C.ink2, alpha: lg }); lx += 34 + tw(s.name, 26) + 26; });
+}
+
+// ============================================================
+// シーン 7: ずれは周波数で見つけて調整(東京エリアの例)
+// ============================================================
+const TK_PLANTS = [[139.83, 35.32], [140.05, 35.49], [140.69, 35.93], [140.61, 36.44], [138.85, 36.5], [138.95, 35.70], [139.62, 36.82]];
+function scControl(u, D, L) {
+  header(6, 'ずれは周波数で見つける', app(u, 0));
+  const v = mkView(139.6, 35.97, 290, 540, 850);
+  const ma = app(u, 0.1, 0.6);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 480, W, 775); ctx.clip();
+  drawAreas(v, k => k === 'tokyo' ? '#2a65b0' : C.landDim, ma);
+  ctx.restore();
+  // 周波数の動き: 需要増で下がる → 発電機が自動で反応 → 指令で戻る
+  const tDip = L[0] + 0.5, tGov = L[1] + 0.9, tCmd = L[2] + 2.2;
+  const f = 50 - 0.13 * easeInOut(seg(u, tDip, 1.3)) + 0.07 * easeInOut(seg(u, tGov, 1.6)) + 0.06 * easeInOut(seg(u, tCmd, 1.6)) + 0.004 * Math.sin(u * 6);
+  const df = f - 50;
+  if (df < -0.02) freqBar(f.toFixed(2), 'warn', '▼ ' + Math.abs(df).toFixed(2) + 'Hz 低い', ma);
+  else freqBar(f.toFixed(2), 'good', '✓ 正常', ma);
+  text('東京エリアの例', 84, 532, { size: 30, color: C.ink2, alpha: ma });
+  text('※発電所の位置はイメージ', 1020, 532, { size: 26, weight: 500, color: C.ink3, align: 'right', alpha: ma });
+  // 需要が増えた
+  const da = Math.min(app(u, tDip - 0.2), 1 - seg(u, L[1] - 0.2, 0.4));
+  if (da > 0) { rrect(640, 566, 380, 84, 42, C.panel, da * 0.97, C.magenta, 3); text('需要が急に増えた！', 830, 621, { size: 36, weight: 900, align: 'center', alpha: da }); }
+  // 指令所
+  const [cxp, cyp] = scr(v, 139.72, 35.72);
+  const ca = app(u, L[2] + 0.5);
+  const pts = TK_PLANTS.map(p => scr(v, p[0], p[1]));
+  if (ca > 0) pts.forEach((p, i) => {
+    line(cxp, cyp, p[0], p[1], C.zunda, 3, ca * 0.55, [3, 9]);
+    for (let j = 0; j < 2; j++) {
+      const ph = ((u - L[2]) * 0.9 + j * 0.5 + i * 0.13) % 1;
+      circle(lerp(cxp, p[0], ph), lerp(cyp, p[1], ph), 7, C.zunda, ca * Math.sin(ph * Math.PI));
+    }
+  });
+  // 発電所
+  const gov = app(u, L[1] + 0.3, 0.5);
+  pts.forEach((p, i) => {
+    plantMark(p[0], p[1], 24, 1, ma);
+    if (gov > 0) {
+      const bob = 6 * Math.sin((u - L[1]) * 5 + i);
+      const ph = ((u - L[1]) * 0.8 + i * 0.17) % 1;
+      circle(p[0], p[1], 24 + ph * 26, null, gov * (1 - ph) * 0.9, C.light, 3);
+      arrow(p[0] + 34, p[1] + 14 + bob, p[0] + 34, p[1] - 22 + bob, C.light, 6, gov, 13);
+    }
+  });
+  if (ca > 0) {
+    glow(cxp, cyp, 60, 'rgba(155,214,81,0.5)', ca * (0.7 + 0.3 * Math.sin(u * 5)));
+    rrect(cxp - 22, cyp - 22, 44, 44, 10, C.zunda, ca, C.bg0, 3);
+    circle(cxp, cyp, 8, '#16260a', ca);
+    pill('中央給電指令所', cxp - 150, cyp - 62, { size: 34, color: '#16260a', bg: C.zunda, alpha: ca, weight: 900, padX: 22 });
+  }
+  // 説明タグ
+  const g1 = app(u, L[1] + 0.5);
+  if (g1 > 0) { rrect(60, 1012, 450, 90, 20, C.panel, g1 * 0.97, C.light, 3); text('① 発電機が自動で反応', 84, 1054, { size: 34, weight: 900, alpha: g1 }); text('数秒で出力アップ(ガバナ)', 84, 1089, { size: 26, weight: 500, color: C.ink2, alpha: g1 }); }
+  const g2 = app(u, L[2] + 0.9);
+  if (g2 > 0) { rrect(60, 1112, 450, 90, 20, C.panel, g2 * 0.97, C.zunda, 3); text('② 指令所が出力を指示', 84, 1154, { size: 34, weight: 900, alpha: g2 }); text('数秒〜数分ごとに自動で信号', 84, 1189, { size: 26, weight: 500, color: C.ink2, alpha: g2 }); }
+}
+
+// ============================================================
+// シーン 8: それでも余ったら(ためる・送る・止める)
+// ============================================================
+const NODES = { hokkaido: [142.6, 43.3], tohoku: [140.7, 39.0], tokyo: [139.9, 36.2], chubu: [137.6, 35.5], hokuriku: [136.8, 36.7], kansai: [135.6, 34.8], chugoku: [132.9, 34.9], shikoku: [133.5, 33.7], kyushu: [131.0, 32.8] };
+// [from, to] 矢印は余った電気を送る向きの例(九州→本州、北→南)
+const LINKS = [['kyushu', 'chugoku', 1], ['chugoku', 'kansai', 1], ['shikoku', 'kansai', 1], ['chugoku', 'shikoku', 0], ['kansai', 'chubu', 1], ['hokuriku', 'kansai', 0], ['hokuriku', 'chubu', 0], ['chubu', 'tokyo', 1], ['tohoku', 'tokyo', 1], ['hokkaido', 'tohoku', 1]];
+function scSurplus(u, D, L) {
+  header(7, 'それでも余ったら', app(u, 0));
+  // ① ためる
+  const a1 = app(u, L[0] + 0.3);
+  rrect(60, 340, 468, 250, 24, C.panel, a1, C.line, 2); rrect(552, 340, 468, 250, 24, C.panel, app(u, L[0] + 2.6), C.line, 2);
+  if (a1 > 0) {
+    // 揚水: 上の池と下の池
+    rrect(92, 372, 150, 58, 10, null, a1, C.ink3, 4); rrect(96, 396 - 14 * seg(u, L[0] + 0.6, 3), 142, 30 + 14 * seg(u, L[0] + 0.6, 3), 6, C.blue, a1);
+    rrect(250, 470, 160, 58, 10, null, a1, C.ink3, 4); rrect(254, 482 + 12 * seg(u, L[0] + 0.6, 3), 152, 42 - 12 * seg(u, L[0] + 0.6, 3), 6, C.blue, a1);
+    line(242, 418, 290, 470, C.ink3, 12, a1);
+    for (let i = 0; i < 3; i++) { const ph = ((u - L[0]) * 0.9 + i / 3) % 1; circle(lerp(290, 242, ph), lerp(470, 418, ph), 6, C.steam, a1 * Math.sin(ph * Math.PI)); }
+    arrow(440, 500, 440, 400, C.light, 7, a1, 16);
+    text('揚水発電', 294, 564, { size: 38, weight: 900, align: 'center', alpha: a1 });
+    text('水をくみ', 448, 374, { size: 27, weight: 500, color: C.ink2, align: 'center', alpha: a1 });
+    text('上げる', 448, 538, { size: 27, weight: 500, color: C.ink2, align: 'center', alpha: a1 });
+  }
+  const a2 = app(u, L[0] + 2.6);
+  if (a2 > 0) {
+    iconBattery(786, 440, 1.7, seg(u, L[0] + 2.8, 3.2) * 0.9 + 0.08, a2);
+    iconBolt(772, 440, 0.6, a2 * (0.6 + 0.4 * Math.sin(u * 7)), '#fff');
+    text('蓄電池', 786, 564, { size: 38, weight: 900, align: 'center', alpha: a2 });
+  }
+  // 地図と連系線
+  const v = JAPAN(41, 540, 948);
+  const ma = app(u, 0.1, 0.7);
+  drawAreas(v, k => C.land, ma);
+  drawOkinawa(v, 70, 650, C.land, ma);
+  const la = app(u, L[1] - 0.1, 0.6);
+  const P = {}; for (const k in NODES) P[k] = scr(v, NODES[k][0], NODES[k][1]);
+  if (la > 0) {
+    LINKS.forEach(([a, b, flow], i) => {
+      line(P[a][0], P[a][1], P[b][0], P[b][1], C.light, 5, la * 0.9);
+      if (flow) for (let j = 0; j < 2; j++) {
+        const ph = ((u - L[1]) * 0.8 + j * 0.5 + i * 0.21) % 1;
+        circle(lerp(P[a][0], P[b][0], ph), lerp(P[a][1], P[b][1], ph), 8, '#fff', la * Math.sin(ph * Math.PI));
+      }
+    });
+  }
+  for (const k in NODES) {
+    circle(P[k][0], P[k][1], 12, C.ink, ma, C.bg0, 3);
+  }
+  const lab = { hokkaido: [58, 8], tohoku: [52, 8], tokyo: [54, 10], chubu: [16, 46], hokuriku: [-10, -22], kansai: [-6, 48], chugoku: [-30, -24], shikoku: [10, 48], kyushu: [-56, 14] };
+  for (const k in NODES) text(MAP.areas[k].name, P[k][0] + lab[k][0], P[k][1] + lab[k][1], { size: 28, weight: 900, align: 'center', alpha: ma });
+  if (la > 0) { pill('連系線', 252, 842, { size: 36, color: '#3a2a00', bg: C.light, alpha: la, weight: 900 }); text('となりのエリアへ送る', 252, 896, { size: 27, weight: 500, color: C.ink2, align: 'center', alpha: la }); }
+  // ③ 出力制御
+  const a3 = app(u, L[2] + 0.2);
+  if (a3 > 0) {
+    rrect(664, 1066 + (1 - a3) * 16, 356, 186, 24, C.panel, a3 * 0.97, C.warn, 3);
+    iconSolar(740, 1122, 0.9, a3); iconWind(842, 1114, 0.9, Math.PI * 2 * integ(x => 0.6 * (1 - seg(x, L[2] + 1.2, 1.2)), u), a3);
+    iconPause(942, 1120, 32, app(u, L[2] + 1.5));
+    text('出力制御', 842, 1200, { size: 38, weight: 900, align: 'center', alpha: a3 });
+    text('発電を一時的に止める', 842, 1236, { size: 26, weight: 500, color: C.ink2, align: 'center', alpha: a3 });
+  }
+}
+
+// ============================================================
+// シーン 9: まとめ
+// ============================================================
+function scSummary(u, D, L) {
+  header(0, 'まとめ', app(u, 0));
+  const items = [
+    ['作る量 ＝ 使う量', '電気はためにくいから、いつも一致させる', 0.2],
+    ['ずれは周波数に出る', '作りすぎると上がり、足りないと下がる', L[0] + 1.6],
+    ['予測＋自動調整＋指令', '余ったら、ためる・送る・止める', L[1] + 0.1],
+  ];
+  items.forEach(([ttl, sub, t0], i) => {
+    const a = app(u, t0), y = 350 + i * 212;
+    rrect(60 + (1 - a) * 30, y, 960, 186, 26, C.panel, a, C.line, 2);
+    circle(142, y + 93, 44, C.zunda, a);
+    text(String(i + 1), 142, y + 96, { size: 54, weight: 900, color: '#16260a', align: 'center', base: 'middle', alpha: a });
+    text(ttl, 214, y + 84, { size: 56, weight: 900, alpha: a });
+    text(sub, 216, y + 140, { size: 31, weight: 500, color: C.ink2, alpha: a });
+  });
+  const ca = app(u, L[1] + 1.6);
+  text('24時間、ずっとバランスを取り続けている', W / 2, 1048, { size: 44, weight: 900, color: C.zunda, align: 'center', alpha: ca });
+  const cr = app(u, L[1] + 2.4);
+  text('音声：VOICEVOX:ずんだもん', W / 2, 1128, { size: 32, color: C.ink2, align: 'center', alpha: cr });
+  text('地図：Natural Earth ／ BGM：オリジナル', W / 2, 1172, { size: 27, weight: 500, color: C.ink3, align: 'center', alpha: cr });
+  text('※図は仕組みを単純化したイメージです', W / 2, 1212, { size: 27, weight: 500, color: C.ink3, align: 'center', alpha: cr });
+}
+
+const SCENE_DRAW = { title: scTitle, generate: scGenerate, frequency: scFrequency, balance: scBalance, blackout: scBlackout, forecast: scForecast, control: scControl, surplus: scSurplus, summary: scSummary };
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  background(t);
+  let sc = T.scenes[T.scenes.length - 1];
+  for (const s of T.scenes) if (t >= s.start && t < s.end) { sc = s; break; }
+  const u = t - sc.start, D = sc.end - sc.start, L = sc.lines.map(l => l.start - sc.start);
+  const last = sc === T.scenes[T.scenes.length - 1];
+  GA = Math.min(seg(u, 0, 0.3), last ? 1 : 1 - seg(u, D - 0.22, 0.22));
+  if (sc === T.scenes[0]) GA = Math.min(1, 1 - seg(u, D - 0.22, 0.22));
+  ctx.save(); ctx.translate(0, 60);
+  SCENE_DRAW[sc.id](u, D, L);
+  subtitle(t);
+  progress(t);
+  ctx.restore();
+  if (last) { ctx.globalAlpha = seg(t, DURATION - 0.5, 0.5); ctx.fillStyle = '#070d1a'; ctx.fillRect(0, 0, W, H); }
+  ctx.globalAlpha = 1;
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+window.READY = Promise.all([500, 700, 900].flatMap(w => [document.fonts.load(`${w} 40px "MPRL"`, 'A1'), document.fonts.load(`${w} 40px "MPRJ"`, 'あ電')])).then(() => { render(0); return true; });
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+if (!navigator.webdriver) window.READY.then(() => {
+  const q = new URLSearchParams(location.search).get('t');
+  if (q !== null) return render(parseFloat(q));
+  const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>
