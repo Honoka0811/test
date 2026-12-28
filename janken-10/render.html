@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>10人じゃんけんの確率</title>
+<style>
+  @font-face { font-family: "MPR"; font-weight: 500; src: url("fonts/MPLUSRounded1c-500.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 800; src: url("fonts/MPLUSRounded1c-800.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 900; src: url("fonts/MPLUSRounded1c-900.ttf"); }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; height: 100vh; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// render(t) が時刻 t 秒のフレームを決定論的に描く。capture.js が window.TIMELINE を注入する。
+// ブラウザで直接見るときは `python3 -m http.server` でこのフォルダを開く(build/timeline.json を読む)。
+'use strict';
+const W = 1080, H = 1920;
+const SAFE_BOTTOM = 300;                 // 下 300px は Shorts の UI 用に空ける
+const SUB_BOTTOM = H - SAFE_BOTTOM - 20; // 字幕パネルの下端
+const C = {
+  bg0: '#0A1130', bg1: '#111D52', white: '#F5F7FF', muted: '#9FACDB', dim: '#5C6BA6',
+  chip: '#1D2A66', chipLine: '#4459AE',
+  green: '#3FE08C', red: '#FF5766', yellow: '#FFD83D',   // 決着 / 間違い / 答え
+};
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const F = (w, size) => `${w} ${size}px "MPR", "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", "IPAPGothic", sans-serif`;
+
+// ---------- 補助
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, t0, d) => clamp01((t - t0) / d);
+const eo3 = p => 1 - Math.pow(1 - p, 3);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const back = p => { const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const pop = (t, t0, d = 0.38) => { const p = prog(t, t0, d); return { a: clamp01(p * 4), s: p <= 0 ? 0 : 0.55 + 0.45 * back(p) }; };
+const fade = (t, t0, d = 0.25) => eo3(prog(t, t0, d));
+
+let BASE = 1;                            // シーン全体の不透明度
+const alpha = a => { ctx.globalAlpha = clamp01(BASE * a); };
+
+function text(str, x, y, size, color, o = {}) {
+  const a = o.a ?? 1; if (a <= 0) return;
+  ctx.save(); alpha(a);
+  ctx.font = F(o.w || 900, size); ctx.fillStyle = color;
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle';
+  ctx.translate(x, y + (o.rise ? (1 - a) * o.rise : 0));
+  if (o.rot) ctx.rotate(o.rot);
+  if (o.s != null) ctx.scale(o.s, o.s);
+  if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur || 50; }
+  ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+
+// 大きさの違う文字を 1 行に並べる。parts: {t, size, color, w, dy(上付きの持ち上げ), a, s, glow}
+function measure(parts, max) {
+  let total = 0;
+  for (const p of parts) { ctx.font = F(p.w || 900, p.size); p.width = ctx.measureText(p.t).width + (p.pad || 0); total += p.width; }
+  const fit = max && total > max ? max / total : 1;
+  let x = -total * fit / 2;
+  for (const p of parts) { p.cx = x + p.width * fit / 2; x += p.width * fit; }
+  return { total: total * fit, fit };
+}
+function part(p, x, y, fit = 1, a = 1) {
+  const pa = (p.a ?? 1) * a; if (pa <= 0) return;
+  ctx.save(); alpha(pa);
+  ctx.font = F(p.w || 900, p.size * fit); ctx.fillStyle = p.color || C.white;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.translate(x, y - (p.dy || 0) * fit);
+  const s = p.s ?? 1;
+  if (s !== 1) { const c = -0.36 * p.size * fit; ctx.translate(0, c); ctx.scale(s, s); ctx.translate(0, -c); }
+  if (p.glow) { ctx.shadowColor = p.glow; ctx.shadowBlur = p.blur || 50; }
+  ctx.fillText(p.t, 0, 0);
+  ctx.restore();
+}
+function row(parts, cx, y, o = {}) {
+  const { fit } = measure(parts, o.max ?? 960);
+  for (const p of parts) part(p, cx + p.cx, y, fit, o.a ?? 1);
+  return parts;
+}
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+// じゃんけんの手を出す人(丸)
+const HANDS = ['グ', 'チ', 'パ'];
+function token(x, y, r, label, o = {}) {
+  const a = o.a ?? 1; if (a <= 0) return;
+  ctx.save(); alpha(a); ctx.translate(x, y); ctx.scale(o.s ?? 1, o.s ?? 1);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = o.fill || C.chip; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = o.line || C.chipLine; ctx.stroke();
+  ctx.restore();
+  if (label) text(label, x, y + 2, r * 0.95, o.color || C.white, { a, s: o.s });
+}
+function pill(str, x, y, o = {}) {
+  const a = o.a ?? 1; if (a <= 0) return;
+  const size = o.size || 46;
+  ctx.font = F(800, size); const w = ctx.measureText(str).width + size * 1.1, h = size * 1.75;
+  ctx.save(); alpha(a); ctx.translate(x, y); ctx.scale(o.s ?? 1, o.s ?? 1);
+  rr(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = o.fill || C.chip; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = o.line || C.chipLine; ctx.stroke();
+  ctx.restore();
+  text(str, x, y + 2, size, o.color || C.white, { w: 800, a, s: o.s });
+}
+
+// ---------- 背景・ヘッダー
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+function paintBackground() {
+  const b = bg.getContext('2d');
+  const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.bg0); g.addColorStop(1, C.bg1);
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  b.fillStyle = 'rgba(160,180,255,0.055)';
+  for (let y = 40; y < H; y += 64) for (let x = 28 + ((y / 64) % 2) * 32; x < W; x += 64) { b.beginPath(); b.arc(x, y, 3, 0, 7); b.fill(); }
+  const v = b.createRadialGradient(W / 2, H * 0.42, 300, W / 2, H * 0.42, 1250);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,10,0.55)');
+  b.fillStyle = v; b.fillRect(0, 0, W, H);
+}
+function background(t) {
+  ctx.globalAlpha = 1; ctx.drawImage(bg, 0, 0);
+  for (const [k, col] of [[0, 'rgba(70,110,255,0.20)'], [1, 'rgba(60,220,170,0.09)']]) {   // ゆっくり動く光
+    const x = W / 2 + Math.cos(t * 0.21 + k * 2.6) * 330, y = 760 + Math.sin(t * 0.17 + k * 1.7) * 300;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 620); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+}
+function header(t, idx, sc) {
+  BASE = 1;
+  text('10人じゃんけんの確率', W / 2, 205, 42, C.muted, { w: 800 });
+  const n = TL.scenes.length, w = 92, gap = 14, x0 = (W - (n * w + (n - 1) * gap)) / 2;
+  for (let i = 0; i < n; i++) {
+    rr(x0 + i * (w + gap), 262, w, 10, 5); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(160,180,255,0.20)'; ctx.fill();
+    const p = i < idx ? 1 : i === idx ? prog(t, sc.start, sc.end - sc.start) : 0;
+    if (p > 0) { rr(x0 + i * (w + gap), 262, Math.max(10, w * p), 10, 5); ctx.fillStyle = C.white; ctx.fill(); }
+  }
+}
+
+// ---------- 字幕(ナレーションと同じ文。話し始めに合わせて文ごとに出す)
+function parseRuns(s) {
+  const runs = []; const re = /\{(\w):([^}]*)\}|([^{]+)/g; let m;
+  while ((m = re.exec(s))) runs.push(m[3] != null ? { t: m[3], color: C.white } : { t: m[2], color: { g: C.green, r: C.red, y: C.yellow }[m[1]] });
+  return runs;
+}
+function subtitles(t, sc) {
+  BASE = 1;
+  const LH = 86, PAD = 34, MAXW = 890;
+  let size = 60;
+  const lines = sc.sub.map(l => ({ seg: l.seg, runs: parseRuns(l.text) }));
+  const widthOf = (l, sz) => { ctx.font = F(800, sz); return l.runs.reduce((s, r) => s + ctx.measureText(r.t).width, 0); };
+  const widest = Math.max(...lines.map(l => widthOf(l, size)));
+  if (widest > MAXW) size = Math.floor(size * MAXW / widest);
+  const h = lines.length * LH + PAD * 2, top = SUB_BOTTOM - h;
+  const pa = Math.min(fade(t, sc.start, 0.15), 1);
+  ctx.save(); ctx.globalAlpha = pa;
+  rr(50, top, W - 100, h, 40); ctx.fillStyle = 'rgba(5,9,30,0.74)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(170,190,255,0.16)'; ctx.stroke();
+  ctx.restore();
+  lines.forEach((l, i) => {
+    const a = fade(t, sc.segs[l.seg][0] - 0.05, 0.16); if (a <= 0) return;
+    const y = top + PAD + LH * (i + 0.5) + 2 + (1 - a) * 14;
+    let x = W / 2 - widthOf(l, size) / 2;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = F(800, size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(4,7,26,0.9)';
+    for (const r of l.runs) { ctx.strokeText(r.t, x, y); ctx.fillStyle = r.color; ctx.fillText(r.t, x, y); x += ctx.measureText(r.t).width; }
+    ctx.restore();
+  });
+}
+
+// ---------- シーン (lt = シーン内の秒, c = 各文の開始, d = 各文の長さ)
+const SCENES = {
+  // 1. 10人でじゃんけんして、1回で決着がつく確率、知ってるのだ？
+  hook(lt, c, d) {
+    for (let i = 0; i < 10; i++) {
+      const p = pop(lt, 0.05 + i * 0.05);
+      const hand = HANDS[(i * 7 + Math.floor((lt + i * 0.17) / 0.5)) % 3];
+      token(540 + (i % 5 - 2) * 150, 395 + Math.floor(i / 5) * 116, 46, hand, p);
+    }
+    const p = pop(lt, 0.3, 0.45);
+    row([{ t: '10', size: 340, ...p }, { t: '人', size: 200, ...p }], 540, 895);
+    const a = fade(lt, c[0] + d[0] * 0.32);
+    row([{ t: '1回で', size: 66, w: 800 }, { t: '決着', size: 66, color: C.green }, { t: 'する確率は', size: 66, w: 800 }], 540, 1035 + (1 - a) * 16, { a });
+    const q = pop(lt, c[0] + d[0] * 0.62);
+    const wob = Math.sin(lt * 5) * 0.07;
+    text('？', 500, 1150, 150, C.yellow, { a: q.a, s: q.s, rot: wob, glow: 'rgba(255,216,61,0.5)' });
+    text('%', 610, 1162, 104, C.yellow, { a: q.a, s: q.s });
+  },
+
+  // 2. 決着がつくのは、出た手がちょうど2種類のときだけなのだ。
+  two_kinds(lt, c, d) {
+    const a0 = fade(lt, c[0] + d[0] * 0.28);
+    text('出た手がちょうど', 540, 470, 68, C.white, { w: 800, a: a0, rise: 16 });
+    const p = pop(lt, c[0] + d[0] * 0.5, 0.45);
+    row([{ t: '2', size: 400, color: C.green, glow: 'rgba(63,224,140,0.45)', ...p }, { t: '種類', size: 200, color: C.green, ...p }], 540, 860);
+    const q = pop(lt, c[0] + d[0] * 0.68);
+    text('＝ 決着！', 540, 1005, 112, C.green, { a: q.a, s: q.s });
+    const a1 = fade(lt, c[0] + d[0] * 0.84);
+    row([{ t: '1種類・3種類', size: 56, w: 800, color: C.muted }, { t: ' は あいこ', size: 56, w: 800, color: C.muted }], 540, 1175 + (1 - a1) * 14, { a: a1 });
+  },
+
+  // 3. じゃあ3分の2の10乗？ それは間違いなのだ！ (約1.7% に ×)
+  wrong(lt, c, d) {
+    const hit = c[1] + 0.12;                                   // × を書き始める時刻
+    const shake = lt > hit ? Math.sin((lt - hit) * 55) * 14 * Math.max(0, 1 - (lt - hit) / 0.45) : 0;
+    ctx.translate(shake, 0);
+    text('こう計算したくなるけど…', 540, 345, 52, C.muted, { w: 800, a: fade(lt, 0.15) });
+    const p = pop(lt, c[0] + 0.1, 0.45);
+    const fx = 455, fy = 695;
+    text('2', fx, fy - 122, 230, C.white, p);
+    text('3', fx, fy + 128, 230, C.white, p);
+    ctx.save(); alpha(p.a); ctx.strokeStyle = C.white; ctx.lineCap = 'round';
+    ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(fx - 95, fy); ctx.lineTo(fx + 95, fy); ctx.stroke();
+    ctx.lineWidth = 15;
+    for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(fx + sgn * 135, fy - 250); ctx.quadraticCurveTo(fx + sgn * 225, fy, fx + sgn * 135, fy + 250); ctx.stroke(); }
+    ctx.restore();
+    const e = pop(lt, c[0] + 0.3, 0.45);
+    text('10', fx + 285, fy - 225, 150, C.white, e);
+    // ＝ 約1.7%
+    const r = pop(lt, c[0] + d[0] * 0.62);
+    const crossed = prog(lt, hit, 0.3);
+    const col = crossed > 0 ? C.muted : C.white;
+    const parts = row([{ t: '＝ ', size: 110, color: C.muted, ...r }, { t: '約', size: 104, color: col, ...r }, { t: '1.7', size: 220, color: col, ...r }, { t: '%', size: 130, color: col, ...r }], 540, 1150);
+    // ×印
+    if (crossed > 0) {
+      const cx = 540 + (parts[1].cx - parts[1].width / 2 + parts[3].cx + parts[3].width / 2) / 2, cy = 1075, hw = 235, hh = 120;
+      ctx.save(); alpha(1); ctx.strokeStyle = C.red; ctx.lineWidth = 36; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(255,60,80,0.6)'; ctx.shadowBlur = 40;
+      const s1 = eo3(prog(lt, hit, 0.13)), s2 = eo3(prog(lt, hit + 0.13, 0.13));
+      ctx.beginPath(); ctx.moveTo(cx - hw, cy - hh); ctx.lineTo(cx - hw + 2 * hw * s1, cy - hh + 2 * hh * s1); ctx.stroke();
+      if (s2 > 0) { ctx.beginPath(); ctx.moveTo(cx + hw, cy - hh); ctx.lineTo(cx + hw - 2 * hw * s2, cy - hh + 2 * hh * s2); ctx.stroke(); }
+      ctx.restore();
+    }
+    // 「間違い」スタンプ
+    const st = prog(lt, hit + 0.3, 0.22);
+    if (st > 0) {
+      const s = lerp(1.9, 1, eo3(st));
+      ctx.save(); alpha(st); ctx.translate(540, 1280); ctx.rotate(-0.07); ctx.scale(s, s);
+      rr(-180, -52, 360, 104, 20); ctx.fillStyle = 'rgba(255,87,102,0.14)'; ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = C.red; ctx.stroke();
+      ctx.font = F(900, 70); ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('間違い！', 0, 3);
+      ctx.restore();
+    }
+  },
+
+  // 4. それは「グーとパーだけ」みたいに、1組しか数えていないのだ。 (2の10乗＝1024通り)
+  one_pair(lt, c, d) {
+    const a0 = fade(lt, c[0] + 0.25);
+    row([{ t: '「グーとパーだけ」', size: 60, w: 800 }, { t: '＝ 1組ぶん', size: 60, w: 800, color: C.muted }], 540, 455 + (1 - a0) * 14, { a: a0 });
+    for (let i = 0; i < 10; i++) {
+      const p = pop(lt, c[0] + 0.5 + i * 0.05);
+      const hand = (i * 3 + Math.floor((lt + i * 0.23) / 0.6)) % 2 ? 'グ' : 'パ';
+      token(108 + i * 96, 580, 40, hand, p);
+    }
+    const p = pop(lt, c[0] + d[0] * 0.36, 0.45);
+    row([{ t: '2', size: 300, ...p }, { t: '10', size: 150, dy: 150, ...p }, { t: ' ＝', size: 150, color: C.muted, ...p }], 540, 890);
+    const t1 = c[0] + d[0] * 0.56, q = pop(lt, t1, 0.4);
+    const n = Math.round(1024 * eo3(prog(lt, t1, 0.7)));
+    row([{ t: String(n).padStart(4, '0').replace(/^0+(?=\d)/, m => '\u2007'.repeat(m.length)), size: 270, ...q }, { t: '通り', size: 110, ...q }], 540, 1170);
+  },
+
+  // 5. 組は3つあるから3倍。さらに全員同じ手のあいこを引くのだ。 ((1024−2)×3＝3066通り)
+  count(lt, c, d) {
+    text('組は 3つ', 540, 345, 56, C.muted, { w: 800, a: fade(lt, 0.15) });
+    ['グー・チョキ', 'チョキ・パー', 'パー・グー'].forEach((s, i) => pill(s, 540 + (i - 1) * 322, 450, { size: 38, ...pop(lt, c[0] + 0.15 + i * 0.16) }));
+    // 式: 1024 → 1024 × 3 → (1024 − 2) × 3
+    const tx = c[0] + d[0] * 0.52, tm = c[1] + d[1] * 0.36;
+    const m = eio(prog(lt, tm, 0.45));                      // かっこ と −2 が入る
+    const S = 150, sp = { size: S, color: C.white };
+    const A = [{ t: '1024', ...sp }, { t: ' × ', ...sp }, { t: '3', ...sp }];
+    const B = [{ t: '(', ...sp }, { t: '1024', ...sp }, { t: ' − ', ...sp }, { t: '2', ...sp }, { t: ')', ...sp }, { t: ' × ', ...sp }, { t: '3', ...sp }];
+    const fa = measure(A, 960).fit, fb = measure(B, 960).fit, fit = lerp(fa, fb, m);
+    const from = { 1: 0, 5: 1, 6: 2 };                      // B の何番目が A の何番目だったか
+    const p0 = pop(lt, c[0] + 0.1, 0.4), px = pop(lt, tx, 0.4);
+    B.forEach((b, i) => {
+      const src = from[i];
+      const x = src != null ? lerp(A[src].cx, b.cx, m) : b.cx + (1 - m) * (b.cx < 0 ? 60 : -40);
+      const st = src == null ? { a: m, s: 0.6 + 0.4 * m } : src === 0 ? p0 : px;
+      part({ ...b, ...st }, 540 + x, 770, fit);
+    });
+    const a1 = fade(lt, tm + 0.3);
+    text('全員同じ手 ＝ あいこの2通り', 540, 872 + (1 - a1) * 14, 50, C.muted, { w: 800, a: a1 });
+    const r = pop(lt, c[1] + d[1] * 0.66, 0.45);
+    row([{ t: '＝ ', size: 120, color: C.muted, ...r }, { t: '3066', size: 250, color: C.green, glow: 'rgba(63,224,140,0.4)', ...r }, { t: '通り', size: 100, color: C.green, ...r }], 540, 1150);
+  },
+
+  // 6. 全部の出し方は3の10乗、59049通りだから… (3066/59049)
+  fraction(lt, c, d) {
+    const a0 = fade(lt, 0.1);
+    text('決着する出し方', 540, 395, 56, C.green, { w: 800, a: a0 });
+    const p = pop(lt, 0.1, 0.4);
+    text('3066', 540, 550, 250, C.green, p);
+    ctx.save(); alpha(fade(lt, 0.3)); ctx.strokeStyle = C.white; ctx.lineWidth = 16; ctx.lineCap = 'round';
+    const bw = 360 * eo3(prog(lt, 0.3, 0.4));
+    ctx.beginPath(); ctx.moveTo(540 - bw, 705); ctx.lineTo(540 + bw, 705); ctx.stroke(); ctx.restore();
+    const t0 = c[0] + d[0] * 0.2, t1 = c[0] + d[0] * 0.5;
+    const out = prog(lt, t1 - 0.12, 0.12);
+    const e = pop(lt, t0, 0.4);
+    if (out < 1) row([{ t: '3', size: 240, ...e }, { t: '10', size: 125, dy: 118, ...e }], 540, 940, { a: 1 - out });
+    const q = pop(lt, t1, 0.4);
+    const n = Math.round(59049 * eo3(prog(lt, t1, 0.75)));
+    text(String(Math.max(n, 10000)), 540, 862, 250, C.white, q);
+    text('全部の出し方（3の10乗）', 540, 1030, 56, C.muted, { w: 800, a: fade(lt, t0) });
+    const z = pop(lt, c[0] + d[0] * 0.86);
+    row([{ t: '＝ ', size: 120, color: C.muted, ...z }, { t: '？', size: 150, color: C.yellow, ...z }], 540, 1245);
+  },
+
+  // 7. 答えは約5.2パーセント！ 約95パーセントはあいこなのだ。
+  answer(lt, c, d) {
+    const a0 = fade(lt, 0.1);
+    row([{ t: '3066', size: 76, color: C.green }, { t: ' ÷ 59049 ＝', size: 76, color: C.muted }], 540, 425, { a: a0 });
+    const t0 = c[0] + d[0] * 0.38, p = pop(lt, t0, 0.5);
+    if (p.a > 0) {                                           // 後光
+      const g = ctx.createRadialGradient(540, 690, 0, 540, 690, 560);
+      g.addColorStop(0, 'rgba(255,216,61,0.26)'); g.addColorStop(1, 'rgba(255,216,61,0)');
+      ctx.save(); alpha(p.a * (0.75 + 0.25 * Math.sin(lt * 3))); ctx.fillStyle = g; ctx.fillRect(0, 100, W, 1200); ctx.restore();
+    }
+    const y = { color: C.yellow, ...p };
+    row([{ t: '約', size: 130, ...y }, { t: '5.2', size: 400, glow: 'rgba(255,216,61,0.55)', ...y }, { t: '%', size: 220, ...y }], 540, 830);
+    // あいこ 約95% のバー
+    const t1 = c[1] + 0.1, ba = fade(lt, t1, 0.25);
+    if (ba > 0) {
+      const x0 = 110, bw = 860, by = 925, bh = 64, win = bw * 3066 / 59049;
+      ctx.save(); alpha(ba);
+      rr(x0, by, bw, bh, 20); ctx.fillStyle = 'rgba(160,180,255,0.14)'; ctx.fill();
+      ctx.save(); rr(x0, by, bw, bh, 20); ctx.clip();
+      ctx.fillStyle = C.dim; ctx.fillRect(x0 + win, by, (bw - win) * eo3(prog(lt, t1 + 0.15, 0.8)), bh);
+      ctx.fillStyle = C.yellow; ctx.fillRect(x0, by, win, bh);
+      ctx.restore(); ctx.restore();
+      const q = pop(lt, c[1] + d[1] * 0.3, 0.4);
+      row([{ t: 'あいこ ', size: 84, color: C.muted, w: 800, ...q }, { t: '約', size: 76, color: C.white, ...q }, { t: '95', size: 160, color: C.white, ...q }, { t: '%', size: 96, color: C.white, ...q }], 560, 1160);
+    }
+  },
+
+  // 8. 決着まで平均19回。10人じゃんけんは、やめたほうがいいのだ。
+  average(lt, c, d) {
+    const a0 = fade(lt, 0.1);
+    row([{ t: '決着', size: 80, color: C.green }, { t: 'まで 平均', size: 80, w: 800 }], 540, 470 + (1 - a0) * 14, { a: a0 });
+    const p = pop(lt, c[0] + d[0] * 0.5, 0.5);
+    const y = { color: C.yellow, ...p };
+    row([{ t: '19', size: 440, glow: 'rgba(255,216,61,0.5)', ...y }, { t: '回', size: 210, ...y }], 540, 900);
+    text('1 ÷ 0.052 ≒ 19', 540, 1000, 54, C.muted, { w: 800, a: fade(lt, c[0] + d[0] * 0.85) });
+    // あいこ ×18 → 19回目で決着
+    for (let i = 0; i < 19; i++) {
+      const q = pop(lt, c[1] + 0.2 + i * 0.075, 0.3), last = i === 18;
+      ctx.save(); alpha(q.a); ctx.translate(126 + i * 46, 1095); ctx.scale(q.s, q.s);
+      if (last) { ctx.shadowColor = 'rgba(63,224,140,0.8)'; ctx.shadowBlur = 30; }
+      ctx.beginPath(); ctx.arc(0, 0, last ? 21 : 15, 0, 7); ctx.fillStyle = last ? C.green : C.dim; ctx.fill();
+      ctx.restore();
+    }
+    text('あいこ × 18', 112, 1158, 38, C.muted, { w: 800, align: 'left', a: fade(lt, c[1] + 0.9) });
+    text('決着', 976, 1158, 38, C.green, { w: 800, align: 'right', a: fade(lt, c[1] + 1.75) });
+    text(TL.credit, 540, 1228, 32, C.muted, { w: 500, a: 0.75 * fade(lt, c[1] + 0.6) });
+  },
+};
+
+// ---------- フレーム
+let TL = window.TIMELINE;
+function render(t) {
+  t = Math.max(0, Math.min(t, TL.duration - 1e-6));
+  let idx = TL.scenes.findIndex(s => t < s.end); if (idx < 0) idx = TL.scenes.length - 1;
+  const sc = TL.scenes[idx], lt = t - sc.start, last = idx === TL.scenes.length - 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  background(t);
+  header(t, idx, sc);
+  const fin = eo3(prog(lt, 0, 0.2)), fout = last ? 1 : 1 - prog(t, sc.end - 0.1, 0.1);
+  ctx.save();
+  BASE = fin * fout; ctx.translate(0, (1 - fin) * 26);
+  SCENES[sc.id](lt, sc.segs.map(s => s[0] - sc.start), sc.segs.map(s => s[1] - s[0]));
+  ctx.restore();
+  subtitles(t, sc);
+  ctx.globalAlpha = 1;
+}
+window.render = render;
+
+window.ready = (async () => {
+  if (!TL) { TL = await (await fetch('build/timeline.json')).json(); window.preview = true; }
+  await Promise.all([500, 800, 900].map(w => document.fonts.load(F(w, 100), '10人じゃんけん％')));
+  paintBackground();
+  if (window.preview) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % TL.duration); requestAnimationFrame(loop); })(); }
+})();
+</script>
+</body>
+</html>
