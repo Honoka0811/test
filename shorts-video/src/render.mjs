@@ -33,7 +33,7 @@ if (stills) {
   const page = await openPage();
   // 各シーンの終わり際（全要素が出そろった状態）と、数字が伸びている途中を撮る
   const times = tl.scenes.map(s => [s.id, s.lines.at(-1).end - 0.05]);
-  times.push(["x-count-mid", tl.scenes[1].lines[1].start + 0.12], ["x-outro-end", tl.duration - 0.1]);
+  times.push(["x-count-mid", tl.scenes[1].lines[2].start + 0.12], ["x-outro-end", tl.duration - 0.1]);
   for (const [name, t] of times) {
     await page.evaluate(x => window.renderAt(x), t);
     await page.screenshot({ path: path.join(dir, `${name}.png`) });

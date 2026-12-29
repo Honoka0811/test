@@ -1,10 +1,11 @@
 # 大学以外の「超・狭き門」倍率ランキング TOP10（ショート動画）
 
-`out/semakimon-ranking-shorts.mp4` … 縦型 1080×1920 / 30fps / 約59秒
+`out/semakimon-ranking-shorts.mp4` … 縦型 1080×1920 / 30fps / 約83秒
 
 - ナレーション: **VOICEVOX:四国めたん**（VOICEVOX ENGINE 0.27.0、スタイル「ノーマル」）
 - BGM: `src/bgm.py` で合成したオリジナル曲（外部素材なし）
 - フォント: M PLUS Rounded 1c（SIL Open Font License）
+- 写真: Wikimedia Commons（作者とライセンスは `assets/photos/CREDITS.md`）
 
 `out/semakimon-shorts.mp4` は最初に作った「4校の受験資格まとめ」版です（現在のソースからは再生成されません）。
 
@@ -31,6 +32,7 @@
 ## 公開するときの注意
 
 - VOICEVOX の利用規約により、動画の概要欄などに **「VOICEVOX:四国めたん」** のクレジット表記が必要です（動画内にも表示済み）。
+- 写真のうち CC BY / CC BY-SA のものは作者名とライセンスの表示が必要です（動画内の写真右下に表示済み）。概要欄にも `assets/photos/CREDITS.md` の一覧を載せてください。
 - 倍率は「入りにくさ」の一つの目安です。受験資格の厳しさ（年齢・体重など）や試験の中身は反映されません。
 - 数字は年度ごとに変わります。公開前に各公式サイトの最新情報を確認してください。
 

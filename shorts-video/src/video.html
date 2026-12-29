@@ -42,28 +42,34 @@
   .hook .sub span { border-bottom: 12px solid var(--accent); padding-bottom: 4px; }
 
   /* 順位ごとの画面 */
-  .rank .badge { top: 214px; }
-  .rank .badge span { display: inline-flex; align-items: baseline; gap: 10px; background: var(--accent); color: var(--ink);
-                      font-weight: 900; padding: 4px 54px 16px; border-radius: 44px; box-shadow: 0 12px 0 rgba(0,0,0,.3); }
-  .rank .badge small { font-size: 68px; }
-  .rank .badge b { font-size: 150px; line-height: 1.1; font-weight: 900; }
-  .rank .name { top: 438px; height: 220px; display: flex; flex-direction: column; justify-content: center;
-                font-weight: 900; font-size: 88px; line-height: 1.2; white-space: nowrap; }
-  .rank .name.one { font-size: 112px; }
-  .rank .num { top: 650px; color: var(--accent); font-weight: 900; line-height: 1; white-space: nowrap;
-               text-shadow: 0 12px 0 rgba(0,0,0,.35); }
-  .rank .num b { font-size: 310px; font-weight: 900; letter-spacing: -.02em; font-feature-settings: "tnum"; }
-  .rank .num small { font-size: 120px; color: #fff; margin-left: 12px; }
-  .rank .track { position: absolute; left: 90px; right: 90px; top: 990px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.18); overflow: hidden; }
-  .rank .track b { display: block; height: 100%; width: 0; border-radius: 15px; background: var(--accent); }
-  .rank .stat { top: 1056px; }
-  .rank .stat span { display: inline-flex; align-items: center; gap: 22px; background: var(--paper); color: var(--ink);
-                     font-size: 56px; font-weight: 900; padding: 20px 44px 26px; border-radius: 30px; box-shadow: 0 14px 40px rgba(0,0,0,.35); white-space: nowrap; }
-  .rank .stat i { font-style: normal; width: 0; height: 0; border-left: 26px solid var(--ink); border-top: 18px solid transparent; border-bottom: 18px solid transparent; opacity: .55; }
-  .rank .year { top: 1180px; font-size: 34px; font-weight: 500; opacity: .8; }
-  .rank .fact { top: 1250px; }
-  .rank .fact span { display: inline-block; border: 5px solid var(--accent); color: var(--accent); background: rgba(11,16,38,.55);
-                     font-size: 50px; font-weight: 900; padding: 14px 40px 20px; border-radius: 999px; white-space: nowrap; }
+  .rank .photo { position: absolute; left: 60px; right: 60px; top: 200px; height: 470px; border-radius: 40px; overflow: hidden;
+                 background: #1a2142; box-shadow: 0 18px 50px rgba(0,0,0,.45); border: 5px solid var(--accent); }
+  .rank .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 55%; }
+  .rank .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,16,38,0) 62%, rgba(11,16,38,.78) 100%); }
+  .rank .cred { position: absolute; right: 22px; bottom: 12px; z-index: 2; font-size: 21px; font-weight: 500; opacity: .9; white-space: nowrap; }
+  .rank .loc { position: absolute; left: 86px; top: 598px; z-index: 2; font-size: 36px; font-weight: 900; color: var(--ink);
+               background: #fff; padding: 4px 22px 8px; border-radius: 999px; white-space: nowrap; }
+  .rank .badge { position: absolute; left: 34px; top: 166px; z-index: 3; }
+  .rank .badge span { display: inline-flex; align-items: baseline; gap: 6px; background: var(--accent); color: var(--ink);
+                      font-weight: 900; padding: 0 34px 10px; border-radius: 34px; box-shadow: 0 10px 0 rgba(0,0,0,.3); transform: rotate(-4deg); }
+  .rank .badge small { font-size: 52px; }
+  .rank .badge b { font-size: 112px; line-height: 1.1; font-weight: 900; }
+  .rank .name { top: 688px; height: 112px; line-height: 112px; font-weight: 900; font-size: 92px; white-space: nowrap; }
+  .rank .desc { top: 800px; font-size: 48px; font-weight: 900; color: var(--accent); white-space: nowrap; }
+  .rank .num { top: 872px; color: var(--accent); font-weight: 900; line-height: 1; white-space: nowrap;
+               text-shadow: 0 10px 0 rgba(0,0,0,.35); }
+  .rank .num b { font-size: 236px; font-weight: 900; letter-spacing: -.02em; font-feature-settings: "tnum"; }
+  .rank .num small { font-size: 96px; color: #fff; margin-left: 10px; }
+  .rank .track { position: absolute; left: 90px; right: 90px; top: 1128px; height: 26px; border-radius: 13px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .rank .track b { display: block; height: 100%; width: 0; border-radius: 13px; background: var(--accent); }
+  .rank .stat { top: 1178px; }
+  .rank .stat span { display: inline-flex; align-items: center; gap: 20px; background: var(--paper); color: var(--ink);
+                     font-size: 50px; font-weight: 900; padding: 14px 38px 20px; border-radius: 28px; box-shadow: 0 14px 40px rgba(0,0,0,.35); white-space: nowrap; }
+  .rank .stat i { font-style: normal; width: 0; height: 0; border-left: 24px solid var(--ink); border-top: 16px solid transparent; border-bottom: 16px solid transparent; opacity: .55; }
+  .rank .stat em { font-style: normal; font-size: 30px; font-weight: 800; opacity: .6; margin-left: 6px; }
+  .rank .fact { top: 1304px; }
+  .rank .fact span { display: inline-block; border: 5px solid var(--accent); color: #fff; background: rgba(11,16,38,.55);
+                     font-size: 44px; font-weight: 900; padding: 10px 36px 16px; border-radius: 999px; white-space: nowrap; }
 
   /* 締め：ランキング一覧 */
   .outro .ttl { top: 196px; font-size: 76px; font-weight: 900; color: var(--accent); letter-spacing: .04em; }
@@ -77,7 +83,7 @@
   .outro .note { top: 1262px; font-size: 32px; font-weight: 500; opacity: .88; line-height: 1.6; }
 
   /* 字幕 */
-  #subs { position: absolute; left: 60px; right: 60px; top: 1400px; height: 240px; }
+  #subs { position: absolute; left: 60px; right: 60px; top: 1440px; height: 240px; }
   .cap { position: absolute; left: 0; right: 0; top: 0; text-align: center; opacity: 0; }
   .cap span { display: inline-block; max-width: 960px; background: rgba(8,11,28,.86); border: 5px solid var(--accent);
               color: #fff; font-size: 54px; font-weight: 800; line-height: 1.34; padding: 22px 36px 26px; border-radius: 32px;
@@ -103,7 +109,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const fmt = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
 
-let DATA, TL, anims = [], counters = [];
+let DATA, TL, anims = [], counters = [], photos = [];
 
 // 画面を組み立てる（文字はすべて最初から置いて、フォントを先に読み込ませる）
 window.setup = async (data, tl) => {
@@ -120,15 +126,19 @@ window.setup = async (data, tl) => {
         <div class="c big2" data-at="1" data-pop><span>${esc(s.big2)}</span></div>
         <div class="c sub" data-at="1" data-delay=".55" data-pop><span>${esc(s.sub)}</span></div>`;
     } else if (s.type === "rank") {
-      el.innerHTML = `<div class="c badge" data-at="0" data-pop><span><small>第</small><b>${s.rank}</b><small>位</small></span></div>
-        <div class="c name${s.name.length === 1 ? " one" : ""}" data-at="0" data-delay=".3">${s.name.map(esc).join("<br>")}</div>
-        <div class="c num" data-at="1" data-pop><b>${fmt(s.value)}</b><small>倍</small></div>
-        <div class="track" data-at="1" data-fade><b></b></div>
-        <div class="c stat" data-at="1" data-delay=".35"><span>${esc(s.from)}<i></i>${esc(s.to)}</span></div>
-        <div class="c year" data-at="1" data-delay=".5">${esc(s.year)}</div>
-        <div class="c fact" data-at="2" data-pop><span>${esc(s.fact)}</span></div>`;
+      el.innerHTML = `<div class="photo" data-at="0" data-delay="-.1" data-fade><img src="${esc(s.photo)}" alt="" style="object-position:${esc(s.pos)}">
+          <div class="cred">${esc(s.credit || "")}</div></div>
+        <div class="loc" data-at="1" data-pop>${esc(s.loc)}</div>
+        <div class="badge" data-at="0" data-pop><span><small>第</small><b>${s.rank}</b><small>位</small></span></div>
+        <div class="c name" data-at="0" data-delay=".25"><span>${esc(s.name.join(" "))}</span></div>
+        <div class="c desc" data-at="1">${esc(s.desc)}</div>
+        <div class="c num" data-at="${s.numLine}" data-pop><b>${fmt(s.value)}</b><small>倍</small></div>
+        <div class="track" data-at="${s.numLine}" data-fade><b></b></div>
+        <div class="c stat" data-at="${s.numLine}" data-delay=".3"><span>${esc(s.from)}<i></i>${esc(s.to)}<em>${esc(s.year)}</em></span></div>
+        <div class="c fact" data-at="${s.numLine}" data-delay=".65" data-pop><span>${esc(s.fact)}</span></div>`;
+      photos.push({ img: el.querySelector(".photo img"), a: TL.scenes[si].start, b: TL.scenes[si].end });
       // 倍率の数字はカウントアップ、バーは1位を満タンとして伸ばす
-      const t0 = TL.scenes[si].lines[1].start - 0.08;
+      const t0 = TL.scenes[si].lines[s.numLine].start - 0.08;
       counters.push({ num: el.querySelector(".num b"), bar: el.querySelector(".track b"), v: s.value, t: t0 });
     } else {
       const rows = [...ranks].reverse();   // 1位から順に並べる
@@ -158,12 +168,16 @@ window.setup = async (data, tl) => {
       l.cap = c;
     });
   });
+  // 写真の読み込みを待つ
+  await Promise.all([...document.images].map(im => im.decode().catch(() => { throw new Error("photo failed: " + im.src); })));
   document.getElementById("bar").innerHTML = data.scenes.map(() => "<i><b></b></i>").join("");
   document.getElementById("credit").textContent = data.meta.credit;
   // 画面に出る文字に必要なフォントだけを待つ（使わないサブセットは読み込まれないので待たない）
   await document.fonts.ready;
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   await document.fonts.ready;
+  // 学校名は1行に収まるよう、長いものだけ文字を小さくする（フォント読み込み後に測る）
+  document.querySelectorAll(".rank .name").forEach(n => { let f = 92; while (n.firstChild.offsetWidth > 960 && f > 50) n.style.fontSize = (f -= 2) + "px"; });
 };
 
 // 時刻 t（秒）の1コマを描く
@@ -205,6 +219,9 @@ window.renderAt = t => {
     else if (a.slide) a.n.style.transform = `translateX(${(1 - backOut(p)) * 140}px)`;
     else a.n.style.transform = `translateY(${(1 - easeOut(p)) * 44}px)`;
   }
+
+  // 写真はシーンの間ゆっくりズームする
+  for (const ph of photos) ph.img.style.transform = `scale(${1.02 + 0.08 * clamp((t - ph.a) / (ph.b - ph.a))})`;
 
   // 倍率のカウントアップとバー
   for (const c of counters) {
