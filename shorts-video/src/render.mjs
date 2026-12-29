@@ -30,19 +30,20 @@ if (stills) {
   const dir = path.join(ROOT, "build/stills");
   fs.mkdirSync(dir, { recursive: true });
   const page = await openPage();
-  // 各シーンの終わり際（全要素が出そろった状態）と、切り替わりの途中を撮る
+  // 各シーンの終わり際（全要素が出そろった状態）と、数字が伸びている途中を撮る
   const times = tl.scenes.map(s => [s.id, s.lines.at(-1).end - 0.05]);
-  times.push(["x-transition", tl.scenes[1].end - 0.05], ["x-boat-mid", tl.scenes[1].lines[2].start + 0.15]);
+  times.push(["x-count-mid", tl.scenes[1].lines[1].start + 0.12], ["x-outro-end", tl.duration - 0.1]);
   for (const [name, t] of times) {
     await page.evaluate(x => window.renderAt(x), t);
     await page.screenshot({ path: path.join(dir, `${name}.png`) });
   }
-  // 文字のはみ出しチェック
-  const overflow = await page.evaluate(() => [...document.querySelectorAll(".row .v, .row .v2, .name, .cap span, .big, .t1, .t2, .cta span, .foot")]
-    .filter(n => { const r = n.getBoundingClientRect(); const p = n.closest(".vs, .head, #subs, .scene").getBoundingClientRect();
-                   return n.scrollWidth > n.clientWidth + 1 || r.width > 1000 || (n.closest(".vs") && r.right > p.right - 20); })
+  // 文字のはみ出しチェック（画面の左右 40px より外に出ていないか）
+  const overflow = await page.evaluate(() => [...document.querySelectorAll(".name, .num, .stat span, .fact span, .badge span, .big, .big2 span, .sub span, .tr .n, .cap span, .ttl")]
+    .filter(n => { const r = n.getBoundingClientRect(); return n.scrollWidth > n.clientWidth + 1 || r.width > 1000; })
     .map(n => n.textContent.trim().slice(0, 30)));
   console.log("overflow:", overflow.length ? overflow : "none");
+  const rowFit = await page.evaluate(() => [...document.querySelectorAll(".tr")].filter(r => r.querySelector(".n").scrollWidth > r.querySelector(".n").clientWidth + 1).map(r => r.textContent.trim()));
+  console.log("table rows clipped:", rowFit.length ? rowFit : "none");
   const capH = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".cap span")].map(n => n.getBoundingClientRect().height)));
   console.log("max caption height:", Math.round(capH));
 } else {
