@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サムネイル</title>
+<style>
+  @font-face { font-family: "MPR"; font-weight: 800; src: url("fonts/MPLUSRounded1c-800.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 900; src: url("fonts/MPLUSRounded1c-900.ttf"); }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; height: 100vh; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Shorts 用の縦サムネイル (1080x1920)。一覧で 4:5 や 1:1 に切られても読めるよう、要素は中央に寄せている。
+'use strict';
+const W = 1080, H = 1920;
+const C = { white: '#F5F7FF', muted: '#9FACDB', chip: '#1D2A66', chipLine: '#5A70C8', green: '#3FE08C', red: '#FF5766', yellow: '#FFD83D', ink: '#060A22' };
+const ctx = document.getElementById('c').getContext('2d');
+const F = (w, size) => `${w} ${size}px "MPR", "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", sans-serif`;
+
+// 大きさ・色の違う文字を 1 行に並べる (縁取りつき)
+function row(parts, cx, y, max = 980) {
+  let total = 0;
+  for (const p of parts) { ctx.font = F(p.w || 900, p.size); p.width = ctx.measureText(p.t).width; total += p.width; }
+  const fit = total > max ? max / total : 1;
+  let x = cx - total * fit / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  for (const pass of ['stroke', 'fill']) {
+    let px = x;
+    for (const p of parts) {
+      ctx.save(); ctx.font = F(p.w || 900, p.size * fit);
+      if (pass === 'stroke') { ctx.lineWidth = p.size * fit * 0.16; ctx.strokeStyle = C.ink; ctx.strokeText(p.t, px, y); }
+      else { if (p.glow) { ctx.shadowColor = p.glow; ctx.shadowBlur = 70; } ctx.fillStyle = p.color || C.white; ctx.fillText(p.t, px, y); }
+      ctx.restore(); px += p.width * fit;
+    }
+  }
+}
+
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0A1130'); g.addColorStop(1, '#13205C');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(160,180,255,0.06)';
+  for (let y = 40; y < H; y += 64) for (let x = 28 + ((y / 64) % 2) * 32; x < W; x += 64) { ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+  for (const [x, y, r, col] of [[540, 1210, 760, 'rgba(255,216,61,0.30)'], [300, 520, 620, 'rgba(70,110,255,0.25)']]) {
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+
+  row([{ t: '10', size: 230 }, { t: '人で', size: 150 }], 540, 500);
+  row([{ t: 'じゃんけん', size: 205 }], 540, 715);
+
+  ['グ', 'パ', 'チ', 'グ', 'チ', 'パ', 'パ', 'グ', 'チ', 'パ'].forEach((h, i) => {       // 手を出す 10 人
+    const x = 99 + i * 98, y = 815;
+    ctx.beginPath(); ctx.arc(x, y, 42, 0, 7); ctx.fillStyle = C.chip; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = C.chipLine; ctx.stroke();
+    ctx.font = F(900, 42); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(h, x, y + 2);
+  });
+
+  row([{ t: '1回で', size: 88 }, { t: '決着', size: 88, color: C.green }, { t: 'する確率', size: 88 }], 540, 985);
+  row([{ t: '？', size: 520, color: C.yellow, glow: 'rgba(255,216,61,0.6)' }, { t: '%', size: 330, color: C.yellow }], 520, 1440);
+
+  // 「約1.7%は間違い」のスタンプ
+  ctx.save(); ctx.translate(540, 1560); ctx.rotate(-0.045);
+  ctx.beginPath(); ctx.roundRect(-400, -70, 800, 140, 28); ctx.fillStyle = 'rgba(20,6,20,0.88)'; ctx.fill();
+  ctx.lineWidth = 9; ctx.strokeStyle = C.red; ctx.stroke();
+  ctx.font = F(900, 80); ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('1.7% は間違い！', 0, 4);
+  ctx.restore();
+}
+window.ready = Promise.all([800, 900].map(w => document.fonts.load(F(w, 100), '10人じゃんけん？%'))).then(draw);
+</script>
+</body>
+</html>

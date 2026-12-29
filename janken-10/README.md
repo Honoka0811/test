@@ -7,6 +7,7 @@
 | `output/janken10_shorts.mp4` | 完成動画(1080×1920 / 30fps / 約45秒 / H.264 + AAC) |
 | `output/description.txt` | タイトル案と概要欄テキスト(**VOICEVOX:ずんだもん** のクレジット入り) |
 | `output/subtitles_ja.srt` | 字幕ファイル(動画には焼き込み済み。YouTube の字幕用) |
+| `output/thumbnail.jpg` | サムネイル(1080×1920。`node thumbnail.js` で再生成、デザインは `thumbnail.html`) |
 
 ## 作り直す
 
