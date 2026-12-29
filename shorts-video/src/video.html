@@ -67,14 +67,14 @@
 
   /* 締め：ランキング一覧 */
   .outro .ttl { top: 196px; font-size: 76px; font-weight: 900; color: var(--accent); letter-spacing: .04em; }
-  .table { position: absolute; left: 60px; right: 60px; top: 318px; display: flex; flex-direction: column; gap: 10px; }
-  .tr { display: flex; align-items: center; height: 92px; border-radius: 24px; background: rgba(246,247,251,.96); color: var(--ink); padding: 0 30px 0 12px; }
-  .tr .r { flex: none; width: 70px; height: 70px; border-radius: 18px; background: var(--ink); color: var(--c); font-size: 46px; font-weight: 900; line-height: 68px; text-align: center; }
-  .tr .n { flex: 1; font-size: 44px; font-weight: 900; padding-left: 24px; white-space: nowrap; }
-  .tr .v { flex: none; font-size: 54px; font-weight: 900; font-feature-settings: "tnum"; }
+  .table { position: absolute; left: 60px; right: 60px; top: 312px; display: flex; flex-direction: column; gap: 8px; }
+  .tr { display: flex; align-items: center; height: 85px; border-radius: 24px; background: rgba(246,247,251,.96); color: var(--ink); padding: 0 30px 0 12px; }
+  .tr .r { flex: none; width: 66px; height: 66px; border-radius: 17px; background: var(--ink); color: var(--c); font-size: 42px; font-weight: 900; line-height: 64px; letter-spacing: -.04em; text-align: center; }
+  .tr .n { flex: 1; font-size: 42px; font-weight: 900; padding-left: 24px; white-space: nowrap; }
+  .tr .v { flex: none; font-size: 50px; font-weight: 900; font-feature-settings: "tnum"; }
   .tr .v small { font-size: 34px; margin-left: 2px; }
   .tr.top { background: #FFD23F; }
-  .outro .note { top: 1250px; font-size: 32px; font-weight: 500; opacity: .88; line-height: 1.6; }
+  .outro .note { top: 1262px; font-size: 32px; font-weight: 500; opacity: .88; line-height: 1.6; }
 
   /* 字幕 */
   #subs { position: absolute; left: 60px; right: 60px; top: 1400px; height: 240px; }
@@ -135,7 +135,7 @@ window.setup = async (data, tl) => {
       const t0 = TL.scenes[si].start + 0.15;
       el.innerHTML = `<div class="c ttl" data-at="0" data-delay="-.3">${esc(s.title)}</div>
         <div class="table">${rows.map((r, i) => `<div class="tr${r.rank === 1 ? " top" : ""}" style="--c:${r.accent}"
-            data-abs="${(t0 + (rows.length - 1 - i) * 0.09).toFixed(3)}" data-slide>
+            data-abs="${(t0 + (rows.length - 1 - i) * 0.08).toFixed(3)}" data-slide>
             <div class="r">${r.rank}</div><div class="n">${esc(r.short)}</div><div class="v">${r.value.toFixed(1)}<small>倍</small></div></div>`).join("")}</div>
         <div class="c note" data-at="1">※ ${esc(data.meta.note)}<br>ナレーション　${esc(data.meta.credit)}</div>`;
     }

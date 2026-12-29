@@ -18,9 +18,9 @@ ENGINE = "http://127.0.0.1:50021"
 SR = 48000
 
 LEAD_IN = 0.35      # 冒頭の無音
-LINE_GAP = 0.13     # 文と文の間
-SCENE_GAP = 0.32    # シーンの切り替わり
-TAIL = 1.15          # 最後の余韻
+LINE_GAP = 0.10     # 文と文の間
+SCENE_GAP = 0.27    # シーンの切り替わり
+TAIL = 1.05          # 最後の余韻
 
 # プロキシを通さずローカルのエンジンに直接つなぐ
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -37,7 +37,7 @@ def post(path, params, body=None):
 
 def synth(text, speaker):
     q = json.loads(post("/audio_query", {"text": text, "speaker": speaker}))
-    q["speedScale"] = 1.22
+    q["speedScale"] = 1.25
     q["intonationScale"] = 1.2
     q["prePhonemeLength"] = 0.03
     q["postPhonemeLength"] = 0.03
