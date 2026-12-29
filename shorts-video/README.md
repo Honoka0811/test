@@ -68,3 +68,9 @@ pip install numpy
 
 台本・順位・数字は `src/scenes.json`（`t` が字幕、`s` が読み上げ用テキスト）、
 見た目は `src/video.html`、BGM は `src/bgm.py` を編集します。
+
+## 投稿用の素材（`upload/`）
+
+- `upload/thumbnail.jpg` … サムネイル（1080×1920）。`node src/thumbnail.mjs` で作り直せます。
+- `upload/title.txt` … タイトル案
+- `upload/description.txt` … 説明文（ランキング、出典、VOICEVOX と写真のクレジット入り）
