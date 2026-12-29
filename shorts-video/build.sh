@@ -22,6 +22,6 @@ ffmpeg -hide_banner -loglevel error -y -i build/narration.wav -i build/bgm.wav -
   -map "[a]" build/mix.wav
 
 ffmpeg -hide_banner -loglevel error -y -framerate 30 -i build/frames/f%05d.jpg -i build/mix.wav \
-  -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -profile:v high -r 30 \
+  -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -profile:v high -r 30 \
   -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest out/semakimon-ranking-shorts.mp4
 echo "done: out/semakimon-ranking-shorts.mp4"
