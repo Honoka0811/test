@@ -2,6 +2,7 @@
 // 使い方: node src/render.mjs            … 全コマ
 //         node src/render.mjs --stills   … 確認用に各シーンの静止画だけ
 //         node src/render.mjs --patch    … 字幕の切り替わり付近のコマだけ撮り直す
+//         node src/render.mjs --scenes=nda,outro … 指定したシーンのコマだけ撮り直す
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -53,9 +54,14 @@ if (stills) {
   // --patch: 字幕の切り替わり付近のコマだけ撮り直す（字幕まわりを直したとき用）
   const patch = process.argv.includes("--patch");
   let list = Array.from({ length: total }, (_, f) => f);
+  // --scenes=nda,outro: 指定したシーンのコマだけ撮り直す（画面の文字だけ直したとき用）
+  const only = (process.argv.find(a => a.startsWith("--scenes=")) || "").slice(9).split(",").filter(Boolean);
   if (patch) {
     const starts = tl.scenes.flatMap(s => s.lines.map(l => l.start));
     list = list.filter(f => starts.some(st => f / fps > st - 0.25 && f / fps < st + 0.15));
+  } else if (only.length) {
+    const spans = tl.scenes.map((s, i) => [s.id, s.start - 0.8, (tl.scenes[i + 1] ? tl.scenes[i + 1].start : tl.duration) + 0.8]).filter(x => only.includes(x[0]));
+    list = list.filter(f => spans.some(x => f / fps >= x[1] && f / fps <= x[2]));
   } else {
     fs.rmSync(dir, { recursive: true, force: true });
   }
