@@ -223,7 +223,8 @@ window.renderAt = t => {
   DATA.scenes.forEach((s, i) => s.lines.forEach((l, li) => {
     const { start, end } = scenes[i].lines[li];
     const next = scenes[i].lines[li + 1];
-    const until = next ? next.start - 0.03 : end + 0.18;
+    // 次の字幕が出はじめる前に消し終える（字幕どうしが重ならないように）
+    const until = next ? Math.min(end + 0.18, next.start - 0.11) : end + 0.18;
     const pin = (t - (start - 0.05)) / 0.14, pout = (t - until) / 0.06;
     const o = t >= start - 0.05 && t < until + 0.06 ? clamp(pin * 1.6) * (1 - clamp(pout)) : 0;
     l.cap.style.opacity = o;

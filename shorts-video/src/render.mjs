@@ -1,6 +1,7 @@
 // video.html を1コマずつ撮影して build/frames/ に連番画像を書き出す。
 // 使い方: node src/render.mjs            … 全コマ
 //         node src/render.mjs --stills   … 確認用に各シーンの静止画だけ
+//         node src/render.mjs --patch    … 字幕の切り替わり付近のコマだけ撮り直す
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -48,19 +49,27 @@ if (stills) {
   console.log("max caption height:", Math.round(capH));
 } else {
   const dir = path.join(ROOT, "build/frames");
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
   const total = Math.round(tl.duration * fps);
+  // --patch: 字幕の切り替わり付近のコマだけ撮り直す（字幕まわりを直したとき用）
+  const patch = process.argv.includes("--patch");
+  let list = Array.from({ length: total }, (_, f) => f);
+  if (patch) {
+    const starts = tl.scenes.flatMap(s => s.lines.map(l => l.start));
+    list = list.filter(f => starts.some(st => f / fps > st - 0.25 && f / fps < st + 0.15));
+  } else {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(dir, { recursive: true });
   let next = 0, done = 0;
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     const page = await openPage();
-    while (next < total) {
-      const f = next++;
+    while (next < list.length) {
+      const f = list[next++];
       await page.evaluate(x => window.renderAt(x), f / fps);
       await page.screenshot({ path: path.join(dir, `f${String(f).padStart(5, "0")}.jpg`), type: "jpeg", quality: 95 });
       if (++done % 300 === 0) console.log(`${done}/${total}`);
     }
   }));
-  console.log(`rendered ${total} frames`);
+  console.log(`rendered ${list.length} frames`);
 }
 await browser.close();
