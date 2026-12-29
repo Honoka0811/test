@@ -5,7 +5,7 @@
 
 - 完成動画: `output/power_grid_balance.mp4`
 - 字幕ファイル: `output/subtitles_ja.srt`
-- サムネイル: `output/thumbnail.png`
+- アップロード用: `upload/`(サムネイル `thumbnail.jpg`(縦)・`thumbnail_16x9.jpg`(横)、タイトル案・説明文・タグをまとめた `metadata.md`)
 - ナレーション音声のみ: `output/narration.wav`
 
 ## 構成
@@ -44,6 +44,7 @@ python3 mix.py         # BGM を合成してミックス → output/power_grid_b
 - `capture.js` … Playwright(Chromium)で1フレームずつ撮影し、ffmpeg(libx264)で mp4 化。`node capture.js --frames 10,30,60 dir` で確認用の静止画だけ書き出せる
 - `bgm.py` … BGM(Cメジャー、104BPM。マリンバ風アルペジオ + パッド + ベース + 軽いパーカッション + メロディ)を numpy だけで合成
 - `mix.py` … ナレーション中は BGM を自動で下げて(ダッキング)ミックスし、-14 LUFS に正規化してステレオ AAC で動画に合成
+- `thumbnail.html` / `make_thumbnail.js` … サムネイル(縦 1080×1920、横 1280×720)を描いて `upload/` に書き出す(`node make_thumbnail.js`)
 - `build_map.py` … Natural Earth の都道府県ポリゴンから電力エリア別の地図データ `map_data.js` を生成(生成済みを同梱)
 
 必要なもの: Node.js + `playwright`(Chromium)、`ffmpeg`、Python 3 + `numpy`、起動済みの VOICEVOX エンジン。
