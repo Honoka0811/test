@@ -22,6 +22,7 @@ function track(t, init, steps) {
 // ---------- 寸法(前作と同じ) ----------
 const ZS = .82;                                   // 高さの縮尺
 const NW = 4, SEL = 2, PB = 1.15, BLY = [.6, .6 + PB, .6 + 2 * PB], DY = PB / 3, PY = .46;
+const LIFT = .34;                                  // ビット線を持ち上げて見せるときの高さ
 const HC = 2.4, ZP = .6, ZC = .68, RC = .28, LZ0 = .04, LZ1 = .24, BITS = [1, 0, 1];
 const E0 = -.35, E1 = 4.4, E2 = 5.8, ZBASE = -.72, ZBOT = -.86, WZ0 = -.56, WZ1 = -.15, WW = .14, OXW = .045;
 const islands = [], cells = [];
@@ -149,7 +150,13 @@ cells.forEach(q => {
 // --- ビット線: シリコンの表面すれすれを走る。島の中央でだけ短い接点で下とつながる。上と横は絶縁膜 ---
 const blMesh = [];
 BLY.forEach((y, n) => {
-  islands.filter(q => q.n === n).forEach(q => reg(box(q.cx - .08, q.cx + .08, y - .08, y + .08, 0, LZ0 + .01, lam('#3E8CB3')), 'foot', { n, isl: q }));
+  islands.filter(q => q.n === n).forEach(q => reg(box(q.cx - .09, q.cx + .09, y - .09, y + .09, -.07, LZ0 + .01, lam('#3E8CB3')), 'foot', { n, isl: q }));
+  if (n === 1) {                                   // ビット線の下の絶縁膜(足のある場所だけ途切れる)。持ち上げたときに見せる
+    const xs = [-.1, ...islands.filter(q => q.n === n).map(q => q.cx).sort((a, b) => a - b).flatMap(cx => [cx - .16, cx + .16]), 4.95];
+    for (let i = 0; i < xs.length; i += 2) if (xs[i + 1] - xs[i] > .05) {
+      const m = reg(box(xs[i], xs[i + 1], y - .12, y + .12, .002, LZ0 - .008, lam('#DCE6F7', { transparent: true, opacity: 1, depthWrite: false })), 'under', { n }); m.renderOrder = 3;
+    }
+  }
   blMesh[n] = reg(box(-.1, 4.95, y - .11, y + .11, LZ0, LZ1, lam(C.bl)), 'bl', { n });
   const ins = reg(box(-.1, 4.95, y - .17, y + .17, .012, ZP - .07, glass('#C7D3EA', .16, .6)), 'ins', { n }); ins.renderOrder = 3;
 });
@@ -210,9 +217,13 @@ const KEYS = [
   [ct('tour', 13) + .5, 166, 24, 50, [2.5, 2.6, -.1], 760],
   [ct('tour', 14) + .9, 186, 56, 50, [...CEN, 0], 780],
   [ct('unit', 0) + .3, 202, 50, 48, [2.6, 2.2, 0], 780],
-  [ct('unit', 2) + .3, 222, 32, 31, [FX, FY, .5], 780],
-  [ct('unit', 5) + .3, 244, 27, 28, [FX, FY - .2, .2], 770],
-  [ct('unit', 7) + .5, 256, 30, 30, [FX, FY - .2, .5], 780],
+  [ct('unit', 2) + .5, 236, 20, 16, [FX, FY, .22], 800],
+  [ct('unit', 3) + .7, 243, 16, 12.5, [FX, FY, .2], 800],
+  [ct('unit', 5) + .5, 250, 16, 12.5, [FX, FY, .2], 800],
+  [ct('unit', 6) + .7, 254, 18, 14, [FX, FY, .2], 800],
+  [ct('unit', 8) + 1.0, 250, 22, 18, [FX, FY, .22], 790],
+  [ct('unit', 10) + .2, 244, 27, 28, [FX, FY - .2, .2], 770],
+  [ct('unit', 12) + .9, 256, 30, 30, [FX, FY - .2, .5], 780],
   [ct('switch', 0) + .6, 264, 15, 15, [XW + .15, yI(XW), -.2], 790],
   [ct('switch', 3) + .5, 270, 12, 14, [XW + .1, yI(XW), -.2], 790],
   [ct('switch', 6) + .5, 277, 13, 14, [XW + .1, yI(XW), -.2], 790],
@@ -269,7 +280,9 @@ function look(t) {
   L.capDim = lerp(1, .35, up(t, ct('tour', 4) - .2, .7) * (1 - tBL) );                       // 足元を見るあいだ、キャパシタは控えめに
   L.blA = lerp(1, .22, tWL * (1 - tEnd));
   L.ins = win(t, ct('tour', 9) - .2, ct('tour', 11) - .1, .5);                              // ビット線を包む絶縁膜
-  L.insF = win(t, ct('unit', 2) - .1, ct('unit', 5), .5);
+  L.insF = 0;
+  L.lift = eio(seg(t, ct('unit', 2) + .15, 1.0)) * (1 - eio(seg(t, ct('unit', 6) + .1, 1.0)));       // ビット線を持ち上げて、足と接点を見せる
+  L.liftV = win(t, ct('unit', 2) - .3, ct('unit', 9) - .2, .6);                              // そのあいだ、柱とキャパシタを控えめに
   L.wlA = lerp(1, .5, tIS * (1 - tEnd));
   L.islHot = win(t, ct('tour', 14), st('unit') + .4, .4);
   L.blHot = win(t, ct('tour', 7), ct('tour', 9), .4);
@@ -315,6 +328,12 @@ function update3D(t) {
       case 'bl': case 'foot': {
         const mine = u.n === 1;
         op(m, (mine ? 1 : nf) * L.blA);
+        if (m.userData.y0 === undefined) m.userData.y0 = m.position.y;
+        m.position.y = m.userData.y0 + (mine ? LIFT * L.lift * ZS : 0);
+        if (u.kind === 'foot' && mine) {
+          const k = L.liftV * (.75 + .25 * Math.sin(t * 7));
+          m.material.color.copy(mixHex('#3E8CB3', '#BDF0FF', k)); m.material.emissive.copy(mixHex('#000000', '#2F86B8', k));
+        }
         if (u.kind === 'bl') {
           const v = mine ? bl : (row > 0 ? lerp(.5, 1, row) : .5), k = mine ? L.volt : row;
           const c = v < .5 ? mixHex('#2B5F86', C.bl, v / .5) : mixHex(C.bl, '#C4ECFF', (v - .5) / .5);
@@ -324,9 +343,10 @@ function update3D(t) {
         break;
       }
       case 'ins': op(m, u.n === 1 ? Math.max(L.ins, L.insF) : L.ins); break;
-      case 'pillar': case 'pad': op(m, (foc ? 1 : nf) * L.upper); break;
+      case 'under': op(m, L.lift * lerp(.5, .9, win(t, ct('unit', 4), ct('unit', 6), .4) * (.7 + .3 * Math.sin(t * 7)))); break;
+      case 'pillar': case 'pad': op(m, (foc ? lerp(1, .3, L.liftV) : nf) * L.upper); break;
       case 'cap': m.scale.y = capK; op(m, (1 - L.xray) * (foc ? 1 : nf)); break;
-      case 'capg': m.scale.y = capK; op(m, L.xray * (foc ? lerp(1, .16, L.cut) : lerp(1, .035, L.unit)) * L.upper * L.capDim * (q === B ? lerp(1, .45, L.unit) : 1)); break;
+      case 'capg': m.scale.y = capK; op(m, L.xray * (foc ? lerp(1, .16, Math.max(L.cut, L.liftV)) : lerp(1, .035, L.unit)) * L.upper * L.capDim * (q === B ? lerp(1, .45, L.unit) : 1)); break;
       case 'chg': {
         const lv = q === A ? vCELL(t) : (q.wl === SEL ? q.b * vROW(t) : q.b);
         m.scale.y = Math.max(.001, lv) * capK;
@@ -459,13 +479,29 @@ function overlay(t, L, s, lt) {
   }
   if (id === 'unit') {
     header('つくり', '島ひとつ ＝ セル2個', null, lt);
-    tag3('ビット線への接点', [FX, FY, LZ0], 40, -170, C.bl, win(t, c(2), c(5), .35));
-    tag3('柱 → キャパシタ', [A.x, A.py, ZP * .6], -180, -30, C.plug, win(t, c(3), c(5), .35));
-    tag3('柱 → キャパシタ', [B.x, B.py, ZP * .6], -200, -40, C.plug, win(t, c(3) + .25, c(5), .35));
-    tag3('ワード線', [XW, yI(XW) - .9, WZ1], -190, 130, C.amber, win(t, c(6) - .2, c(7) + .2, .35));
-    tag3('ワード線', [XW + 1, yI(XW + 1) - .9, WZ1], 150, 110, C.amber, win(t, c(6), c(7) + .2, .35));
-    tag3('セル A', capTop(A), -60, -60, C.charge, win(t, c(8) - .2, s.start + s.dur, .35), 32);
-    tag3('セル B', capTop(B), 60, -60, C.charge, win(t, c(8), s.start + s.dur, .35), 32);
+    {                                              // ビット線を持ち上げて、足と接点を見せる
+      const zf = -.07 + LIFT * L.lift, col = '#9FE8FF', aM = win(t, c(3) - .3, c(9) - .2, .4);
+      const sq = pj([[FX - .13, FY - .13, 0], [FX + .13, FY - .13, 0], [FX + .13, FY + .13, 0], [FX - .13, FY + .13, 0], [FX - .13, FY - .13, 0]]);
+      glowPoly(sq, col, 4, aM * (.7 + .3 * Math.sin(t * 7)));
+      if (L.lift > .04) glowPoly(pj([[FX, FY - .09, 0], [FX, FY - .09, Math.max(0, zf)]]), col, 3.5, aM * L.lift, [7, 8], -t * 30);
+      if (L.lift > .04) {                           // 足の輪郭を光らせる
+        const z1 = zf + .12, a = aM * L.lift * (.75 + .25 * Math.sin(t * 7));
+        glowPoly(pj([[FX - .09, FY - .09, zf], [FX + .09, FY - .09, zf], [FX + .09, FY - .09, z1], [FX - .09, FY - .09, z1], [FX - .09, FY - .09, zf]]), '#F1FCFF', 3.5, a);
+      }
+      tag3('ビット線', [FX - .8, FY - .11, LZ0 + .1 + LIFT * L.lift], -30, -120, C.bl, win(t, c(2) + .2, c(6), .35));
+      tag3('ビット線の足', [FX, FY - .09, zf + .05], -190, 30, col, win(t, c(3), c(6), .35));
+      tag3('絶縁膜(足のない場所)', [FX + .8, FY - .12, .02], 60, 190, '#DCE6F7', win(t, c(4), c(6) + .3, .35));
+      tag3('島の中央', [FX - .13, FY - .13, 0], -210, 120, C.ox, win(t, c(3) + .5, c(4), .35));
+      const tl = c(6) + 1.05, fl = win(t, tl, tl + 1.1, .25), p0 = P(FX, FY - .09, 0);
+      if (fl > 0) { sparkle(p0[0], p0[1], 60 + 50 * seg(t, tl, 1.1), '#EAFBFF', fl); }
+      tag3('接点：ここだけ島に触れる', [FX, FY - .09, .01], -40, 170, col, win(t, c(7), c(9) - .1, .35));
+    }
+    tag3('柱 → キャパシタ', [A.x, A.py, ZP * .6], -180, -30, C.plug, win(t, c(9), c(11), .35));
+    tag3('柱 → キャパシタ', [B.x, B.py, ZP * .6], -200, -40, C.plug, win(t, c(9) + .25, c(11), .35));
+    tag3('ワード線', [XW, yI(XW) - .9, WZ1], -190, 130, C.amber, win(t, c(11) - .2, c(13), .35));
+    tag3('ワード線', [XW + 1, yI(XW + 1) - .9, WZ1], 150, 110, C.amber, win(t, c(11), c(13), .35));
+    tag3('セル A', capTop(A), -60, -60, C.charge, win(t, c(14) - .2, s.start + s.dur, .35), 32);
+    tag3('セル B', capTop(B), 60, -60, C.charge, win(t, c(14), s.start + s.dur, .35), 32);
   }
   if (id === 'switch') {
     header('スイッチ', 'ワード線が道を開閉する', null, lt);
@@ -617,7 +653,7 @@ function thumb(kind) {
     T('どう動く？', 540, 652, { size: 150, w: 900, align: 'center' });
     rr(150, 692, 780, 8, 4, C.amber);
     T('書く・ためる・読む・書き戻す', 540, 1560, { size: 62, w: 900, color: C.amber, align: 'center' });
-    T('セルの中の動きを 2分半で図解', 540, 1640, { size: 40, w: 700, color: C.ink2, align: 'center' });
+    T('セルの中の動きを 3分で図解', 540, 1640, { size: 40, w: 700, color: C.ink2, align: 'center' });
     T('半導体ざっくり解説 ｜ VOICEVOX:四国めたん', 540, 1716, { size: 28, w: 700, color: C.ink3, align: 'center' });
   } else {
     pill('斜視図でぐるっと一周', 96, 150, 44, false);
