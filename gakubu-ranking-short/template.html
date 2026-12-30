@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>学部ランキング ショート動画</title>
+<style>
+@font-face { font-family: "MPR"; font-weight: 800; src: url(".cache/fonts/MPLUSRounded1c-ExtraBold.ttf"); }
+@font-face { font-family: "MPR"; font-weight: 900; src: url(".cache/fonts/MPLUSRounded1c-Black.ttf"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0f24; }
+body { font-family: "MPR", sans-serif; font-weight: 900; color: #fff; }
+#stage { position: absolute; inset: 0; overflow: hidden; --c1: #ffe066; --c2: #f59e0b; }
+#bg { position: absolute; inset: 0; background: linear-gradient(170deg, #0b1130 0%, #131a4a 45%, #1d1150 100%); }
+.blob { position: absolute; width: 1300px; height: 1300px; border-radius: 50%; opacity: .55; }
+#blob1 { background: radial-gradient(circle, var(--c1) 0%, transparent 62%); opacity: .34; }
+#blob2 { background: radial-gradient(circle, var(--c2) 0%, transparent 62%); opacity: .42; }
+#dotsbg { position: absolute; inset: -80px; background-image: radial-gradient(rgba(255,255,255,.10) 3px, transparent 3.5px); background-size: 72px 72px; }
+#vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(4,6,20,.72) 100%); }
+#burst { position: absolute; left: 540px; top: 520px; width: 2600px; height: 2600px; margin: -1300px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,224,102,.20) 0deg 9deg, transparent 9deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 5%, transparent 62%); opacity: 0; }
+
+/* ヘッダー */
+#header { position: absolute; top: 150px; left: 0; right: 0; text-align: center; }
+#header span { display: inline-block; padding: 14px 40px 16px; border-radius: 999px; font-size: 44px; letter-spacing: 1px;
+  background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.28); }
+#header b { color: #ffe14d; }
+#steps { position: absolute; top: 250px; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
+.step { width: 62px; height: 62px; border-radius: 50%; font-size: 34px; line-height: 56px; text-align: center;
+  border: 4px solid rgba(255,255,255,.32); color: rgba(255,255,255,.45); }
+.step.done { background: rgba(255,255,255,.22); color: #fff; border-color: transparent; line-height: 62px; }
+.step.now { background: linear-gradient(160deg, var(--c1), var(--c2)); color: #10142e; border-color: transparent; line-height: 62px; transform: scale(1.22); }
+
+/* シーン共通 */
+.scene { position: absolute; left: 0; right: 0; top: 0; height: 1340px; opacity: 0; }
+
+/* フック */
+#q { position: absolute; top: 500px; left: 0; right: 0; text-align: center; }
+#q .l1 { font-size: 96px; }
+#q .l2 { font-size: 104px; margin-top: 26px; }
+#q .l3 { font-size: 280px; line-height: 1.1; margin-top: 10px; color: #ffe14d; text-shadow: 0 12px 0 #b45309, 0 24px 50px rgba(0,0,0,.5); }
+#q .yen { position: absolute; font-size: 150px; color: rgba(255,225,77,.9); text-shadow: 0 8px 0 #b45309; }
+#ttl { position: absolute; top: 400px; left: 0; right: 0; text-align: center; }
+#ttl .t1 { font-size: 100px; }
+#ttl .t2 { font-size: 138px; line-height: 1.2; margin-top: 8px; background: linear-gradient(180deg, #fff6c2, #ffd21f 55%, #ff9d00);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 10px 0 rgba(0,0,0,.35)); }
+#ttl .t3 { display: inline-block; margin-top: 50px; font-size: 330px; line-height: 1; padding: 20px 60px 34px; border-radius: 60px;
+  background: linear-gradient(160deg, #ff5d7a, #ff2d55 55%, #c9184a); box-shadow: 0 22px 0 #7a0e2c, 0 50px 80px rgba(0,0,0,.5); letter-spacing: -6px; }
+#ttl .t3 small { font-size: 190px; letter-spacing: 0; margin-right: 12px; }
+
+/* 順位 */
+.rank .col { position: absolute; top: 326px; left: 60px; right: 60px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.badge { display: flex; align-items: baseline; justify-content: center; height: 214px; position: relative; flex: none; }
+.badge .dai, .badge .i { font-size: 88px; }
+.badge .num { font-size: 250px; line-height: 214px; margin: 0 10px; background: linear-gradient(170deg, #fff 0%, var(--c1) 38%, var(--c2) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 12px 0 rgba(0,0,0,.4)); }
+.crown { position: absolute; top: -26px; left: 50%; width: 136px; margin-left: -128px; transform: rotate(-16deg); z-index: 2; }
+.name { margin-top: 16px; text-align: center; line-height: 1.14; word-break: keep-all; text-shadow: 0 8px 0 rgba(0,0,0,.35); flex: none;
+  display: flex; align-items: center; justify-content: center; position: relative; }
+.name .txt { position: relative; }
+.name .hide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 150px; color: #ffe14d; }
+.income { margin-top: 28px; width: 960px; flex: none; padding: 18px 20px 20px; border-radius: 44px; text-align: center;
+  background: rgba(8,12,36,.62); border: 4px solid rgba(255,255,255,.2); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.income .lbl { font-size: 38px; font-weight: 800; color: rgba(255,255,255,.82); }
+.income .lbl small { font-size: 30px; opacity: .75; margin-left: 10px; }
+.income .row { display: inline-flex; align-items: baseline; white-space: nowrap; transform-origin: 50% 60%; margin-top: 2px; }
+.income .sm { font-size: 70px; }
+.income .dig { font-size: 152px; line-height: 164px; letter-spacing: -4px; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff9d6, #ffd21f 50%, #ff9d00); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 8px 0 rgba(0,0,0,.4)); }
+.income .til { font-size: 96px; margin: 0 6px; color: #ffd21f; }
+.points { margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; flex: none; }
+.pt { display: flex; align-items: center; gap: 18px; padding: 10px 36px 12px 18px; border-radius: 999px; font-size: 46px; white-space: nowrap;
+  background: #fff; color: #10142e; box-shadow: 0 10px 0 rgba(0,0,0,.28); transform-origin: 50% 50%; }
+.pt .ic { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 38px; flex: none; }
+.pt.good .ic { background: #10b981; }
+.pt.warn .ic { background: #f43f5e; }
+
+/* まとめ */
+#outro .o0 { position: absolute; top: 340px; left: 0; right: 0; text-align: center; font-size: 84px; }
+#outro .o0 b { color: #ff6b8a; }
+#outro .vs { position: absolute; top: 500px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 26px; }
+#outro .vs .a { font-size: 104px; padding: 16px 40px 20px; border-radius: 36px; background: rgba(255,255,255,.14); color: rgba(255,255,255,.75); border: 4px solid rgba(255,255,255,.25); }
+#outro .vs .lt { font-size: 150px; color: #ffe14d; }
+#outro .vs .b { font-size: 112px; line-height: 1.12; padding: 20px 44px 26px; border-radius: 40px; color: #10142e; text-align: center;
+  background: linear-gradient(160deg, #fff3a6, #ffd21f 55%, #ff9d00); box-shadow: 0 14px 0 #8a4b00, 0 30px 60px rgba(0,0,0,.45); }
+#outro .sub { position: absolute; top: 800px; left: 0; right: 0; text-align: center; font-size: 62px; }
+#outro .sub b { color: #ffe14d; }
+#recap { position: absolute; top: 905px; left: 80px; right: 80px; padding: 16px 30px 12px; border-radius: 40px; background: rgba(8,12,36,.66); border: 4px solid rgba(255,255,255,.2); }
+#recap .r { display: flex; align-items: center; gap: 22px; height: 68px; font-size: 44px; }
+#recap .r .n { width: 100px; height: 52px; border-radius: 999px; text-align: center; line-height: 50px; font-size: 36px; color: #10142e; flex: none; }
+#recap .r .m { margin-left: auto; font-size: 38px; color: #ffe14d; }
+#note { position: absolute; top: 1280px; left: 0; right: 0; text-align: center; font-size: 28px; font-weight: 800; color: rgba(255,255,255,.7); }
+
+/* 字幕 */
+#cap { position: absolute; left: 30px; right: 30px; top: 1350px; height: 190px; display: flex; align-items: center; justify-content: center; text-align: center; }
+#cap .in { font-size: 66px; line-height: 1.28; -webkit-text-stroke: 16px #0a0f24; paint-order: stroke fill; letter-spacing: 1px; }
+#cap b { color: #ffe14d; font-weight: 900; }
+
+/* 話者クレジット */
+#voice { position: absolute; top: 1552px; left: 0; right: 0; display: flex; justify-content: center; }
+#voice .pill { display: flex; align-items: center; gap: 16px; padding: 10px 28px 12px 20px; border-radius: 999px; background: rgba(8,12,36,.6); border: 3px solid rgba(134,239,172,.55);
+  font-size: 30px; font-weight: 800; color: #d1fae5; }
+#voice .bars { display: flex; align-items: center; gap: 5px; height: 40px; }
+#voice .bars i { display: block; width: 8px; height: 40px; border-radius: 4px; background: #4ade80; transform-origin: 50% 50%; }
+
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.conf { position: absolute; top: 0; left: 0; width: 26px; height: 16px; border-radius: 4px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div class="blob" id="blob1"></div>
+  <div class="blob" id="blob2"></div>
+  <div id="dotsbg"></div>
+  <div id="burst"></div>
+  <div id="vig"></div>
+
+  <div id="header"><span>入ると得する<b>学部ランキング</b> TOP5</span></div>
+  <div id="steps"></div>
+
+  <div class="scene" id="hook">
+    <div id="q">
+      <div class="l1"><span style="color:#ffe14d">年収</span>で選ぶなら</div>
+      <div class="l2">どの学部が</div>
+      <div class="l3">最強？</div>
+      <div class="yen" style="left:70px; top:-190px">¥</div>
+      <div class="yen" style="right:70px; top:660px">¥</div>
+    </div>
+    <div id="ttl">
+      <div class="t1">入ると得する</div>
+      <div class="t2">学部ランキング</div>
+      <div class="t3"><small>TOP</small>5</div>
+    </div>
+  </div>
+
+  <div id="ranks"></div>
+
+  <div class="scene" id="outro">
+    <div class="o0">ただし、<b>医学部以外</b>は…</div>
+    <div class="vs"><div class="a">学部</div><div class="lt">＜</div><div class="b">大学の<br>ランク</div></div>
+    <div class="sub">のほうが<b>年収に効く</b>！</div>
+    <div id="recap"></div>
+    <div id="note">※年収は厚労省「賃金構造基本統計調査」などに基づく概算</div>
+  </div>
+
+  <div id="confetti"></div>
+  <div id="cap"><div class="in"></div></div>
+  <div id="voice"><div class="pill"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div>VOICEVOX:ずんだもん</div></div>
+  <div id="flash"></div>
+</div>
+
+<script>
+// render.js が window.SCRIPT (script.json) と window.TL (timeline.json) を注入してから init() を呼ぶ
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+const easeBack = p => { p = clamp(p); const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, p) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p))).join(",")})`; };
+let S = [], rand;
+
+function seeded(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+
+function pop(el, t, t0, dur = 0.42, from = 0.3) {
+  const p = (t - t0) / dur;
+  el.style.opacity = clamp((t - t0) / 0.1);
+  el.style.transform = `scale(${lerp(from, 1, easeBack(p))})`;
+}
+function rise(el, t, t0, dy = 60, dur = 0.35) {
+  const p = easeOut((t - t0) / dur);
+  el.style.opacity = clamp((t - t0) / 0.15);
+  el.style.transform = `translateY(${(1 - p) * dy}px)`;
+}
+
+function init() {
+  const sc = window.SCRIPT.scenes, tl = window.TL.scenes;
+  rand = seeded(42);
+  const ranksEl = $("#ranks"), steps = $("#steps");
+  sc.forEach((s, i) => {
+    const t = tl[i];
+    const cue = {};
+    t.chunks.forEach(c => { if (c.cue) cue[c.cue] = c.start; });
+    const LEAD = 0.2;
+    const o = { ...s, start: i ? t.start - LEAD : 0, end: tl[i + 1] ? tl[i + 1].start - LEAD : t.end, chunks: t.chunks, cue, colors: s.colors || ["#ffe066", "#ff5d7a"] };
+    if (s.type === "rank") {
+      const plain = s.name.replace(/<[^>]+>/g, "");
+      const fs = plain.length <= 3 ? 200 : plain.length <= 6 ? 150 : 124;
+      const el = document.createElement("div");
+      el.className = "scene rank"; el.id = s.id;
+      el.innerHTML = `<div class="col">
+        <div class="badge">${s.rank === 1 ? `<svg class="crown" viewBox="0 0 240 130"><path d="M20 118 L6 34 L70 76 L120 8 L170 76 L234 34 L220 118 Z" fill="#ffd21f" stroke="#8a4b00" stroke-width="8" stroke-linejoin="round"/><circle cx="120" cy="8" r="10" fill="#ff5d7a"/><circle cx="6" cy="34" r="9" fill="#ff5d7a"/><circle cx="234" cy="34" r="9" fill="#ff5d7a"/></svg>` : ""}
+          <span class="dai">第</span><span class="num">${s.rank}</span><span class="i">位</span></div>
+        <div class="name" style="font-size:${fs}px"><div class="txt">${s.name}</div>${s.rank === 1 ? `<div class="hide">？？？</div>` : ""}</div>
+        <div class="income"><div class="lbl">${s.incomeLabel}<small>(概算)</small></div>
+          <div class="row">${s.approx ? `<span class="sm">約</span>` : ""}<span class="dig lo">${s.lo}</span>${s.hi ? `<span class="til">〜</span><span class="dig hi">${s.hi}</span>` : ""}<span class="sm">万円</span></div></div>
+        <div class="points">${s.points.map(p => `<div class="pt ${p.kind}"><span class="ic">${p.kind === "good" ? "○" : "！"}</span>${p.text}</div>`).join("")}</div>
+      </div>`;
+      ranksEl.appendChild(el);
+      o.el = el;
+      // 年収の行をカード幅に収める
+      const row = $(".row", el); o.rowScale = Math.min(1, 900 / row.scrollWidth);
+      row.style.transform = `scale(${o.rowScale})`;
+      if (o.rowScale < 1) row.style.margin = `${-(1 - o.rowScale) * 80}px ${-(1 - o.rowScale) * row.scrollWidth / 2}px`;
+      $$(".pt", el).forEach(p => { const w = p.scrollWidth; if (w > 940) p.style.fontSize = Math.floor(46 * 940 / w) + "px"; });
+      const st = document.createElement("div"); st.className = "step"; st.textContent = s.rank; steps.appendChild(st); o.step = st;
+    } else {
+      o.el = document.getElementById(s.id);
+    }
+    S.push(o);
+  });
+  // まとめ表
+  const ranks = S.filter(s => s.type === "rank").sort((a, b) => a.rank - b.rank);
+  $("#recap").innerHTML = ranks.map(s => `<div class="r"><span class="n" style="background:linear-gradient(160deg,${s.colors[0]},${s.colors[1]})">${s.rank}位</span>${s.name.replace(/<[^>]+>/g, "")}<span class="m">${s.approx ? "約" : ""}${s.lo}${s.hi ? "〜" + s.hi : ""}万円</span></div>`).join("");
+  // 紙吹雪
+  const cf = $("#confetti"), cols = ["#ffd21f", "#ff5d7a", "#4da3ff", "#2dd4a7", "#fff", "#b18cff"];
+  window.CONF = [];
+  for (let i = 0; i < 90; i++) {
+    const d = document.createElement("div"); d.className = "conf"; d.style.background = cols[i % cols.length]; cf.appendChild(d);
+    const ang = -Math.PI / 2 + (rand() - 0.5) * 2.4, sp = 900 + rand() * 1500;
+    window.CONF.push({ d, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, rot: rand() * 360, vr: (rand() - 0.5) * 900, sz: 0.7 + rand() * 0.9 });
+  }
+  return document.fonts.ready.then(() => true);
+}
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function renderAt(t) {
+  const stage = $("#stage");
+  // 現在のシーン
+  let ci = S.findIndex(s => t < s.end); if (ci < 0) ci = S.length - 1;
+  const cur = S[ci], prev = S[ci - 1];
+  const TR = 0.28; // シーン切り替えの長さ
+  // 背景色
+  const pc = clamp((t - cur.start) / 0.5);
+  const c1 = prev ? mix(prev.colors[0], cur.colors[0], pc) : cur.colors[0];
+  const c2 = prev ? mix(prev.colors[1], cur.colors[1], pc) : cur.colors[1];
+  stage.style.setProperty("--c1", c1); stage.style.setProperty("--c2", c2);
+  $("#blob1").style.transform = `translate(${-520 + Math.sin(t * 0.5) * 140}px, ${-480 + Math.cos(t * 0.37) * 120}px)`;
+  $("#blob2").style.transform = `translate(${360 + Math.cos(t * 0.43) * 150}px, ${880 + Math.sin(t * 0.31) * 140}px)`;
+  $("#dotsbg").style.transform = `translate(${-(t * 18) % 72}px, ${-(t * 26) % 72}px)`;
+
+  // シーンの出入り
+  S.forEach((s, i) => {
+    const el = s.el;
+    const tin = i === 0 ? 1 : easeOut((t - s.start) / TR);
+    const tout = i === S.length - 1 ? 0 : easeOut((t - s.end) / TR);
+    const vis = t >= s.start - 0.001 && t < s.end + TR;
+    el.style.opacity = vis ? (i === ci ? tin : 1 - tout) : 0;
+    el.style.transform = vis ? `translateX(${i === ci ? (1 - tin) * 110 : -tout * 110}px)` : "none";
+    el.style.visibility = vis ? "visible" : "hidden";
+  });
+
+  // ヘッダーと順位ステップ
+  const hk = S[0];
+  const hIn = easeOut((t - hk.end) / 0.4);
+  $("#header").style.opacity = hIn; $("#header").style.transform = `translateY(${(1 - hIn) * -60}px)`;
+  $("#steps").style.opacity = hIn;
+  S.forEach(s => { if (s.step) s.step.className = "step" + (t >= s.end ? " done" : t >= s.start ? " now" : ""); });
+
+  let flash = 0, burst = 0;
+
+  // ---- フック
+  if (cur.type === "hook") {
+    const tt = cur.cue.title, t5 = cur.cue.top5, c0 = cur.chunks[0].start, c1s = cur.chunks[1].start;
+    const q = $("#q"), ttl = $("#ttl");
+    const qOut = easeOut((t - (tt - 0.12)) / 0.22);
+    q.style.opacity = 1 - qOut; q.style.transform = `scale(${1 + qOut * 0.25})`;
+    rise($(".l1", q), t, c0 - 0.25, 70);
+    rise($(".l2", q), t, c1s - 0.05, 70);
+    pop($(".l3", q), t, c1s + 0.35, 0.45);
+    $$(".yen", q).forEach((y, k) => { y.style.opacity = clamp((t - c0) / 0.3) * 0.9; y.style.transform = `translateY(${Math.sin(t * 3 + k * 2) * 22}px) rotate(${Math.sin(t * 2 + k) * 14}deg)`; });
+    ttl.style.opacity = clamp((t - tt + 0.05) / 0.1);
+    rise($(".t1", ttl), t, tt - 0.05, 80);
+    pop($(".t2", ttl), t, tt + 0.25, 0.45, 0.5);
+    const t3 = $(".t3", ttl);
+    pop(t3, t, t5, 0.5, 2.4);
+    t3.style.transform += ` rotate(${-5 + Math.sin((t - t5) * 5) * 1.2}deg)`;
+    flash = Math.max(flash, 0.55 * (1 - clamp((t - t5) / 0.3)) * (t >= t5));
+    burst = clamp((t - t5) / 0.3) * 0.9;
+    $("#burst").style.top = "1010px";
+  }
+
+  // ---- 順位
+  if (cur.type === "rank") {
+    const el = cur.el, tn = cur.cue.name, ti = cur.cue.income;
+    const badge = $(".badge", el), name = $(".name", el), txt = $(".name .txt", el), inc = $(".income", el);
+    pop(badge, t, cur.start + 0.05, 0.5, 0.2);
+    const beat = 1 + 0.025 * Math.sin(t * Math.PI * 2 * window.TL.bpm / 60);
+    badge.style.transform += ` scale(${beat})`;
+    if (cur.rank === 1) {
+      const hide = $(".hide", name);
+      const before = t < tn;
+      hide.style.opacity = before ? clamp((t - cur.start - 0.2) / 0.15) : 0;
+      hide.style.transform = `translate(${Math.sin(t * 61) * 9}px, ${Math.cos(t * 47) * 7}px) scale(${1 + clamp((t - cur.start) / (tn - cur.start)) * 0.25})`;
+      txt.style.opacity = before ? 0 : 1;
+      txt.style.transform = `scale(${before ? 1 : lerp(2.2, 1, easeBack((t - tn) / 0.45))})`;
+      flash = Math.max(flash, 0.9 * (1 - clamp((t - tn) / 0.4)) * (t >= tn));
+      burst = t >= tn ? clamp((t - tn) / 0.3) : 0;
+      $("#burst").style.top = "520px";
+      // 紙吹雪
+      const ct = t - tn;
+      window.CONF.forEach((c, k) => {
+        if (ct < 0 || ct > 3.2) { c.d.style.opacity = 0; return; }
+        const drag = (1 - Math.exp(-ct * 2.2)) / 2.2;
+        const x = 540 + c.vx * drag, y = 760 + c.vy * drag + 620 * ct * ct * 0.5;
+        c.d.style.opacity = clamp((3.2 - ct) / 0.6);
+        c.d.style.transform = `translate(${x}px, ${y}px) rotate(${c.rot + c.vr * ct}deg) scale(${c.sz}, ${c.sz * Math.cos(ct * 9 + k)})`;
+      });
+    } else {
+      pop(name, t, tn + 0.5, 0.42, 0.4);
+      // 名前は「第N位は」のあと少し遅らせて出す
+      flash = Math.max(flash, 0.3 * (1 - clamp((t - tn - 0.5) / 0.25)) * (t >= tn + 0.5));
+    }
+    rise(inc, t, ti - 0.05, 80);
+    const cp = easeOut((t - ti) / 0.75);
+    const cnt = (v) => { const from = Math.max(v * 0.5, Math.pow(10, String(v).length - 1)); return Math.round(lerp(from, v, cp) / 10) * 10; };
+    $(".dig.lo", el).textContent = cnt(cur.lo);
+    if (cur.hi) $(".dig.hi", el).textContent = cnt(cur.hi);
+    $$(".pt", el).forEach((p, k) => pop(p, t, cur.cue["p" + k], 0.4, 0.4));
+  } else {
+    window.CONF.forEach(c => c.d.style.opacity = 0);
+  }
+
+  // ---- まとめ
+  if (cur.type === "outro") {
+    const el = cur.el, o0 = cur.cue.o0, o1 = cur.cue.o1, o2 = cur.cue.o2;
+    rise($(".o0", el), t, o0 - 0.1, 60);
+    pop($(".vs .a", el), t, o1 - 0.05, 0.4, 0.4);
+    pop($(".vs .lt", el), t, o1 + 0.3, 0.4, 0.2);
+    pop($(".vs .b", el), t, o1 + 0.5, 0.5, 0.3);
+    rise($(".sub", el), t, o1 + 1.0, 50);
+    rise($("#recap"), t, o2 - 0.1, 90);
+    $$("#recap .r").forEach((r, k) => rise(r, t, o2 + 0.05 + k * 0.09, 30, 0.3));
+    $("#note").style.opacity = clamp((t - o2 - 0.4) / 0.3);
+  }
+
+  $("#flash").style.opacity = flash;
+  const b = $("#burst"); b.style.opacity = burst; b.style.transform = `rotate(${t * 22}deg)`;
+
+  // ---- 字幕
+  const cap = $("#cap .in");
+  let ch = null;
+  for (const s of S) for (let k = 0; k < s.chunks.length; k++) {
+    const c = s.chunks[k], nx = s.chunks[k + 1];
+    const until = nx ? nx.start : Math.min(c.end + 0.45, s.end);
+    if (t >= c.start - 0.03 && t < until) ch = c;
+  }
+  if (ch) {
+    if (cap.dataset.k !== String(ch.start)) { cap.innerHTML = ch.cap; cap.dataset.k = String(ch.start); }
+    const p = (t - ch.start + 0.03) / 0.16;
+    cap.style.opacity = clamp(p * 2);
+    cap.style.transform = `scale(${lerp(0.82, 1, easeBack(p))})`;
+  } else { cap.style.opacity = 0; }
+
+  // ---- 声のレベル
+  const f = Math.min(window.TL.level.length - 1, Math.round(t * window.TL.fps));
+  const lv = window.TL.level[f] || 0;
+  $$("#voice .bars i").forEach((bar, k) => {
+    const w = [0.55, 0.85, 1, 0.8, 0.5][k];
+    bar.style.transform = `scaleY(${0.16 + lv * w * (0.75 + 0.25 * Math.sin(t * 40 + k * 1.7))})`;
+  });
+}
+</script>
+</body>
+</html>
