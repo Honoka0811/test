@@ -1,7 +1,7 @@
 {
  "fps": 30,
- "duration": 96.867,
- "title": "学歴不問で高年収!職業ランキングTOP10",
+ "duration": 97.833,
+ "title": "大卒じゃなくても高年収!職業ランキングTOP10",
  "scenes": [
   {
    "id": "intro",
@@ -12,18 +12,18 @@
     "intro_3.jpg"
    ],
    "start": 0.0,
-   "end": 6.333,
+   "end": 6.8,
    "lines": [
     {
-     "sub": "大学を出てなくても、高年収は狙えるのだ!",
+     "sub": "大学を出ていなくても、高年収は狙えるのだ!",
      "start": 0.4,
-     "end": 3.293,
+     "end": 3.4,
      "tease": false
     },
     {
-     "sub": "学歴不問の職業TOP10なのだ!",
-     "start": 3.413,
-     "end": 5.971,
+     "sub": "大卒じゃなくてもなれる職業TOP10なのだ!",
+     "start": 3.52,
+     "end": 6.44,
      "tease": false
     }
    ],
@@ -42,31 +42,31 @@
     "r10_2.jpg",
     "r10_3.jpg"
    ],
-   "start": 6.333,
-   "end": 15.067,
+   "start": 6.8,
+   "end": 15.533,
    "lines": [
     {
      "sub": "第10位、電気系の技術者。",
-     "start": 6.833,
-     "end": 9.104,
+     "start": 7.3,
+     "end": 9.571,
      "tease": false
     },
     {
      "sub": "電気工事士は受験資格なし!",
-     "start": 9.224,
-     "end": 11.425,
+     "start": 9.691,
+     "end": 11.891,
      "tease": false
     },
     {
      "sub": "年収450万〜700万円なのだ。",
-     "start": 11.545,
-     "end": 14.724,
+     "start": 12.011,
+     "end": 15.191,
      "tease": false
     }
    ],
-   "reveal": 6.483,
-   "tIncome": 11.545,
-   "tPoint": 9.224
+   "reveal": 6.95,
+   "tIncome": 12.011,
+   "tPoint": 9.691
   },
   {
    "id": "r09",
@@ -81,31 +81,31 @@
     "r09_2.jpg",
     "r09_3.jpg"
    ],
-   "start": 15.067,
-   "end": 23.7,
+   "start": 15.533,
+   "end": 24.167,
    "lines": [
     {
      "sub": "第9位、大手メーカーの製造職。",
-     "start": 15.567,
-     "end": 18.029,
+     "start": 16.033,
+     "end": 18.496,
      "tease": false
     },
     {
      "sub": "高卒採用や期間工からの登用で、",
-     "start": 18.149,
-     "end": 20.853,
+     "start": 18.616,
+     "end": 21.32,
      "tease": false
     },
     {
      "sub": "500万〜800万円を狙えるのだ。",
-     "start": 20.973,
-     "end": 23.363,
+     "start": 21.44,
+     "end": 23.829,
      "tease": false
     }
    ],
-   "reveal": 15.217,
-   "tIncome": 20.973,
-   "tPoint": 18.149
+   "reveal": 15.683,
+   "tIncome": 21.44,
+   "tPoint": 18.616
   },
   {
    "id": "r08",
@@ -120,31 +120,31 @@
     "r08_2.jpg",
     "r08_3.jpg"
    ],
-   "start": 23.7,
-   "end": 31.7,
+   "start": 24.167,
+   "end": 32.167,
    "lines": [
     {
      "sub": "第8位、電車の運転士。",
-     "start": 24.2,
-     "end": 26.277,
+     "start": 24.667,
+     "end": 26.744,
      "tease": false
     },
     {
      "sub": "駅員・車掌からステップアップ!",
-     "start": 26.397,
-     "end": 28.549,
+     "start": 26.864,
+     "end": 29.015,
      "tease": false
     },
     {
      "sub": "550万〜750万円なのだ。",
-     "start": 28.669,
-     "end": 31.335,
+     "start": 29.135,
+     "end": 31.802,
      "tease": false
     }
    ],
-   "reveal": 23.85,
-   "tIncome": 28.669,
-   "tPoint": 26.397
+   "reveal": 24.317,
+   "tIncome": 29.135,
+   "tPoint": 26.864
   },
   {
    "id": "r07",
@@ -159,31 +159,31 @@
     "r07_2.jpg",
     "r07_3.jpg"
    ],
-   "start": 31.7,
-   "end": 39.167,
+   "start": 32.167,
+   "end": 39.667,
    "lines": [
     {
      "sub": "第7位、外航船の船員さん。",
-     "start": 32.2,
-     "end": 34.523,
+     "start": 32.667,
+     "end": 34.99,
      "tease": false
     },
     {
      "sub": "海技士の資格で世界の海へ!",
-     "start": 34.643,
-     "end": 36.705,
+     "start": 35.11,
+     "end": 37.207,
      "tease": false
     },
     {
      "sub": "600万〜1,000万円なのだ。",
-     "start": 36.825,
-     "end": 38.827,
+     "start": 37.327,
+     "end": 39.329,
      "tease": false
     }
    ],
-   "reveal": 31.85,
-   "tIncome": 36.825,
-   "tPoint": 34.643
+   "reveal": 32.317,
+   "tIncome": 37.327,
+   "tPoint": 35.11
   },
   {
    "id": "r06",
@@ -198,31 +198,31 @@
     "r06_2.jpg",
     "r06_3.jpg"
    ],
-   "start": 39.167,
-   "end": 46.867,
+   "start": 39.667,
+   "end": 47.367,
    "lines": [
     {
      "sub": "第6位、施工管理技士。",
-     "start": 39.667,
-     "end": 41.591,
+     "start": 40.167,
+     "end": 42.091,
      "tease": false
     },
     {
      "sub": "現場の実務経験で受験できるのだ。",
-     "start": 41.711,
-     "end": 44.378,
+     "start": 42.211,
+     "end": 44.878,
      "tease": false
     },
     {
      "sub": "550万〜900万円。",
-     "start": 44.498,
-     "end": 46.532,
+     "start": 44.998,
+     "end": 47.032,
      "tease": false
     }
    ],
-   "reveal": 39.317,
-   "tIncome": 44.498,
-   "tPoint": 41.711
+   "reveal": 39.817,
+   "tIncome": 44.998,
+   "tPoint": 42.211
   },
   {
    "id": "r05",
@@ -237,31 +237,31 @@
     "r05_2.jpg",
     "r05_3.jpg"
    ],
-   "start": 46.867,
-   "end": 54.633,
+   "start": 47.367,
+   "end": 55.133,
    "lines": [
     {
      "sub": "第5位、司法書士などの士業。",
-     "start": 47.367,
-     "end": 49.74,
+     "start": 47.867,
+     "end": 50.24,
      "tease": false
     },
     {
      "sub": "受験資格なしで、独立も狙える!",
-     "start": 49.86,
-     "end": 52.154,
+     "start": 50.36,
+     "end": 52.654,
      "tease": false
     },
     {
      "sub": "600万〜1,000万円なのだ。",
-     "start": 52.274,
-     "end": 54.276,
+     "start": 52.774,
+     "end": 54.776,
      "tease": false
     }
    ],
-   "reveal": 47.017,
-   "tIncome": 52.274,
-   "tPoint": 49.86
+   "reveal": 47.517,
+   "tIncome": 52.774,
+   "tPoint": 50.36
   },
   {
    "id": "r04",
@@ -276,31 +276,31 @@
     "r04_2.jpg",
     "r04_3.jpg"
    ],
-   "start": 54.633,
-   "end": 61.6,
+   "start": 55.133,
+   "end": 62.1,
    "lines": [
     {
      "sub": "第4位、ITエンジニア。",
-     "start": 55.133,
-     "end": 57.012,
+     "start": 55.633,
+     "end": 57.512,
      "tease": false
     },
     {
      "sub": "学歴よりスキルで勝負!",
-     "start": 57.132,
-     "end": 59.013,
+     "start": 57.632,
+     "end": 59.513,
      "tease": false
     },
     {
      "sub": "500万〜1,200万円なのだ。",
-     "start": 59.133,
-     "end": 61.237,
+     "start": 59.633,
+     "end": 61.737,
      "tease": false
     }
    ],
-   "reveal": 54.783,
-   "tIncome": 59.133,
-   "tPoint": 57.132
+   "reveal": 55.283,
+   "tIncome": 59.633,
+   "tPoint": 57.632
   },
   {
    "id": "r03",
@@ -309,37 +309,37 @@
    "job": "成果報酬型の営業",
    "jobSub": "不動産・保険・M&Aなど",
    "income": "500〜2,000万円超",
-   "point": "学歴不問の求人多数・成果次第",
+   "point": "高卒OKの求人多数・成果次第",
    "photos": [
     "r03_1.jpg",
     "r03_2.jpg",
     "r03_3.jpg"
    ],
-   "start": 61.6,
-   "end": 70.033,
+   "start": 62.1,
+   "end": 71.0,
    "lines": [
     {
      "sub": "第3位、成果報酬型の営業。",
-     "start": 62.1,
-     "end": 64.674,
+     "start": 62.6,
+     "end": 65.174,
      "tease": false
     },
     {
      "sub": "不動産や保険で、トップは2,000万円超え!",
-     "start": 64.794,
-     "end": 67.725,
+     "start": 65.294,
+     "end": 68.225,
      "tease": false
     },
     {
-     "sub": "ただし、波は大きいのだ。",
-     "start": 67.845,
-     "end": 69.699,
+     "sub": "ただし、収入の波は大きいのだ。",
+     "start": 68.345,
+     "end": 70.657,
      "tease": false
     }
    ],
-   "reveal": 61.75,
-   "tIncome": 64.794,
-   "tPoint": 67.845
+   "reveal": 62.25,
+   "tIncome": 65.294,
+   "tPoint": 68.345
   },
   {
    "id": "r02",
@@ -354,31 +354,31 @@
     "r02_2.jpg",
     "r02_3.jpg"
    ],
-   "start": 70.033,
-   "end": 77.5,
+   "start": 71.0,
+   "end": 78.467,
    "lines": [
     {
      "sub": "第2位、公認会計士。",
-     "start": 70.533,
-     "end": 72.398,
+     "start": 71.5,
+     "end": 73.365,
      "tease": false
     },
     {
      "sub": "超難関だけど受験資格なし!",
-     "start": 72.518,
-     "end": 74.814,
+     "start": 73.485,
+     "end": 75.78,
      "tease": false
     },
     {
      "sub": "700万〜1,200万円なのだ。",
-     "start": 74.934,
-     "end": 77.162,
+     "start": 75.9,
+     "end": 78.129,
      "tease": false
     }
    ],
-   "reveal": 70.183,
-   "tIncome": 74.934,
-   "tPoint": 72.518
+   "reveal": 71.15,
+   "tIncome": 75.9,
+   "tPoint": 73.485
   },
   {
    "id": "r01",
@@ -394,37 +394,37 @@
     "r01_3.jpg",
     "r01_4.jpg"
    ],
-   "start": 77.5,
-   "end": 89.267,
+   "start": 78.467,
+   "end": 90.233,
    "lines": [
     {
      "sub": "そして、第1位は…",
-     "start": 78.0,
-     "end": 79.474,
+     "start": 78.967,
+     "end": 80.441,
      "tease": true
     },
     {
      "sub": "パイロットなのだ!",
-     "start": 80.274,
-     "end": 81.235,
+     "start": 81.241,
+     "end": 82.202,
      "tease": false
     },
     {
      "sub": "年収はなんと1,200万〜1,700万円!",
-     "start": 81.355,
-     "end": 84.75,
+     "start": 82.322,
+     "end": 85.716,
      "tease": false
     },
     {
      "sub": "航空専門学校や、自衛隊の航空学生から目指せるのだ。",
-     "start": 84.87,
-     "end": 88.929,
+     "start": 85.836,
+     "end": 89.896,
      "tease": false
     }
    ],
-   "reveal": 80.274,
-   "tIncome": 81.355,
-   "tPoint": 84.87
+   "reveal": 81.241,
+   "tIncome": 82.322,
+   "tPoint": 85.836
   },
   {
    "id": "outro",
@@ -433,23 +433,23 @@
     "outro_1.jpg",
     "outro_2.jpg"
    ],
-   "start": 89.267,
-   "end": 96.867,
+   "start": 90.233,
+   "end": 97.833,
    "lines": [
     {
      "sub": "年収はあくまで目安なのだ。",
-     "start": 89.667,
-     "end": 91.776,
+     "start": 90.633,
+     "end": 92.743,
      "tease": false
     },
     {
      "sub": "気になる仕事は、コメントで教えてほしいのだ!",
-     "start": 91.896,
-     "end": 94.718,
+     "start": 92.863,
+     "end": 95.684,
      "tease": false
     }
    ],
-   "reveal": 89.417
+   "reveal": 90.383
   }
  ]
 }

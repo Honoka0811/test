@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>学歴不問で高年収!職業ランキングTOP10 — ショート動画レンダラ</title>
+<title>大卒じゃなくても高年収!職業ランキングTOP10 — ショート動画レンダラ</title>
 <link rel="stylesheet" href="fonts/mplus/800.css">
 <link rel="stylesheet" href="fonts/mplus/900.css">
 <link rel="stylesheet" href="fonts/dela/400.css">
@@ -148,7 +148,7 @@ function sunburst(cx, cy, t, alpha, color = '255, 225, 74') {
 function header(t, sc) {
   const a = easeOut(prog(t, 0.15, 0.4));
   ctx.save(); ctx.globalAlpha = a;
-  const str = '学歴不問で高年収!職業ランキング TOP10';
+  const str = '大卒じゃなくても高年収!職業ランキング TOP10';
   setFont(38, F_ROUND, 800);
   const w = ctx.measureText(str).width + 80;
   rr((W - w) / 2, 116, w, 70, 35); ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.fill();
@@ -295,7 +295,7 @@ function sceneIntro(sc, t) {
   // 上: フック
   let p = easeBack(prog(t, 0.15, 0.4));
   ctx.save(); ctx.translate(W / 2, 330); ctx.scale(p, p); ctx.globalAlpha = clamp(p * 2);
-  label('大学に行かなくても', 0, 0, { size: 84, weight: 900, fill: C.white, stroke: C.ink, sw: 20, shadow: 'rgba(0,0,0,0.5)' });
+  label('大卒じゃなくても', 0, 0, { size: 84, weight: 900, fill: C.white, stroke: C.ink, sw: 20, shadow: 'rgba(0,0,0,0.5)' });
   ctx.restore();
   p = prog(t, 0.6, 0.4);
   if (p > 0) {
@@ -310,7 +310,7 @@ function sceneIntro(sc, t) {
   p = easeBack(prog(t, l2 - 0.05, 0.4));
   if (p > 0) {
     ctx.save(); ctx.translate(W / 2, 1480); ctx.scale(p, p); ctx.globalAlpha = clamp(p * 2);
-    label('学歴不問の職業ランキング', 0, -70, { size: 62, weight: 900, fill: C.white, stroke: C.ink, sw: 16, maxW: 880 });
+    label('大卒じゃなくてもなれる職業ランキング', 0, -70, { size: 62, weight: 900, fill: C.white, stroke: C.ink, sw: 16, maxW: 880 });
     label('TOP10', 0, 50, { size: 150, family: F_DELA, weight: 400, fill: C.pink, stroke: C.white, sw: 22, shadow: 'rgba(0,0,0,0.5)' });
     ctx.restore();
   }

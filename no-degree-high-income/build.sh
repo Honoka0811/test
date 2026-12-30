@@ -17,8 +17,9 @@ ffmpeg -y -hide_banner -loglevel error -i $OUT/video_silent.mp4 -i $OUT/mix.wav 
   -ac 2 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "$FINAL"
 
 # サムネイル(タイトル画面)
-node capture.js --stills 5.6 >/dev/null
-ffmpeg -y -hide_banner -loglevel error -i $OUT/stills/t005.60.jpg -q:v 2 $OUT/thumbnail.jpg
+TH=$(python3 -I -c "import json; print('%.2f' % (json.load(open('$OUT/timeline.json'))['scenes'][0]['end'] - 0.7))")
+node capture.js --stills "$TH" >/dev/null
+ffmpeg -y -hide_banner -loglevel error -i $OUT/stills/*.jpg -q:v 2 $OUT/thumbnail.jpg
 rm -rf $OUT/stills
 
 echo "wrote $FINAL"
