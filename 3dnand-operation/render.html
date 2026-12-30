@@ -491,6 +491,56 @@ window.render = function (t) {
   if (f < 1) { ctx.globalAlpha = 1 - f; ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 };
 
+// ---------- サムネイル(縦 1080×1920) ----------
+window.renderThumb = function () {
+  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]);
+  ctx.drawImage(bgCv, 0, 0);
+  const glow = ctx.createRadialGradient(W / 2, 900, 80, W / 2, 900, 760);
+  glow.addColorStop(0, 'rgba(92,225,230,0.20)'); glow.addColorStop(1, 'rgba(92,225,230,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // タイトル
+  const pw = tw('半導体のしくみ', 44, 700) + 64;
+  rr(W / 2 - pw / 2, 150, pw, 78, 39, C.accent);
+  txt('半導体のしくみ', W / 2, 191, 44, '#06202A', { align: 'center', baseline: 'middle', weight: 700 });
+  font(224, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const g = ctx.createLinearGradient(120, 0, 960, 0); g.addColorStop(0, C.accent); g.addColorStop(1, C.accent2);
+  ctx.lineJoin = 'round'; ctx.lineWidth = 18; ctx.strokeStyle = '#05070d'; ctx.strokeText('3D NAND', W / 2, 446);
+  ctx.fillStyle = g; ctx.fillText('3D NAND', W / 2, 446);
+  txt('はこうして記憶する', W / 2, 570, 100, '#FFFFFF', { align: 'center', weight: 700, stroke: '#05070d', strokeW: 16 });
+  // 構造図と、電子が入っているセル
+  const keep = { ...SV }; Object.assign(SV, { s: 0.80, ox: 520, oy: 1096 });
+  inStructure(() => {
+    drawStructure(ST, 0);
+    STORED.forEach(([pi, j]) => storedMark(pi, j, 1));
+    storedMark(SEL.pi, SEL.j, 1);
+    hlLayer(SEL.j, '#FFFFFF', 0.5);
+    hlPillar(SEL.pi, C.accent, 1);
+    ring(SEL.pi, SEL.j, C.accent, 1, 26, 6);
+  });
+  // 拡大図(電子が入ったセル)
+  const dy = 118, [cx, cy] = P(...cellPos(SEL.pi, SEL.j));
+  ctx.beginPath(); ctx.moveTo(cx - 20, cy + 10); ctx.lineTo(Z.x0 + 8, Z.y0 + dy + 2); ctx.lineTo(Z.x1 - 8, Z.y0 + dy + 2); ctx.lineTo(cx + 20, cy + 10); ctx.closePath();
+  ctx.fillStyle = 'rgba(92,225,230,0.16)'; ctx.fill();
+  ctx.save(); ctx.translate(0, dy);
+  drawZoom({ a: 1, gate: '', gateGlow: 0, core: '', coreGlow: 0, labels: 0, stored: 1, inP: 0, outP: 0, flow: 0, block: 0 }, 0);
+  ctx.restore();
+  const ex = E_SLOTS[12][0] + 11, ey = E_SLOTS[12][1] + dy;
+  callout('電子をためる', 700, 1026, ex, ey, '#FFF27A', 1, 40);
+  callout('メモリセル', 50, 640, cx - 14, cy - 22, C.accent, 1, 40);
+  Object.assign(SV, keep);
+  // キャッチコピー
+  rr(50, 1424, 980, 150, 28, '#FFD23F');
+  txt('入れて書く・流して読む・抜いて消す', W / 2, 1502, fitSize('入れて書く・流して読む・抜いて消す', 60, 700, 930), '#1A1203', { align: 'center', baseline: 'middle', weight: 700 });
+  txt('書き込み・読み出し・消去を図で解説', W / 2, 1654, 54, '#FFFFFF', { align: 'center', weight: 700, stroke: '#05070d', strokeW: 12 });
+  // バッジ
+  ctx.save(); ctx.translate(912, 700); ctx.rotate(0.14);
+  ctx.beginPath(); ctx.arc(0, 0, 108, 0, 7); ctx.fillStyle = C.warn; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  txt('約90秒', 0, -18, 50, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700 });
+  txt('でわかる', 0, 36, 38, '#FFFFFF', { align: 'center', baseline: 'middle', weight: 700 });
+  ctx.restore();
+};
+
 // ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
 (async () => {
   await document.fonts.load(`700 40px ${FONT}`); await document.fonts.load(`400 40px ${FONT}`);
