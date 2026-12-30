@@ -1,0 +1,455 @@
+{
+ "fps": 30,
+ "duration": 96.867,
+ "title": "学歴不問で高年収!職業ランキングTOP10",
+ "scenes": [
+  {
+   "id": "intro",
+   "type": "intro",
+   "photos": [
+    "intro_1.jpg",
+    "intro_2.jpg",
+    "intro_3.jpg"
+   ],
+   "start": 0.0,
+   "end": 6.333,
+   "lines": [
+    {
+     "sub": "大学を出てなくても、高年収は狙えるのだ!",
+     "start": 0.4,
+     "end": 3.293,
+     "tease": false
+    },
+    {
+     "sub": "学歴不問の職業TOP10なのだ!",
+     "start": 3.413,
+     "end": 5.971,
+     "tease": false
+    }
+   ],
+   "reveal": 0.15
+  },
+  {
+   "id": "r10",
+   "type": "rank",
+   "rank": 10,
+   "job": "電気系技術者",
+   "jobSub": "電気工事士・電気主任技術者",
+   "income": "450〜700万円",
+   "point": "受験資格なし・需要が安定",
+   "photos": [
+    "r10_1.jpg",
+    "r10_2.jpg",
+    "r10_3.jpg"
+   ],
+   "start": 6.333,
+   "end": 15.067,
+   "lines": [
+    {
+     "sub": "第10位、電気系の技術者。",
+     "start": 6.833,
+     "end": 9.104,
+     "tease": false
+    },
+    {
+     "sub": "電気工事士は受験資格なし!",
+     "start": 9.224,
+     "end": 11.425,
+     "tease": false
+    },
+    {
+     "sub": "年収450万〜700万円なのだ。",
+     "start": 11.545,
+     "end": 14.724,
+     "tease": false
+    }
+   ],
+   "reveal": 6.483,
+   "tIncome": 11.545,
+   "tPoint": 9.224
+  },
+  {
+   "id": "r09",
+   "type": "rank",
+   "rank": 9,
+   "job": "大手メーカー製造職",
+   "jobSub": "自動車・機械メーカーなど",
+   "income": "500〜800万円",
+   "point": "高卒採用・期間工から正社員登用",
+   "photos": [
+    "r09_1.jpg",
+    "r09_2.jpg",
+    "r09_3.jpg"
+   ],
+   "start": 15.067,
+   "end": 23.7,
+   "lines": [
+    {
+     "sub": "第9位、大手メーカーの製造職。",
+     "start": 15.567,
+     "end": 18.029,
+     "tease": false
+    },
+    {
+     "sub": "高卒採用や期間工からの登用で、",
+     "start": 18.149,
+     "end": 20.853,
+     "tease": false
+    },
+    {
+     "sub": "500万〜800万円を狙えるのだ。",
+     "start": 20.973,
+     "end": 23.363,
+     "tease": false
+    }
+   ],
+   "reveal": 15.217,
+   "tIncome": 20.973,
+   "tPoint": 18.149
+  },
+  {
+   "id": "r08",
+   "type": "rank",
+   "rank": 8,
+   "job": "電車運転士",
+   "jobSub": "鉄道会社の現業職",
+   "income": "550〜750万円",
+   "point": "高卒入社 → 駅員 → 車掌 → 運転士",
+   "photos": [
+    "r08_1.jpg",
+    "r08_2.jpg",
+    "r08_3.jpg"
+   ],
+   "start": 23.7,
+   "end": 31.7,
+   "lines": [
+    {
+     "sub": "第8位、電車の運転士。",
+     "start": 24.2,
+     "end": 26.277,
+     "tease": false
+    },
+    {
+     "sub": "駅員・車掌からステップアップ!",
+     "start": 26.397,
+     "end": 28.549,
+     "tease": false
+    },
+    {
+     "sub": "550万〜750万円なのだ。",
+     "start": 28.669,
+     "end": 31.335,
+     "tease": false
+    }
+   ],
+   "reveal": 23.85,
+   "tIncome": 28.669,
+   "tPoint": 26.397
+  },
+  {
+   "id": "r07",
+   "type": "rank",
+   "rank": 7,
+   "job": "外航船員",
+   "jobSub": "航海士・機関士",
+   "income": "600〜1,000万円",
+   "point": "海技士の資格で世界の海へ",
+   "photos": [
+    "r07_1.jpg",
+    "r07_2.jpg",
+    "r07_3.jpg"
+   ],
+   "start": 31.7,
+   "end": 39.167,
+   "lines": [
+    {
+     "sub": "第7位、外航船の船員さん。",
+     "start": 32.2,
+     "end": 34.523,
+     "tease": false
+    },
+    {
+     "sub": "海技士の資格で世界の海へ!",
+     "start": 34.643,
+     "end": 36.705,
+     "tease": false
+    },
+    {
+     "sub": "600万〜1,000万円なのだ。",
+     "start": 36.825,
+     "end": 38.827,
+     "tease": false
+    }
+   ],
+   "reveal": 31.85,
+   "tIncome": 36.825,
+   "tPoint": 34.643
+  },
+  {
+   "id": "r06",
+   "type": "rank",
+   "rank": 6,
+   "job": "施工管理技士",
+   "jobSub": "建設現場の司令塔",
+   "income": "550〜900万円",
+   "point": "実務経験で受験OK・人手不足",
+   "photos": [
+    "r06_1.jpg",
+    "r06_2.jpg",
+    "r06_3.jpg"
+   ],
+   "start": 39.167,
+   "end": 46.867,
+   "lines": [
+    {
+     "sub": "第6位、施工管理技士。",
+     "start": 39.667,
+     "end": 41.591,
+     "tease": false
+    },
+    {
+     "sub": "現場の実務経験で受験できるのだ。",
+     "start": 41.711,
+     "end": 44.378,
+     "tease": false
+    },
+    {
+     "sub": "550万〜900万円。",
+     "start": 44.498,
+     "end": 46.532,
+     "tease": false
+    }
+   ],
+   "reveal": 39.317,
+   "tIncome": 44.498,
+   "tPoint": 41.711
+  },
+  {
+   "id": "r05",
+   "type": "rank",
+   "rank": 5,
+   "job": "士業",
+   "jobSub": "司法書士・不動産鑑定士など",
+   "income": "600〜1,000万円",
+   "point": "受験資格なし・独立も可能",
+   "photos": [
+    "r05_1.jpg",
+    "r05_2.jpg",
+    "r05_3.jpg"
+   ],
+   "start": 46.867,
+   "end": 54.633,
+   "lines": [
+    {
+     "sub": "第5位、司法書士などの士業。",
+     "start": 47.367,
+     "end": 49.74,
+     "tease": false
+    },
+    {
+     "sub": "受験資格なしで、独立も狙える!",
+     "start": 49.86,
+     "end": 52.154,
+     "tease": false
+    },
+    {
+     "sub": "600万〜1,000万円なのだ。",
+     "start": 52.274,
+     "end": 54.276,
+     "tease": false
+    }
+   ],
+   "reveal": 47.017,
+   "tIncome": 52.274,
+   "tPoint": 49.86
+  },
+  {
+   "id": "r04",
+   "type": "rank",
+   "rank": 4,
+   "job": "ITエンジニア",
+   "jobSub": "プログラマー・開発者",
+   "income": "500〜1,200万円",
+   "point": "学歴よりスキル重視・独学OK",
+   "photos": [
+    "r04_1.jpg",
+    "r04_2.jpg",
+    "r04_3.jpg"
+   ],
+   "start": 54.633,
+   "end": 61.6,
+   "lines": [
+    {
+     "sub": "第4位、ITエンジニア。",
+     "start": 55.133,
+     "end": 57.012,
+     "tease": false
+    },
+    {
+     "sub": "学歴よりスキルで勝負!",
+     "start": 57.132,
+     "end": 59.013,
+     "tease": false
+    },
+    {
+     "sub": "500万〜1,200万円なのだ。",
+     "start": 59.133,
+     "end": 61.237,
+     "tease": false
+    }
+   ],
+   "reveal": 54.783,
+   "tIncome": 59.133,
+   "tPoint": 57.132
+  },
+  {
+   "id": "r03",
+   "type": "rank",
+   "rank": 3,
+   "job": "成果報酬型の営業",
+   "jobSub": "不動産・保険・M&Aなど",
+   "income": "500〜2,000万円超",
+   "point": "学歴不問の求人多数・成果次第",
+   "photos": [
+    "r03_1.jpg",
+    "r03_2.jpg",
+    "r03_3.jpg"
+   ],
+   "start": 61.6,
+   "end": 70.033,
+   "lines": [
+    {
+     "sub": "第3位、成果報酬型の営業。",
+     "start": 62.1,
+     "end": 64.674,
+     "tease": false
+    },
+    {
+     "sub": "不動産や保険で、トップは2,000万円超え!",
+     "start": 64.794,
+     "end": 67.725,
+     "tease": false
+    },
+    {
+     "sub": "ただし、波は大きいのだ。",
+     "start": 67.845,
+     "end": 69.699,
+     "tease": false
+    }
+   ],
+   "reveal": 61.75,
+   "tIncome": 64.794,
+   "tPoint": 67.845
+  },
+  {
+   "id": "r02",
+   "type": "rank",
+   "rank": 2,
+   "job": "公認会計士",
+   "jobSub": "会計・監査のプロ",
+   "income": "700〜1,200万円",
+   "point": "受験資格なし(ただし超難関)",
+   "photos": [
+    "r02_1.jpg",
+    "r02_2.jpg",
+    "r02_3.jpg"
+   ],
+   "start": 70.033,
+   "end": 77.5,
+   "lines": [
+    {
+     "sub": "第2位、公認会計士。",
+     "start": 70.533,
+     "end": 72.398,
+     "tease": false
+    },
+    {
+     "sub": "超難関だけど受験資格なし!",
+     "start": 72.518,
+     "end": 74.814,
+     "tease": false
+    },
+    {
+     "sub": "700万〜1,200万円なのだ。",
+     "start": 74.934,
+     "end": 77.162,
+     "tease": false
+    }
+   ],
+   "reveal": 70.183,
+   "tIncome": 74.934,
+   "tPoint": 72.518
+  },
+  {
+   "id": "r01",
+   "type": "rank",
+   "rank": 1,
+   "job": "パイロット",
+   "jobSub": "航空会社の操縦士",
+   "income": "1,200〜1,700万円",
+   "point": "航空専門学校・自衛隊の航空学生から",
+   "photos": [
+    "r01_1.jpg",
+    "r01_2.jpg",
+    "r01_3.jpg",
+    "r01_4.jpg"
+   ],
+   "start": 77.5,
+   "end": 89.267,
+   "lines": [
+    {
+     "sub": "そして、第1位は…",
+     "start": 78.0,
+     "end": 79.474,
+     "tease": true
+    },
+    {
+     "sub": "パイロットなのだ!",
+     "start": 80.274,
+     "end": 81.235,
+     "tease": false
+    },
+    {
+     "sub": "年収はなんと1,200万〜1,700万円!",
+     "start": 81.355,
+     "end": 84.75,
+     "tease": false
+    },
+    {
+     "sub": "航空専門学校や、自衛隊の航空学生から目指せるのだ。",
+     "start": 84.87,
+     "end": 88.929,
+     "tease": false
+    }
+   ],
+   "reveal": 80.274,
+   "tIncome": 81.355,
+   "tPoint": 84.87
+  },
+  {
+   "id": "outro",
+   "type": "outro",
+   "photos": [
+    "outro_1.jpg",
+    "outro_2.jpg"
+   ],
+   "start": 89.267,
+   "end": 96.867,
+   "lines": [
+    {
+     "sub": "年収はあくまで目安なのだ。",
+     "start": 89.667,
+     "end": 91.776,
+     "tease": false
+    },
+    {
+     "sub": "気になる仕事は、コメントで教えてほしいのだ!",
+     "start": 91.896,
+     "end": 94.718,
+     "tease": false
+    }
+   ],
+   "reveal": 89.417
+  }
+ ]
+}

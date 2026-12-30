@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>学歴不問で高年収!職業ランキングTOP10 — ショート動画レンダラ</title>
+<link rel="stylesheet" href="fonts/mplus/800.css">
+<link rel="stylesheet" href="fonts/mplus/900.css">
+<link rel="stylesheet" href="fonts/dela/400.css">
+<style>
+  html, body { margin: 0; background: #111; }
+  canvas { display: block; margin: 0 auto; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="output/timeline.js"></script>
+<script>
+'use strict';
+// render(t) が時刻 t 秒のフレームを決定論的に描画する。ブラウザで開くとプレビュー再生。
+const W = 1080, H = 1920;
+const TL = window.TIMELINE;
+const FPS = TL.fps, DURATION = TL.duration;
+window.FPS = FPS; window.DURATION = DURATION;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const F_ROUND = '"M PLUS Rounded 1c", "IPAGothic", sans-serif';
+const F_DELA = '"Dela Gothic One", "M PLUS Rounded 1c", sans-serif';
+const C = {
+  ink: '#10200f', green: '#6CCB3F', greenDeep: '#2F9A3A', lime: '#D9F7C3',
+  yellow: '#FFE14A', orange: '#FFB52E', white: '#FFFFFF', pink: '#FF5C8A',
+  gold: '#FFD21F', silver: '#E4EAF0', bronze: '#F0A868',
+};
+// レイアウト(Shorts の UI に隠れにくい範囲に収める)
+const CARD = { x: 70, y: 710, w: 940, h: 560, r: 40 };
+const CAPTION_Y = 1272;
+
+// ---------- ユーティリティ ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, t0, d) => clamp((t - t0) / d);
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeInOut = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeBack = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function setFont(size, family = F_ROUND, weight = 800) { ctx.font = `${weight} ${size}px ${family}`; }
+function fitSize(str, size, maxW, family = F_ROUND, weight = 800) {
+  setFont(size, family, weight);
+  const w = ctx.measureText(str).width;
+  return w > maxW ? Math.floor(size * maxW / w) : size;
+}
+// 縁取りつきテキスト
+function label(str, x, y, o = {}) {
+  const { size = 60, family = F_ROUND, weight = 800, fill = C.white, stroke = null, sw = 12,
+          align = 'center', maxW = null, shadow = null, baseline = 'middle' } = o;
+  const s = maxW ? fitSize(str, size, maxW, family, weight) : size;
+  setFont(s, family, weight);
+  ctx.textAlign = align; ctx.textBaseline = baseline; ctx.lineJoin = 'round';
+  if (shadow) { ctx.fillStyle = shadow; ctx.strokeStyle = shadow; ctx.lineWidth = sw * s / size; const d = Math.max(4, s * 0.06);
+    if (stroke) ctx.strokeText(str, x + d * 0.6, y + d); ctx.fillText(str, x + d * 0.6, y + d); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw * s / size; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = fill; ctx.fillText(str, x, y);
+  return ctx.measureText(str).width;
+}
+// 画像を枠いっぱいに(cover)描く。zoom と pan でゆっくり動かす
+function drawCover(img, x, y, w, h, zoom = 1, px = 0, py = 0) {
+  const ir = img.width / img.height, r = w / h;
+  let sw, sh;
+  if (ir > r) { sh = img.height / zoom; sw = sh * r; } else { sw = img.width / zoom; sh = sw / r; }
+  const sx = (img.width - sw) * (0.5 + px * 0.5), sy = (img.height - sh) * (0.5 + py * 0.5);
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+// ---------- 素材 ----------
+const IMG = {};
+function loadImage(name) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      // 背景用のぼかし版を小さく作っておく(毎フレームの blur は重いので)
+      const b = document.createElement('canvas'); b.width = 108; b.height = 192;
+      const g = b.getContext('2d'); g.filter = 'blur(5px) saturate(1.2)';
+      const ir = img.width / img.height, r = 108 / 192;
+      const sh = img.height, sw = sh * r;
+      g.drawImage(img, (img.width - sw) / 2, 0, sw, sh, -8, -8, 124, 208);
+      IMG[name] = { img, blur: b }; res();
+    };
+    img.onerror = () => rej(new Error('image load failed: ' + name));
+    img.src = 'photos/' + name;
+  });
+}
+const allPhotos = [...new Set(TL.scenes.flatMap(s => s.photos))];
+window.ready = (async () => {
+  await Promise.all(allPhotos.map(loadImage));
+  await Promise.all([...document.fonts].map(f => f.load().catch(() => null)));
+  await document.fonts.ready;
+})();
+
+// ---------- 共通パーツ ----------
+// シーン内でどの写真を出すか: {i, p(その写真の進行 0..1), local(秒)}
+function photoState(sc, t) {
+  const t0 = sc.type === 'rank' ? sc.reveal - 0.15 : sc.start;
+  const n = sc.photos.length, seg = (sc.end - t0) / n;
+  const i = clamp(Math.floor((t - t0) / seg), 0, n - 1);
+  const local = t - t0 - i * seg;
+  return { i, local, p: clamp(local / seg), seg, hidden: t < sc.reveal - 0.15 && sc.lines[0].tease };
+}
+
+function drawBackground(sc, t) {
+  const st = photoState(sc, t);
+  const cur = IMG[sc.photos[st.i]];
+  ctx.fillStyle = '#0b1f12'; ctx.fillRect(0, 0, W, H);
+  const z = 1.08 + 0.05 * st.p;
+  const draw = (im, a) => { ctx.globalAlpha = a; ctx.drawImage(im.blur, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z); };
+  if (st.hidden) { ctx.fillStyle = '#12091f'; ctx.fillRect(0, 0, W, H); }
+  else {
+    const a = st.i > 0 ? easeOut(prog(st.local, 0, 0.4)) : 1;
+    if (a < 1) draw(IMG[sc.photos[st.i - 1]], 1);
+    draw(cur, a);
+  }
+  ctx.globalAlpha = 1;
+  // 暗幕 + 上下グラデーションで文字を読みやすく
+  ctx.fillStyle = 'rgba(6, 24, 12, 0.50)'; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createLinearGradient(0, 0, 0, 760);
+  g.addColorStop(0, 'rgba(4, 26, 10, 0.85)'); g.addColorStop(1, 'rgba(4, 26, 10, 0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 760);
+  g = ctx.createLinearGradient(0, 1250, 0, H);
+  g.addColorStop(0, 'rgba(4, 26, 10, 0)'); g.addColorStop(1, 'rgba(4, 26, 10, 0.9)');
+  ctx.fillStyle = g; ctx.fillRect(0, 1250, W, H - 1250);
+}
+
+// 放射状の光(順位の後ろ)
+function sunburst(cx, cy, t, alpha, color = '255, 225, 74') {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.25);
+  const g = ctx.createRadialGradient(0, 0, 40, 0, 0, 760);
+  g.addColorStop(0, `rgba(${color}, ${alpha})`); g.addColorStop(1, `rgba(${color}, 0)`);
+  ctx.fillStyle = g;
+  const N = 14;
+  for (let k = 0; k < N; k++) {
+    const a = k * Math.PI * 2 / N;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 760, a, a + Math.PI / N); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function header(t, sc) {
+  const a = easeOut(prog(t, 0.15, 0.4));
+  ctx.save(); ctx.globalAlpha = a;
+  const str = '学歴不問で高年収!職業ランキング TOP10';
+  setFont(38, F_ROUND, 800);
+  const w = ctx.measureText(str).width + 80;
+  rr((W - w) / 2, 116, w, 70, 35); ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(108, 203, 63, 0.9)'; ctx.stroke();
+  label(str, W / 2, 153, { size: 38, fill: C.white });
+  ctx.restore();
+}
+
+// 10→1 の進行インジケータ
+function progressRow(t, sc) {
+  const y = 244, d = 60, gap = 26, x0 = (W - (d * 10 + gap * 9)) / 2 + d / 2;
+  for (let k = 0; k < 10; k++) {
+    const rank = 10 - k, x = x0 + k * (d + gap);
+    const isCur = sc.type === 'rank' && sc.rank === rank;
+    const done = sc.type === 'outro' || (sc.type === 'rank' && rank > sc.rank);
+    let s = 1;
+    if (isCur) s = 1 + 0.28 * easeBack(prog(t, sc.start + 0.1, 0.35));
+    ctx.beginPath(); ctx.arc(x, y, d / 2 * s, 0, Math.PI * 2);
+    ctx.fillStyle = isCur ? C.yellow : done ? C.green : 'rgba(255, 255, 255, 0.16)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = isCur ? C.ink : done ? '#1c5a22' : 'rgba(255, 255, 255, 0.45)'; ctx.stroke();
+    label(String(rank), x, y + 2, { size: (rank === 10 ? 27 : 31) * s, family: F_DELA, weight: 400,
+      fill: isCur || done ? C.ink : 'rgba(255, 255, 255, 0.75)' });
+  }
+}
+
+// 写真カード(白フチ・角丸・ゆっくりズーム)
+function photoCard(sc, t, o = {}) {
+  const { x, y, w, h, r } = { ...CARD, ...o };
+  const st = photoState(sc, t);
+  const enter = easeOut(prog(t, sc.start + 0.05, 0.4));
+  ctx.save();
+  ctx.translate(0, (1 - enter) * 60); ctx.globalAlpha = enter;
+  // 影 + 白フチ
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+  rr(x - 10, y - 10, w + 20, h + 20, r + 8); ctx.fillStyle = C.white; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  rr(x, y, w, h, r); ctx.clip();
+  if (st.hidden) {
+    // 1位発表前: 中身を隠す
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, '#2a1458'); g.addColorStop(1, '#0d1238');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    sunburst(x + w / 2, y + h / 2, t * 3, 0.35, '255, 210, 31');
+    const pulse = 1 + 0.08 * Math.sin((t - sc.start) * 9);
+    label('?', x + w / 2, y + h / 2 + 10, { size: 380 * pulse, family: F_DELA, weight: 400, fill: C.gold, stroke: C.ink, sw: 26 });
+  } else {
+    const drawOne = (i, p, alpha, dx) => {
+      const im = IMG[sc.photos[i]].img, dir = i % 2 ? -1 : 1;
+      ctx.globalAlpha = enter * alpha;
+      drawCover(im, x + dx, y, w, h, 1.05 + 0.09 * p, dir * lerp(-0.5, 0.5, p), lerp(0.2, -0.2, p));
+    };
+    const a = st.i > 0 || sc.lines[0].tease ? easeOut(prog(st.local, 0, 0.35)) : 1;
+    if (a < 1 && st.i > 0) drawOne(st.i - 1, 1, 1, 0);
+    drawOne(st.i, st.p, a, (1 - a) * 70);
+    ctx.globalAlpha = enter;
+  }
+  ctx.restore();
+  // 枚数インジケータ
+  if (!st.hidden && sc.photos.length > 1) {
+    const n = sc.photos.length, bw = 54, gap = 10, bx = x + w - 28 - (bw * n + gap * (n - 1));
+    for (let i = 0; i < n; i++) {
+      ctx.globalAlpha = enter;
+      rr(bx + i * (bw + gap), y + 26, bw, 9, 5);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fill();
+      const f = i < st.i ? 1 : i === st.i ? st.p : 0;
+      if (f > 0) { rr(bx + i * (bw + gap), y + 26, bw * f, 9, 5); ctx.fillStyle = C.white; ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ずんだもんの字幕(吹き出し)
+const kind = ch => /[\u4E00-\u9FFF々]/.test(ch) ? 'K' : /[\u30A0-\u30FFー]/.test(ch) ? 'T' : /[\u3040-\u309F]/.test(ch) ? 'H'
+  : /[0-9A-Za-z,.]/.test(ch) ? 'A' : 'P';
+function splitCaption(str, maxW) {
+  if (ctx.measureText(str).width <= maxW) return [str];
+  let best = null;
+  for (let i = 2; i < str.length - 1; i++) {
+    const a = str.slice(0, i), b = str.slice(i), ka = kind(str[i - 1]), kb = kind(str[i]);
+    if (/^[、。!?…・ー〜ぁぃぅぇぉっゃゅょ)]/.test(b)) continue;                 // 行頭禁則
+    if (ka === 'A' && (kb === 'A' || /[万円位]/.test(str[i]))) continue;           // 数字や英字の途中では切らない
+    const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
+    if (wa > maxW || wb > maxW) continue;
+    let score = Math.abs(wa - wb);
+    if (/[、。!?]$/.test(a)) score -= 400;                                         // 句読点のあとを最優先
+    else if (ka === 'H' && kb !== 'H') score -= 160;                                // 助詞のあと(ひらがな→漢字/カタカナ)
+    else if (ka === kb && ka !== 'H') score += 400;                                 // 漢字どうし・カタカナどうしの間は避ける
+    else if (ka === 'H' && kb === 'H') score += 120;
+    if (!best || score < best.score) best = { score, lines: [a, b] };
+  }
+  return best ? best.lines : [str];
+}
+function caption(sc, t) {
+  let cur = null;
+  for (let i = 0; i < sc.lines.length; i++) {
+    const l = sc.lines[i], next = sc.lines[i + 1];
+    const until = next ? next.start : Math.min(sc.end - 0.05, l.end + 1.2);
+    if (t >= l.start - 0.03 && t < until) { cur = l; break; }
+  }
+  if (!cur) return;
+  const padX = 44, maxW = 880 - padX * 2;
+  setFont(52, F_ROUND, 800);
+  const over = ctx.measureText(cur.sub).width / maxW;
+  const size = over > 1 && over <= 1.13 ? Math.floor(52 / over) : 52, lh = 70;   // 少しだけ長い行は縮めて1行に
+  setFont(size, F_ROUND, 800);
+  const lines = splitCaption(cur.sub, maxW);
+  const tw = Math.max(...lines.map(s => ctx.measureText(s).width));
+  const bw = Math.max(360, tw + padX * 2), bh = lines.length * lh + 44;
+  const p = easeBack(prog(t, cur.start - 0.03, 0.16));
+  ctx.save();
+  ctx.translate(W / 2, sc.type === 'outro' ? CAPTION_Y + 12 : CAPTION_Y); ctx.scale(lerp(0.85, 1, p), lerp(0.85, 1, p)); ctx.globalAlpha = clamp(p * 1.5);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  rr(-bw / 2, -bh / 2, bw, bh, 30); ctx.fillStyle = C.white; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 7; ctx.strokeStyle = C.greenDeep; ctx.stroke();
+  // 名前タグ
+  setFont(26, F_ROUND, 800);
+  const nw = ctx.measureText('ずんだもん').width + 36;
+  rr(-bw / 2 + 26, -bh / 2 - 24, nw, 44, 22); ctx.fillStyle = C.greenDeep; ctx.fill();
+  label('ずんだもん', -bw / 2 + 26 + nw / 2, -bh / 2 - 1, { size: 26, fill: C.white });
+  lines.forEach((s, i) => label(s, 0, (i - (lines.length - 1) / 2) * lh + 6, { size, fill: C.ink }));
+  ctx.restore();
+}
+
+// 紙吹雪(1位用)
+const CONFETTI = (() => { const r = rnd(42); return Array.from({ length: 90 }, () => ({
+  x: r() * W, v: 420 + r() * 520, ph: r() * 6.28, w: 14 + r() * 16, d: r() * 1.2,
+  c: [C.yellow, C.pink, C.green, '#5EC8FF', C.white][Math.floor(r() * 5)] })); })();
+function confetti(t0, t) {
+  const dt = t - t0; if (dt < 0) return;
+  for (const c of CONFETTI) {
+    const tt = dt - c.d; if (tt < 0) continue;
+    const y = -40 + (c.v * tt) % (H + 120), x = c.x + Math.sin(tt * 3 + c.ph) * 40;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tt * 5 + c.ph); ctx.scale(1, Math.cos(tt * 7 + c.ph));
+    ctx.globalAlpha = 0.9 * clamp(1 - (dt - 7) / 1.5); ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.w / 4, c.w, c.w / 2);
+    ctx.restore();
+  }
+}
+
+// ---------- シーン ----------
+function sceneIntro(sc, t) {
+  header(t, sc);
+  const l2 = sc.lines[1].start;
+  // 上: フック
+  let p = easeBack(prog(t, 0.15, 0.4));
+  ctx.save(); ctx.translate(W / 2, 330); ctx.scale(p, p); ctx.globalAlpha = clamp(p * 2);
+  label('大学に行かなくても', 0, 0, { size: 84, weight: 900, fill: C.white, stroke: C.ink, sw: 20, shadow: 'rgba(0,0,0,0.5)' });
+  ctx.restore();
+  p = prog(t, 0.6, 0.4);
+  if (p > 0) {
+    const s = lerp(2.6, 1, easeOut(p)) * (1 + 0.025 * Math.sin(t * 6));
+    sunburst(W / 2, 520, t, 0.22 * p);
+    ctx.save(); ctx.translate(W / 2, 520); ctx.rotate(-0.04); ctx.scale(s, s); ctx.globalAlpha = clamp(p * 2.5);
+    label('高年収!', 0, 0, { size: 220, family: F_DELA, weight: 400, fill: C.yellow, stroke: C.ink, sw: 30, shadow: 'rgba(0,0,0,0.55)' });
+    ctx.restore();
+  }
+  photoCard(sc, t);
+  // 下: タイトル
+  p = easeBack(prog(t, l2 - 0.05, 0.4));
+  if (p > 0) {
+    ctx.save(); ctx.translate(W / 2, 1480); ctx.scale(p, p); ctx.globalAlpha = clamp(p * 2);
+    label('学歴不問の職業ランキング', 0, -70, { size: 62, weight: 900, fill: C.white, stroke: C.ink, sw: 16, maxW: 880 });
+    label('TOP10', 0, 50, { size: 150, family: F_DELA, weight: 400, fill: C.pink, stroke: C.white, sw: 22, shadow: 'rgba(0,0,0,0.5)' });
+    ctx.restore();
+  }
+  caption(sc, t);
+}
+
+function rankColor(rank) { return rank === 1 ? C.gold : rank === 2 ? C.silver : rank === 3 ? C.bronze : C.yellow; }
+
+function sceneRank(sc, t) {
+  const top3 = sc.rank <= 3, isTease = sc.lines[0].tease, revealed = t >= sc.reveal - 0.15;
+  header(t, sc);
+  progressRow(t, sc);
+  if (sc.rank === 1 && revealed) confetti(sc.reveal, t);
+
+  // 順位バッジ
+  const col = rankColor(sc.rank);
+  const bp = prog(t, sc.start + 0.06, 0.38);
+  sunburst(W / 2, 400, t, (sc.rank === 1 ? 0.4 : top3 ? 0.28 : 0.14) * clamp(bp * 2), sc.rank === 2 ? '228, 234, 240' : '255, 225, 74');
+  if (bp > 0) {
+    const s = lerp(2.8, 1, easeOut(bp)) * (1 + (top3 ? 0.02 : 0.012) * Math.sin((t - sc.start) * 5));
+    ctx.save(); ctx.translate(W / 2, 400); ctx.rotate(-0.035); ctx.scale(s, s); ctx.globalAlpha = clamp(bp * 3);
+    // 「第」「位」は小さく、数字は大きく
+    const num = String(sc.rank), sN = 196, sK = 96;
+    setFont(sN, F_DELA, 400); const wN = ctx.measureText(num).width;
+    setFont(sK, F_DELA, 400); const wK = ctx.measureText('第').width;
+    const gap = 14, total = wK * 2 + wN + gap * 2; let x = -total / 2;
+    const o = { family: F_DELA, weight: 400, fill: col, stroke: C.ink, align: 'left', shadow: 'rgba(0,0,0,0.55)' };
+    label('第', x, 26, { ...o, size: sK, sw: 20 }); x += wK + gap;
+    label(num, x, 0, { ...o, size: sN, sw: 28 }); x += wN + gap;
+    label('位', x, 26, { ...o, size: sK, sw: 20 });
+    ctx.restore();
+  }
+
+  // 職業名
+  const jp = easeOut(prog(t, isTease ? sc.reveal - 0.05 : sc.start + 0.3, 0.35));
+  if (isTease && !revealed) {
+    const pulse = 1 + 0.06 * Math.sin((t - sc.start) * 9);
+    label('? ? ?', W / 2, 570, { size: 110 * pulse, family: F_DELA, weight: 400, fill: C.white, stroke: C.ink, sw: 20 });
+  } else if (jp > 0) {
+    ctx.save(); ctx.globalAlpha = jp;
+    const sc2 = isTease ? lerp(1.8, 1, easeBack(prog(t, sc.reveal - 0.05, 0.4))) : 1;
+    ctx.translate(W / 2 + (isTease ? 0 : (1 - jp) * 90), 568); ctx.scale(sc2, sc2);
+    label(sc.job, 0, 0, { size: 112, weight: 900, fill: C.white, stroke: C.ink, sw: 24, maxW: 940, shadow: 'rgba(0,0,0,0.5)' });
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = easeOut(prog(t, (isTease ? sc.reveal : sc.start + 0.3) + 0.15, 0.35));
+    label(sc.jobSub, W / 2, 655, { size: 44, fill: C.lime, stroke: 'rgba(8, 30, 12, 0.85)', sw: 10, maxW: 900 });
+    ctx.restore();
+  }
+
+  photoCard(sc, t);
+
+  // 年収バッジ
+  const ip = prog(t, sc.tIncome - 0.02, 0.4);
+  const hp = easeOut(prog(t, (isTease ? sc.reveal : sc.start) + 0.45, 0.35));
+  if (ip <= 0 && hp > 0) {
+    const bw = 820, bh = 118, cy = 1454;
+    ctx.save(); ctx.translate(W / 2, cy + (1 - hp) * 30); ctx.globalAlpha = hp;
+    rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fillStyle = 'rgba(8, 26, 14, 0.72)'; ctx.fill();
+    ctx.lineWidth = 5; ctx.setLineDash([18, 12]); ctx.strokeStyle = 'rgba(255, 225, 74, 0.85)'; ctx.stroke(); ctx.setLineDash([]);
+    rr(-bw / 2 + 16, -bh / 2 + 16, 196, bh - 32, (bh - 32) / 2); ctx.fillStyle = 'rgba(255, 225, 74, 0.95)'; ctx.fill();
+    label('年収目安', -bw / 2 + 16 + 98, 2, { size: 38, weight: 900, fill: C.ink });
+    const q = 1 + 0.05 * Math.sin((t - sc.start) * 7);
+    label('? ? ? 万円', -bw / 2 + 228 + (bw - 228 - 30) / 2, 2, { size: 62 * q, family: F_DELA, weight: 400, fill: 'rgba(255, 225, 74, 0.9)' });
+    ctx.restore();
+  }
+  if (ip > 0) {
+    const s = easeBack(ip), bw = 820, bh = 118, cy = 1454;
+    ctx.save(); ctx.translate(W / 2, cy); ctx.scale(s, s); ctx.globalAlpha = clamp(ip * 3);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+    const g = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2); g.addColorStop(0, '#FFF07A'); g.addColorStop(1, C.orange);
+    rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.lineWidth = 8; ctx.strokeStyle = C.ink; ctx.stroke();
+    rr(-bw / 2 + 16, -bh / 2 + 16, 196, bh - 32, (bh - 32) / 2); ctx.fillStyle = C.ink; ctx.fill();
+    label('年収目安', -bw / 2 + 16 + 98, 2, { size: 38, weight: 900, fill: C.yellow });
+    label(sc.income, -bw / 2 + 228 + (bw - 228 - 30) / 2, 2, { size: 70, family: F_DELA, weight: 400, fill: C.ink, maxW: bw - 228 - 50 });
+    // きらっと光る帯
+    const sh = prog(t, sc.tIncome + 0.25, 0.5);
+    if (sh > 0 && sh < 1) {
+      rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.clip();
+      const sx = lerp(-bw / 2 - 120, bw / 2 + 120, sh);
+      const gg = ctx.createLinearGradient(sx - 70, 0, sx + 70, 0);
+      gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,0.75)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gg; ctx.transform(1, 0, -0.4, 1, 0, 0); ctx.fillRect(sx - 70, -bh, 140, bh * 2);
+    }
+    ctx.restore();
+  }
+
+  // ポイント
+  const pp = easeOut(prog(t, sc.tPoint - 0.02, 0.35));
+  if (pp > 0) {
+    const size = fitSize(sc.point, 40, 700, F_ROUND, 800), cy = 1560;
+    setFont(size, F_ROUND, 800);
+    const tw = ctx.measureText(sc.point).width, bw = tw + 118, bh = 76;
+    ctx.save(); ctx.translate(W / 2 - (1 - pp) * 120, cy); ctx.globalAlpha = pp;
+    rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = C.greenDeep; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-bw / 2 + 42, 0, 24, 0, Math.PI * 2); ctx.fillStyle = C.greenDeep; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-bw / 2 + 31, 1); ctx.lineTo(-bw / 2 + 39, 10); ctx.lineTo(-bw / 2 + 54, -9);
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = C.white; ctx.stroke();
+    label(sc.point, -bw / 2 + 80 + tw / 2, 3, { size, fill: C.ink });
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = 0.85 * easeOut(prog(t, sc.start + 0.4, 0.4));
+  label('※年収は目安。会社・地域・経験で変わります', W / 2, 1632, { size: 28, fill: 'rgba(255,255,255,0.9)', stroke: 'rgba(0,0,0,0.6)', sw: 6 });
+  ctx.restore();
+
+  caption(sc, t);
+}
+
+function sceneOutro(sc, t) {
+  header(t, sc);
+  progressRow(t, sc);
+  const ranks = TL.scenes.filter(s => s.type === 'rank').sort((a, b) => a.rank - b.rank);
+  const x = 80, y0 = 296, w = 920, rowH = 82;
+  let p = easeOut(prog(t, sc.start + 0.05, 0.4));
+  ctx.save(); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 50);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 14;
+  rr(x, y0, w, rowH * 10 + 36, 36); ctx.fillStyle = 'rgba(8, 26, 14, 0.82)'; ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(108, 203, 63, 0.9)'; ctx.stroke();
+  ctx.restore();
+  ranks.forEach((r, i) => {
+    const rp = easeOut(prog(t, sc.start + 0.2 + i * 0.07, 0.3));
+    if (rp <= 0) return;
+    const cy = y0 + 18 + rowH * (i + 0.5);
+    ctx.save(); ctx.globalAlpha = rp; ctx.translate((1 - rp) * 60, 0);
+    if (i > 0) { ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x + 28, cy - rowH / 2, w - 56, 2); }
+    ctx.beginPath(); ctx.arc(x + 66, cy, 31, 0, Math.PI * 2); ctx.fillStyle = rankColor(r.rank); ctx.fill();
+    label(String(r.rank), x + 66, cy + 2, { size: r.rank === 10 ? 30 : 36, family: F_DELA, weight: 400, fill: C.ink });
+    label(r.job, x + 118, cy + 2, { size: 42, weight: 900, fill: C.white, align: 'left', maxW: 400 });
+    label(r.income, x + w - 34, cy + 3, { size: 36, family: F_DELA, weight: 400, fill: C.yellow, align: 'right', maxW: 350 });
+    ctx.restore();
+  });
+  caption(sc, t);
+  p = easeOut(prog(t, sc.start + 0.9, 0.5));
+  ctx.save(); ctx.globalAlpha = p;
+  label('※年収は目安。会社・地域・経験で大きく変わります', W / 2, 1424, { size: 32, fill: C.white, stroke: 'rgba(0,0,0,0.6)', sw: 6, maxW: 900 });
+  label('音声 VOICEVOX:ずんだもん', W / 2, 1490, { size: 40, weight: 900, fill: C.lime, stroke: 'rgba(0,0,0,0.6)', sw: 8 });
+  label('写真 PxHere(CC0) / BGM オリジナル', W / 2, 1550, { size: 28, fill: 'rgba(255,255,255,0.85)', stroke: 'rgba(0,0,0,0.6)', sw: 6 });
+  ctx.restore();
+}
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  const sc = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
+  drawBackground(sc, t);
+  if (sc.type === 'intro') sceneIntro(sc, t);
+  else if (sc.type === 'rank') sceneRank(sc, t);
+  else sceneOutro(sc, t);
+  // シーン切り替えのフラッシュ / 全体のフェード
+  const fl = 1 - prog(t, sc.start, 0.22);
+  if (sc.start > 0 && fl > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * fl * fl})`; ctx.fillRect(0, 0, W, H); }
+  if (sc.type === 'rank' && sc.lines[0].tease) {
+    const f2 = 1 - prog(t, sc.reveal - 0.05, 0.35);
+    if (t >= sc.reveal - 0.05 && f2 > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * f2 * f2})`; ctx.fillRect(0, 0, W, H); }
+  }
+  const fin = prog(t, 0, 0.3), fout = prog(t, DURATION - 0.5, 0.5);
+  if (fin < 1) { ctx.fillStyle = `rgba(0, 0, 0, ${1 - fin})`; ctx.fillRect(0, 0, W, H); }
+  if (fout > 0) { ctx.fillStyle = `rgba(0, 0, 0, ${fout})`; ctx.fillRect(0, 0, W, H); }
+}
+window.render = render;
+
+// プレビュー再生(?t=秒 で静止画)
+window.ready.then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+});
+</script>
+</body>
+</html>
