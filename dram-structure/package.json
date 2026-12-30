@@ -1,0 +1,6 @@
+{
+  "name": "dram-structure",
+  "private": true,
+  "description": "DRAM の完成したセル構造を 3D CG で回しながら動作を解説するショート動画",
+  "dependencies": { "three": "0.170.0" }
+}
