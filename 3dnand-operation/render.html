@@ -18,8 +18,9 @@
 // render(t) が時刻 t 秒のフレームを決定論的に描く。タイミングは timeline.js(ナレーション音声から生成)に従う。
 
 // ---------- 構造図(完成した状態。制御回路ウェハは外して中が見えるようにする) ----------
-const ST = { dep: 17, stair: 7, resist: 0, ild: 1, mask: 0, hole: 1, plasma: 0, film: 1, slit: 1, liquid: 0,
-  rem: 640, wf: 640, slitFill: 1, contacts: 1, wiring: 1, cmos: 0, bond: 0, heat: 0, plug: true };
+// スリットは描かない: 実物のスリットはワード線の向き(階段へ向かう向き)と平行に走るので、この断面には現れない
+const ST = { dep: 17, stair: 7, resist: 0, ild: 1, mask: 0, hole: 1, plasma: 0, film: 1, slit: 0, noSlit: true, liquid: 0,
+  rem: 640, wf: 640, slitFill: 0, contacts: 1, wiring: 1, cmos: 0, bond: 0, heat: 0, plug: true };
 const PA = { x: 50, y: 384, w: 980, h: 580 };     // 上段: 構造図
 const PB = { x: 50, y: 984, w: 980, h: 368 };     // 下段: 拡大図・カード
 const SV = { s: 0.78, ox: 540, oy: 950 };         // 構造図の配置: 画面 = (ox + (x-547)s, oy + (y-1146)s)
@@ -36,9 +37,9 @@ const cellPos = (pi, j) => [G.holes[pi], layerY(j) + G.L / 2];
 const pulse = t => 0.72 + 0.28 * Math.sin(t * 6.5);
 
 // 以下の hl* は inStructure() の中(構造図の座標)で呼ぶ
-function hlLayer(j, color, a) {       // 断面の層 j を光らせる(柱とスリットの部分は除く)
+function hlLayer(j, color, a) {       // 断面の層 j を光らせる(柱の部分は除く)
   const y = layerY(j), xr = layerRight(j);
-  const cuts = G.holes.map(h => [h - G.hw / 2, h + G.hw / 2]).concat([[G.slitX - G.slitW / 2, G.slitX + G.slitW / 2]]).sort((p, q) => p[0] - q[0]);
+  const cuts = G.holes.map(h => [h - G.hw / 2, h + G.hw / 2]);
   withAlpha(a, () => {
     let x = G.x0;
     for (const [c0, c1] of cuts) { rect(x, y, c0 - x, G.L, color); x = c1; }
@@ -394,7 +395,7 @@ function lower(s, t, a) {
         txt(d, x + 290, y + 58, fitSize(d, 34, 700, 670), C.text, { baseline: 'middle', weight: 700 });
       });
     });
-    txt('※ 動作を簡略化した模式図です。電圧は目安で、選択ゲートなどは省いています。', W / 2, 1374, 23, C.dim, { align: 'center', alpha: prog(t, c(3).t0, c(3).t0 + 0.4) * a });
+    txt('※ 動作を簡略化した模式図です。電圧は目安で、選択ゲートなどは省いています。', W / 2, 1376, 25, C.sub, { align: 'center', alpha: prog(t, c(3).t0, c(3).t0 + 0.4) * a });
     return;
   }
 
@@ -421,6 +422,7 @@ function lower(s, t, a) {
     const v = prog(t, c(5).t0 + 0.3, c(6).t0 + 0.3);
     z.gate = v > 0.5 ? '約20V' : '0V'; z.gateGlow = v; z.core = 'チャネル 0V';
     z.inP = prog(t, c(7).t0 + 0.2, c(8).t1); z.stored = z.inP >= 1 ? 1 : 0;
+    selNote = win(t, c(3).t0 + 0.2, c(5).t0 + 0.3, 0.3, 0.3);
     const tun = eBack(prog(t, c(9).t0, c(9).t0 + 0.35));
     if (tun > 0) readout = ['トンネル効果', C.accent, '#06202A', clamp(tun)];
     else if (z.inP > 0.15) readout = ['膜に電子が入る', '#FFF27A', '#3A2F00', prog(z.inP, 0.15, 0.3)];
@@ -444,14 +446,18 @@ function lower(s, t, a) {
   drawZoom(z, t);
   if (readout) chip(readout[0], W / 2, 1322, 36, readout[1], readout[2], readout[3] * z.a, 34);
   if (id === 's2' && chipNote) { chip(chipNote[0], W / 2, 1322, 30, 'rgba(24,34,64,0.95)', C.text, chipNote[1] * z.a, 30); chipNote = null; }
-  if (id === 's5') txt('※ 実際には、正孔（プラスの電荷）を膜に入れて電子を打ち消します', W / 2, 1374, 23, C.dim, { align: 'center', alpha: prog(t, cue('s5', 4).t0, cue('s5', 4).t0 + 0.4) * a });
+  if (selNote > 0) withAlpha(selNote * z.a, () => {
+    txt('※ 1本のビット線には複数の柱がつながっています。', W / 2, 1318, 27, C.sub, { align: 'center', weight: 700 });
+    txt('実際は柱の上の「選択ゲート」も使って選びます（図では省略）', W / 2, 1356, 27, C.sub, { align: 'center', weight: 700 });
+  });
+  if (id === 's5') txt('※ 実際には、正孔（プラスの電荷）を膜に入れて電子を打ち消します', W / 2, 1376, 27, C.sub, { weight: 700, align: 'center', alpha: prog(t, cue('s5', 4).t0, cue('s5', 4).t0 + 0.4) * a });
 }
-let chipNote = null;
+let chipNote = null, selNote = 0;
 
 // ---------- フレーム描画 ----------
 window.render = function (t) {
   t = clamp(t, 0, TL.duration - 1e-4);
-  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]); chipNote = null;
+  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]); chipNote = null; selNote = 0;
   ctx.drawImage(bgCv, 0, 0);
   const s = sceneAt(t), a = s.id === 'summary' ? eOut(prog(t, s.t0, s.t0 + 0.3)) : sceneAlpha(s, t);
   topBar(t);

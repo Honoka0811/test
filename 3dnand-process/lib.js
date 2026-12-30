@@ -225,6 +225,8 @@ function drawStructure(st, t) {
         rect(slR, y, Math.min(wf, x1 - slR), h, C.w);
         rect(Math.max(x0, slL - wf), y, Math.min(wf, slL - x0), 3, C.wLight);
         rect(slR, y, Math.min(wf, x1 - slR), 3, C.wLight);
+        // st.noSlit: スリットを描かない図(動作の説明用)では、スリットの位置もワード線でつなぐ
+        if (st.noSlit) { rect(slL - 1, y, G.slitW + 2, h, C.w); rect(slL - 1, y, G.slitW + 2, 3, C.wLight); }
       }
     }
   }
