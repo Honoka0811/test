@@ -42,16 +42,16 @@ const yI = x => FY + (x - FX) * DY;               // 主役の島の中心線
 const XW = SEL + .5;                              // セル A のワード線の位置
 
 // ---------- 電圧と電荷(1 = 高い電圧、0.5 = 半分) ----------
-const WOFF = -.15, WON = 1.35;
+const WOFF = -.15, WON = 1.8;                     // ワード線のオンは、ビット線の高い電圧の 1.5〜2 倍ほど
 const vWL = t => track(t, 0, [
   [ct('switch', 3) + .3, WON, .5], [ct('switch', 6) + .1, 0, .45], [ct('switch', 9) + .2, WOFF, .5],
-  [ct('write', 3) + .2, WON, .4],
+  [ct('write', 3) + .1, WON, .4],
   [ct('hold', 0) + .3, WOFF, .4], [ct('hold', 7) + .1, WON, .25], [ct('hold', 7) + 1.3, WOFF, .25],
   [ct('read', 3) + .3, WON, .4], [ct('read', 22) + .8, WOFF, .3],
   [ct('read', 23) + .5, WON, .3], [ct('read', 25) + 1.0, WOFF, .3],
 ]);
 const vBL = t => track(t, 0, [
-  [ct('write', 2) + .1, 1, .45], [ct('write', 9) + .1, 0, .45], [ct('write', 11) + .1, 1, .45],
+  [ct('write', 7) + .4, 1, .45], [ct('write', 10) + .1, 0, .45], [ct('write', 12) + .1, 1, .45],
   [ct('hold', 0) + .9, .5, .5],
   [ct('hold', 7) + .3, .585, .25], [ct('hold', 7) + .6, 1, .25], [ct('hold', 7) + 1.45, .5, .3],
   [ct('read', 4) + .2, .585, 1.0], [ct('read', 13) + .3, 1, .7], [ct('read', 22) + 1.0, .5, .35],
@@ -61,7 +61,7 @@ const vREF = t => track(t, .5, [
   [ct('read', 13) + .3, 0, .7], [ct('read', 22) + 1.0, .5, .35], [ct('read', 24) + .1, 0, .4], [ct('read', 25) + 1.2, .5, .35],
 ]);
 const vCELL = t => track(t, 0, [
-  [ct('write', 3) + .5, 1, 1.8], [ct('write', 9) + .4, 0, 1.3], [ct('write', 11) + .4, 1, 1.3],
+  [ct('write', 7) + .7, 1, 1.6], [ct('write', 10) + .4, 0, 1.3], [ct('write', 12) + .4, 1, 1.3],
   [ct('hold', 2), .7, ct('hold', 7) + .1 - ct('hold', 2), 'lin'], [ct('hold', 7) + .3, .62, .25], [ct('hold', 7) + .6, 1, .55],
   [ct('read', 4) + .2, .6, 1.0], [ct('read', 13) + .6, .84, 1.6], [ct('read', 18) + .4, 1, 1.6],
   [ct('read', 23) + .8, .6, .4], [ct('read', 24) + .2, 1, .7],
@@ -232,8 +232,8 @@ const KEYS = [
   [st('write') + .6, 288, 22, 29, [2.7, 1.5, .55], 770],
   [ct('write', 4) + .3, 300, 20, 27, [2.7, 1.5, .45], 765],
   [ct('write', 7) + .3, 312, 22, 28, [2.6, 1.4, .6], 770],
-  [ct('write', 9) + .3, 322, 22, 28, [2.6, 1.4, .6], 770],
-  [ct('write', 11) + .5, 334, 24, 26, [2.5, 1.3, .7], 770],
+  [ct('write', 10) + .3, 322, 22, 28, [2.6, 1.4, .6], 770],
+  [ct('write', 12) + .5, 334, 24, 26, [2.5, 1.3, .7], 770],
   [ct('hold', 0) + .4, 344, 22, 27, [2.6, 1.4, .6], 770],
   [ct('hold', 2) + .6, 352, 18, 21, [2.4, 1.4, .1], 760],
   [ct('hold', 6) + .5, 366, 22, 27, [2.6, 1.4, .6], 770],
@@ -393,11 +393,11 @@ function flow(pts3, t, dir, col, alpha, n = 7, speed = .22) {
   }
 }
 // 立体の点を指すラベル
-let TAG_YMAX = 1230;
+let TAG_YMAX = 1230, TAG_YMIN = 440;
 function tag3(str, at, dx, dy, col, alpha, size = 28) {
   if (alpha <= 0) return;
   const p = P(at[0], at[1], at[2]), w = tw(str, size, 900) + size * 1.25, h = size * 1.75;
-  const cx = clamp(p[0] + dx, 24 + w / 2, W - 24 - w / 2), cy = clamp(p[1] + dy, 440, TAG_YMAX);
+  const cx = clamp(p[0] + dx, 24 + w / 2, W - 24 - w / 2), cy = clamp(p[1] + dy, TAG_YMIN, TAG_YMAX);
   const ex = clamp(p[0], cx - w / 2 + 8, cx + w / 2 - 8), ey = cy + (p[1] > cy ? h / 2 : -h / 2);
   ln(ex, ey, p[0], p[1], col, 3, alpha * .9); dot(p[0], p[1], 6.5, col, alpha);
   rr(cx - w / 2, cy - h / 2, w, h, h / 2, 'rgba(6,10,22,0.88)', alpha, col, 2.5);
@@ -414,7 +414,7 @@ function note(str, y, alpha, col = C.ink2, size = 30) {
 function chart(t, t0, t1, traces, alpha, xnote) {
   if (alpha <= 0) return;
   const X = 56, Y = 1046, PW = 968, PH = 200, x0 = X + 150, x1 = X + PW - 30, y0 = Y + 52, y1 = Y + PH - 34;
-  const yv = v => y1 - (v + .25) / 1.7 * (y1 - y0), xt = tt => x0 + (tt - t0) / (t1 - t0) * (x1 - x0);
+  const yv = v => y1 - (v + .25) / (WON + .35) * (y1 - y0), xt = tt => x0 + (tt - t0) / (t1 - t0) * (x1 - x0);
   ctx.save(); ctx.globalAlpha *= alpha;
   rr(X, Y, PW, PH, 22, 'rgba(8,13,28,0.9)', 1, C.line, 2);
   [[1, '高い電圧'], [.5, '半分'], [0, '0ボルト']].forEach(([v, s]) => {
@@ -453,7 +453,7 @@ function overlay(t, L, s, lt) {
   TAG_YMAX = ['switch', 'write', 'hold', 'read'].includes(id) ? 1006 : 1230;
   // 選んだワード線・ビット線のにじみ
   if (on > 0 && id !== 'intro' && id !== 'tour') glowPoly(pj([[XW, L.cut > .5 ? yI(XW) - .2 : -.1, WZ1], [XW, 4.9, WZ1]]), '#FFD877', 7, on * .55 * (.75 + .25 * Math.sin(t * 8)));
-  // 電荷の流れ(スイッチが開いていて、ビット線とキャパシタの電圧が違うあいだ)
+  // 電荷の流れ(スイッチがオンで、ビット線とキャパシタの電圧が違うあいだ)
   if (L.volt > 0 && on > .5 && Math.abs(dv) > .012) flow(pathA(), t, dv > 0 ? -1 : 1, '#62F0C0', clamp(Math.abs(dv) * 9) * L.volt);
   if (rowRead(t) > 0) cells.filter(q => q.wl === SEL && q !== A).forEach(q => {
     const x = q.wl + .5, d = vBL(t) - vROW(t);
@@ -510,14 +510,14 @@ function overlay(t, L, s, lt) {
     tag3('島(シリコン)', [FX + .55, yI(FX + .55), -.35], 150, 60, '#6FE0E8', win(t, c(2), c(3) + .2, .35));
     tag3('キャパシタへ', [A.x, A.py, ZP * .7], 170, -90, C.plug, win(t, c(2), c(8), .35));
     tag3('ビット線へ', [FX, FY, LZ1], -150, -110, C.bl, win(t, c(2), c(8), .35));
-    // 開いているあいだ、溝をくぐる電子
+    // オンのあいだ、溝をくぐる電子
     const e = on * win(t, c(3), c(8), .3);
     if (e > 0) {
       glowPoly(pj(uPath), C.charge, 6, e * .9, [10, 10], -t * 60);
       for (let k = 0; k < 5; k++) { const p = along(pj(uPath), (t * .45 + k / 5) % 1); dot(p[0], p[1], 6, '#F4FFFB', e); }
     }
     tag3('電子の通り道', [XW, yI(XW), ZU], 0, 110, C.charge, win(t, c(5) - .2, c(6) + .3, .35), 30);
-    note(wl > .6 ? 'オン：通れる' : wl < -.05 ? 'オフ：マイナスの電圧で、しっかり閉じる' : 'オフ：通れない', 470, win(t, c(3) - .3, c(11), .35), wl > .6 ? C.charge : C.ink2, 32);
+    note(wl > .6 ? 'オン：通れる' : wl < -.05 ? 'オフ：マイナスの電圧で、道をふさぐ' : 'オフ：通れない', 470, win(t, c(3) - .3, c(11), .35), wl > .6 ? C.charge : C.ink2, 32);
     // 遠回り: まっすぐなら短い距離を、溝に沿って長くする
     const far = win(t, c(11), s.start + s.dur, .4);
     if (far > 0) {
@@ -530,26 +530,30 @@ function overlay(t, L, s, lt) {
     chart(t, s.start, s.start + s.dur, [TR.wl], a, '時間 →');
   }
   if (id === 'write') {
-    header('書く', 'ビット線から充電する', null, lt);
-    tag3(bl > .75 ? 'ビット線：高い電圧' : bl < .25 ? 'ビット線：0ボルト' : 'ビット線', [3.9, FY, LZ1], 60, -130, C.bl, win(t, c(2), c(11), .35));
+    header('書く', 'ビット線から充電する', '※ 実物は、先にその行を読み出してから上書きします', lt);
+    TAG_YMIN = 484;
     tag3('ワード線：オン', [XW, yI(XW) - 1.0, WZ1], -150, 120, C.amber, win(t, c(3), c(4), .35));
     tag3('ビット線より高い電圧', [XW, yI(XW) - 1.0, WZ1], -150, 120, C.amber, win(t, c(4), c(7), .35));
-    const one = win(t, c(8) - .2, c(9) + .5, .3), zero = win(t, c(10) + .3, c(11) + .5, .3), one2 = win(t, c(12), s.start + s.dur, .3);
+    tag3(bl > .75 ? 'ビット線：高い電圧' : bl < .25 ? 'ビット線：0ボルト' : 'ビット線', [3.9, FY, LZ1], 60, -130, C.bl, win(t, c(7), c(12), .35));
+    const one = win(t, c(9) - .2, c(10) + .5, .3), zero = win(t, c(11) + .3, c(12) + .5, .3), one2 = win(t, c(13), s.start + s.dur, .3);
     tag3('1', capTop(A), 0, -64, C.charge, Math.max(one, one2), 54);
     tag3('0', capTop(A), 0, -64, C.ink2, zero, 54);
-    tag3('電子 数万個ぶんの電荷', [A.x, A.cpy, ZC + HC * CAPK * .5], -200, 30, C.charge, win(t, c(12) + .2, s.start + s.dur, .35));
+    tag3('電子 数万個ぶんの電荷', [A.x, A.cpy, ZC + HC * CAPK * .5], -200, 30, C.charge, win(t, c(13) + .2, s.start + s.dur, .35));
+    note('※ 光る粒は、プラスの電荷が動く向き(電子は逆向き)', 1012, win(t, c(8) - .2, c(10), .35), C.ink2, 25);
+    note('※ 実物の 0 は空ではなく、逆向きにたまった状態', 1012, win(t, c(10) + .4, c(12), .35), C.ink2, 25);
     chart(t, s.start, s.start + s.dur, [TR.wl, TR.bl, TR.cell], a, '時間 →');
+    TAG_YMIN = 440;
   }
   if (id === 'hold') {
-    header('ためる', '閉じても少しずつ漏れる', null, lt);
+    header('ためる', 'オフにしても少しずつ漏れる', '※ 漏れ方は誇張。ふつうのセルはもっと長く持ちます', lt);
     tag3('ワード線：オフ', [XW, yI(XW) - 1.0, WZ1], -150, 120, C.amber, win(t, c(0), c(2), .35));
     tag3('閉じ込めた電荷', [A.x, A.cpy, ZC + HC * CAPK * .5], -190, 20, C.charge, win(t, c(1), c(2) + .3, .35));
-    // 漏れ: 閉じたスイッチ(溝に沿って)と、柱の足元のシリコンとの境目から
+    // 漏れ: オフのスイッチ(溝に沿って)と、柱の足元のシリコンとの境目から
     const lk = win(t, c(3), c(6) + .2, .4);
     if (lk > 0) {
       const p1 = [[A.x, A.py, 0], ...uPath.slice(0, 8)], p2 = [[A.x, A.py, 0], [A.x - .12, A.py, -.25], [A.x - .2, A.py + .05, -.62]];
       [p1, p2].forEach((pp, j) => { const al = lk * (j ? win(t, c(4), c(6) + .2, .4) : 1); glowPoly(pj(pp), '#FF9C9C', 4, al * .8, [4, 9], -t * 26); for (let k = 0; k < 3; k++) { const q = along(pj(pp), (t * .16 + k / 3 + j * .2) % 1); dot(q[0], q[1], 4.5, '#FFD0D0', al); } });
-      tag3('閉じたスイッチから', [XW - .1, yI(XW), ZU], 190, 120, '#FF9C9C', lk * win(t, c(3), c(6) + .2, .35), 26);
+      tag3('オフのスイッチから', [XW - .1, yI(XW), ZU], 190, 120, '#FF9C9C', lk * win(t, c(3), c(6) + .2, .35), 26);
       tag3('シリコンとの境目から', [A.x - .2, A.py + .05, -.62], -170, 150, '#FF9C9C', win(t, c(4), c(6) + .2, .35), 26);
     }
     tag3('リフレッシュ：読んで書き直す', capTop(A), 40, -70, C.charge, win(t, c(7), s.start + s.dur, .35));
@@ -562,7 +566,7 @@ function overlay(t, L, s, lt) {
     tag3('ワード線：オン', [XW, yI(XW) - 1.0, WZ1], -150, 120, C.amber, win(t, c(3), c(4) + .4, .35));
     tag3('電荷を分け合う', [FX, FY, LZ1], 110, -150, C.charge, win(t, c(4) + .2, c(6), .35));
     tag3('ビット線は長く、容量が大きい', [3.6, FY, LZ1], 40, -150, C.bl, win(t, c(6), c(8), .35));
-    tag3('変化は 約0.1ボルト', [3.6, FY, LZ1], 40, -150, C.bl, win(t, c(8), c(10), .35));
+    tag3('変化は 0.1ボルト以下', [3.6, FY, LZ1], 40, -150, C.bl, win(t, c(8), c(10), .35));
     tag3('センスアンプ', [5.3, FY, BH], 0, -170, C.bl, win(t, c(11), c(18), .35), 30);
     tag3('基準のビット線(反対側から)', [5.65, FY + .15, BH * .5], 40, 130, '#B9C6E0', win(t, c(12), c(16), .35), 25);
     tag3('1', capTop(A), 0, -64, C.charge, win(t, c(16), c(17), .3) + win(t, c(20), c(23), .3), 54);
@@ -574,13 +578,13 @@ function overlay(t, L, s, lt) {
     if (g && zoom > 0) {
       // 分け合った直後の小さな差
       const dv = win(t, c(8), c(13) + .2, .35) * zoom, tx = g.xt(Math.min(t, c(13) + .2)) - 8;
-      if (dv > 0) { ln(tx, g.yv(.5), tx, g.yv(.585), '#FFFFFF', 3, dv); T('約0.1V', tx - 12, g.yv(.56) - 16, { size: 24, w: 900, color: '#FFFFFF', align: 'right', alpha: dv }); }
+      if (dv > 0) { ln(tx, g.yv(.5), tx, g.yv(.585), '#FFFFFF', 3, dv); T('0.1V以下', tx - 12, g.yv(.56) - 16, { size: 24, w: 900, color: '#FFFFFF', align: 'right', alpha: dv }); }
     }
   }
   if (id === 'outro') {
     if (L.wide > 0) { const g = ctx.createLinearGradient(0, 1090, 0, 1330); g.addColorStop(0, 'rgba(6,9,20,0)'); g.addColorStop(1, 'rgba(6,9,20,1)'); ctx.save(); ctx.globalAlpha = L.wide; ctx.fillStyle = g; ctx.fillRect(0, 1090, W, H - 1090); ctx.restore(); }
     header('まとめ', '4つの動きのくり返し', null, lt);
-    const words = ['ためる', '閉じる', '比べる', '書き戻す'], cw = 222, gap = 16, x0 = (W - (cw * 4 + gap * 3)) / 2, fade = 1 - up(t, c(6) - .3, .5);
+    const words = ['ためる', '閉じ込める', '比べる', '書き戻す'], cw = 222, gap = 16, x0 = (W - (cw * 4 + gap * 3)) / 2, fade = 1 - up(t, c(6) - .3, .5);
     words.forEach((wd, i) => {
       const k = up(t, c(i) - .05, .3), x = x0 + i * (cw + gap);
       rr(x, 1120, cw, 84, 42, k > .5 ? C.amber : 'rgba(19,28,51,0.92)', a * fade, C.amber, 3);
@@ -591,7 +595,7 @@ function overlay(t, L, s, lt) {
     if (e > 0) {
       ctx.save(); ctx.globalAlpha = e * .8; ctx.fillStyle = '#050810'; ctx.fillRect(0, 0, W, H); ctx.restore();
       T('DRAM', W / 2, 770, { size: 230, w: 900, color: C.amber, align: 'center', alpha: e });
-      T('ためて、閉じて、比べて、書き戻す', W / 2, 870, { size: 46, w: 900, align: 'center', alpha: e });
+      T('ためて、閉じ込めて、比べて、書き戻す', W / 2, 870, { size: 46, w: 900, align: 'center', alpha: e });
       T('1チップに 100億個以上のセル', W / 2, 950, { size: 38, w: 700, color: C.ink2, align: 'center', alpha: e });
       T('ナレーション  VOICEVOX:四国めたん', W / 2, 1090, { size: 32, w: 700, color: C.ink2, align: 'center', alpha: e });
       T('図はすべて模式図です', W / 2, 1146, { size: 26, w: 500, color: C.ink3, align: 'center', alpha: e });
