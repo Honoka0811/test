@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "MPR"; font-weight: 800; src: url("../fonts/MPLUSRounded1c-ExtraBold.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 900; src: url("../fonts/MPLUSRounded1c-Black.ttf"); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "MPR", sans-serif; font-weight: 900; color: #fff; background: #0B1220; overflow: hidden; position: relative; line-height: 1; }
+  .ph { position: absolute; background-size: cover; }
+  .ph::after { content: ""; position: absolute; inset: 0; background: rgba(6, 10, 20, .12); }
+  .st { paint-order: stroke fill; -webkit-text-stroke: var(--sw, 14px) #0B1220; }
+  .gold { color: #FFD23F; }
+  .pill { display: inline-block; background: #A5E65A; color: #1E3B12; border-radius: 999px; white-space: nowrap; }
+  .tag { display: inline-block; background: #fff; color: #0B1220; border-radius: 999px; white-space: nowrap; font-weight: 800; }
+
+  /* 縦 1080x1920(ショート用)。要素は中央 4:5 の範囲に収める */
+  body.v { width: 1080px; height: 1920px; }
+  .v .a { left: 0; top: 0; width: 1080px; height: 980px; background-image: url(../photos/newyork_1.jpg); background-position: 50% 30%; }
+  .v .b { left: 0; top: 960px; width: 1080px; height: 960px; background-image: url(../photos/losangeles_1.jpg); background-position: 38% 50%; }
+  .v .band { position: absolute; left: -60px; right: -60px; top: 700px; height: 500px; background: #0B1220; transform: rotate(-4deg);
+             border-top: 12px solid #FFD23F; border-bottom: 12px solid #FFD23F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+  .v .l1 { font-size: 118px; letter-spacing: 2px; }
+  .v .l2 { display: flex; align-items: baseline; gap: 18px; white-space: nowrap; }
+  .v .l2 .jp { font-size: 124px; } .v .l2 .en { font-size: 196px; letter-spacing: -2px; }
+  .v .pill { position: absolute; left: 50%; top: 1222px; transform: translateX(-50%) rotate(-4deg); font-size: 70px; padding: 26px 52px 30px; border: 10px solid #0B1220; }
+  .v .tag { position: absolute; left: 70px; top: 598px; transform: rotate(-4deg); font-size: 50px; padding: 18px 38px 22px; border: 8px solid #0B1220; }
+
+  /* 横 1280x720 */
+  body.h { width: 1280px; height: 720px; }
+  .h .a { right: 0; top: 0; width: 560px; height: 357px; background-image: url(../photos/losangeles_1.jpg); background-position: 40% 55%; }
+  .h .b { right: 283px; top: 363px; width: 277px; height: 357px; background-image: url(../photos/newyork_1.jpg); background-position: 50% 30%; }
+  .h .c { right: 0; top: 363px; width: 277px; height: 357px; background-image: url(../photos/chicago_2.jpg); background-position: 42% 60%; }
+  .h .txt { position: absolute; left: 0; top: 0; width: 720px; height: 720px; padding: 0 0 0 48px; display: flex; flex-direction: column; justify-content: center; gap: 30px;
+            background: linear-gradient(135deg, #16223F, #0B1220 70%); border-right: 10px solid #FFD23F; }
+  .h .tag { align-self: flex-start; font-size: 34px; padding: 12px 26px 15px; }
+  .h .l1 { font-size: 88px; }
+  .h .l2 { display: flex; align-items: baseline; gap: 12px; margin-top: -6px; white-space: nowrap; }
+  .h .l2 .jp { font-size: 92px; } .h .l2 .en { font-size: 130px; letter-spacing: -2px; }
+  .h .pill { align-self: flex-start; font-size: 50px; padding: 18px 36px 22px; }
+</style>
+</head>
+<body>
+<div class="ph a"></div><div class="ph b"></div><div class="ph c"></div>
+<div class="tag">ずんだもんが解説</div>
+<div class="band txt">
+  <div class="tag">ずんだもんが解説</div>
+  <div class="l1 st">アメリカの都市</div>
+  <div class="l2"><span class="jp st">人口</span><span class="en gold st">TOP10</span></div>
+  <div class="pill">1位は2位の2倍以上!?</div>
+</div>
+<div class="pill">1位は2位の2倍以上!?</div>
+<script>
+  const m = new URLSearchParams(location.search).get('m') || 'v'; document.body.className = m;
+  // 縦: タグとピルは帯の外に置く / 横: テキスト欄の中に置く
+  document.querySelectorAll(m === 'v' ? '.band > .tag, .band > .pill, .ph.c' : 'body > .tag, body > .pill').forEach(e => e.remove());
+</script>
+</body>
+</html>

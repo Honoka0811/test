@@ -5,7 +5,7 @@
 
 - 完成動画: `output/us_city_population_top10.mp4`
 - 字幕(SRT): `output/subtitles_ja.srt`
-- サムネイル: `output/thumbnail.jpg`
+- サムネイル: `output/thumbnail_vertical.jpg`(1080×1920、ショート用)/ `output/thumbnail_16x9.jpg`(1280×720)。`tools/thumbnail.html` を編集して `node tools/thumbnail.js` で作り直せます
 - 投稿用のタイトル・説明文・タグ: `output/metadata.md`
 - 写真・音声などのクレジット: `CREDITS.md`
 

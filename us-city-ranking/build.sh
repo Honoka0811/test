@@ -12,7 +12,5 @@ g() { echo "$M" | python3 -I -c "import json,sys; print(json.load(sys.stdin)['$1
 ffmpeg -y -hide_banner -loglevel error -i build/video.mp4 -i build/mix.wav -c:v copy \
   -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(g input_i):measured_TP=$(g input_tp):measured_LRA=$(g input_lra):measured_thresh=$(g input_thresh):offset=$(g target_offset):linear=true" \
   -ac 2 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart output/us_city_population_top10.mp4
-T=$(python3 -I -c "import json; s=json.load(open('build/timeline.json'))['scenes'][-2]; print(s['start']+s['dur']-1.2)")
-node capture.js --frame "$T" build/thumbnail.png
-ffmpeg -y -hide_banner -loglevel error -i build/thumbnail.png -q:v 2 output/thumbnail.jpg
+node tools/thumbnail.js                 # output/thumbnail_vertical.jpg, output/thumbnail_16x9.jpg
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels:format=duration,size -of default=nw=1 output/us_city_population_top10.mp4
