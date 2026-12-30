@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>アメリカ都市 人口ランキング TOP10</title>
+<style>
+  @font-face { font-family: "MPR"; font-weight: 700; src: url("fonts/MPLUSRounded1c-Bold.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 800; src: url("fonts/MPLUSRounded1c-ExtraBold.ttf"); }
+  @font-face { font-family: "MPR"; font-weight: 900; src: url("fonts/MPLUSRounded1c-Black.ttf"); }
+  html, body { margin: 0; background: #111; }
+  canvas { display: block; height: 100vh; margin: 0 auto; }
+</style>
+<script src="build/timeline.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// 時刻 t(秒)のフレームを決定論的に描く。capture.js が 1 フレームずつ呼び出す。ブラウザで直接開くとプレビュー再生。
+const W = 1080, H = 1920, FPS = 30;
+const TL = window.TIMELINE, DURATION = TL.duration;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+g.imageSmoothingQuality = 'high';
+const INK = '#FFFFFF', GOLD = '#FFD23F', ZUNDA = '#A5E65A', ZUNDA_DARK = '#1E3B12';
+const F = (w, px) => `${w} ${px}px "MPR", "IPAPGothic", sans-serif`;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const back = x => { x = clamp(x); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+const cities = TL.scenes.filter(s => s.type === 'city');
+const imgs = {};
+const loads = [];
+for (const s of cities) for (const p of s.photos) {
+  const im = new Image(); im.src = p.src; imgs[p.src] = im; loads.push(im.decode());
+}
+window.ready = Promise.all(loads.concat([document.fonts.load(F(900, 40), 'あ1'), document.fonts.load(F(800, 40), 'あ1'), document.fonts.load(F(700, 40), 'あ1')]));
+
+// ---- 写真(ケン・バーンズ): 縦画面いっぱいに敷き、ゆっくりズーム+パンする ----
+// p.fx / p.fy: 見せたい中心(0–1)。p.pan: 横に動かす量(画像幅に対する割合、符号で向き)。p.zoom: 'in' | 'out'
+function drawPhoto(p, u, alpha) {
+  const im = imgs[p.src]; if (!im || alpha <= 0) return;
+  const base = Math.max(W / p.w, H / p.h);
+  const z0 = 1.0, z1 = 1.09;
+  const z = p.zoom === 'out' ? z1 + (z0 - z1) * u : z0 + (z1 - z0) * u;
+  const sw = W / (base * z), sh = H / (base * z);
+  const fx = p.fx ?? 0.5, fy = p.fy ?? 0.5, pan = p.pan ?? 0, tilt = p.tilt ?? 0;
+  let cx = (fx + pan * (u - 0.5)) * p.w, cy = (fy + tilt * (u - 0.5)) * p.h;
+  cx = clamp(cx, sw / 2, p.w - sw / 2); cy = clamp(cy, sh / 2, p.h - sh / 2);
+  g.globalAlpha = alpha;
+  if ((p.fit ?? 1) < 1) g.drawImage(fitted(p, im, z, fx + pan * (u - 0.5)), 0, 0);
+  else g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, W, H);
+  g.globalAlpha = 1;
+}
+// p.fit < 1: 横長の被写体(ハリウッドサインなど)が切れないよう小さめに置き、上下はぼかした同じ写真でなじませる
+const offA = new OffscreenCanvas(W, H), ga = offA.getContext('2d'), offB = new OffscreenCanvas(W, H), gb = offB.getContext('2d');
+function fitted(p, im, z, fx) {
+  const base = Math.max(W / p.w, H / p.h);
+  ga.filter = 'blur(36px)'; const sw = W / base;
+  ga.drawImage(im, clamp(fx * p.w - sw / 2, 0, p.w - sw), 0, sw, p.h, -60, -60, W + 120, H + 120);
+  ga.filter = 'none';
+  const s = base * p.fit * z, dw = p.w * s, dh = p.h * s, y = (H - dh) / 2 + (p.dy ?? 0), feather = 150;
+  gb.globalCompositeOperation = 'source-over'; gb.clearRect(0, 0, W, H);
+  gb.drawImage(im, W / 2 - fx * dw, y, dw, dh);
+  const m = gb.createLinearGradient(0, y, 0, y + dh);
+  m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(feather / dh, 'rgba(0,0,0,1)'); m.addColorStop(1 - feather / dh, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  gb.globalCompositeOperation = 'destination-in'; gb.fillStyle = m; gb.fillRect(0, 0, W, H);
+  ga.drawImage(offB, 0, 0);
+  return offA;
+}
+function shade(topA, botA) {
+  let gr = g.createLinearGradient(0, 0, 0, 760);
+  gr.addColorStop(0, `rgba(6,10,20,${topA})`); gr.addColorStop(0.5, `rgba(6,10,20,${topA * 0.6})`); gr.addColorStop(1, 'rgba(6,10,20,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, 760);
+  gr = g.createLinearGradient(0, 1000, 0, H);
+  gr.addColorStop(0, 'rgba(6,10,20,0)'); gr.addColorStop(0.4, `rgba(6,10,20,${botA * 0.7})`); gr.addColorStop(1, `rgba(6,10,20,${botA})`);
+  g.fillStyle = gr; g.fillRect(0, 1000, W, H - 1000);
+}
+function text(s, x, y, font, color, o = {}) {
+  g.font = font; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
+  g.save(); g.globalAlpha *= o.alpha ?? 1;
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = o.blur ?? 18; g.shadowOffsetY = 3;
+  if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = o.stroke; g.strokeStyle = o.strokeColor || 'rgba(8,12,22,0.9)'; g.strokeText(s, x, y); g.shadowColor = 'transparent'; }
+  g.fillStyle = color; g.fillText(s, x, y);
+  g.restore();
+  return g.measureText(s).width;
+}
+function fitFont(s, weight, px, maxW) { g.font = F(weight, px); const w = g.measureText(s).width; return w > maxW ? Math.floor(px * maxW / w) : px; }
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// ---- 上部: 番組タイトルと進行バー ----
+function header(done, cur) {
+  const x0 = 60, gap = 8, n = 10, w = (W - 120 - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    rrect(x0 + i * (w + gap), 92, w, 8, 4);
+    g.fillStyle = i < done ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.3)'; g.fill();
+    if (i === done && cur > 0) { rrect(x0 + i * (w + gap), 92, w * clamp(cur), 8, 4); g.fillStyle = 'rgba(255,255,255,0.95)'; g.fill(); }
+  }
+  text('アメリカ都市 人口ランキング', 60, 158, F(800, 38), INK, { alpha: 0.95, blur: 10 });
+  text('TOP10', W - 60, 158, F(900, 38), GOLD, { align: 'right', blur: 10 });
+}
+
+// ---- 下部: ずんだもんの字幕 ----
+function caption(cues, t) {
+  const c = cues.find(c => t >= c.t0 - 0.08 && t < c.t1 + 0.22); if (!c) return;
+  const a = Math.min(ease((t - (c.t0 - 0.08)) / 0.14), clamp((c.t1 + 0.22 - t) / 0.12));
+  const lines = c.text.split('\n'), px = 54, lh = 74;
+  g.font = F(800, px);
+  const tw = Math.max(...lines.map(l => g.measureText(l).width));
+  const bw = Math.min(900, tw + 88), bh = lines.length * lh + 52, cx = 510, by = 1590 - bh;
+  g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 14);
+  rrect(cx - bw / 2, by, bw, bh, 30); g.fillStyle = 'rgba(10,16,12,0.82)'; g.fill();
+  g.lineWidth = 4; g.strokeStyle = ZUNDA; g.stroke();
+  // 話者タグ
+  g.font = F(800, 30); const tg = g.measureText('ずんだもん').width + 36;
+  rrect(cx - bw / 2 + 26, by - 26, tg, 46, 23); g.fillStyle = ZUNDA; g.fill();
+  g.fillStyle = ZUNDA_DARK; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('ずんだもん', cx - bw / 2 + 44, by + 8);
+  lines.forEach((l, i) => { g.font = F(800, px); g.textAlign = 'center'; g.fillStyle = INK; g.fillText(l, cx, by + 26 + lh * (i + 1) - 18); });
+  g.restore();
+}
+function credit() { text('Photo: Carol M. Highsmith Archive, Library of Congress', 60, 1648, F(700, 24), INK, { alpha: 0.6, blur: 6 }); }
+
+// ---- 紙吹雪(1位用)。乱数は固定シードで決定論的に ----
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function confetti(lt) {
+  const cols = [GOLD, '#FFFFFF', ZUNDA, '#FF7A8A', '#6FC3FF'];
+  for (let i = 0; i < 90; i++) {
+    const delay = rnd(i) * 1.6, life = lt - delay; if (life < 0) continue;
+    const x = rnd(i + 100) * W + Math.sin(life * (2 + rnd(i + 200) * 3) + i) * 40;
+    const y = -40 + life * (420 + rnd(i + 300) * 380);
+    if (y > H + 40) continue;
+    g.save(); g.translate(x, y); g.rotate(life * (3 + rnd(i + 400) * 6) + i);
+    g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.92;
+    g.fillRect(-11, -6, 22, 12 * Math.abs(Math.cos(life * 5 + i)) + 3); g.restore();
+  }
+}
+
+// ---- シーン ----
+function sceneCity(s, lt, t, idx) {
+  const ph = s.photos, FADE = 0.28;
+  let k = 0; for (let i = 0; i < ph.length; i++) if (lt >= ph[i].at) k = i;
+  const end = i => (i + 1 < ph.length ? ph[i + 1].at : s.dur) + FADE;
+  const U = i => clamp((lt - (ph[i].at - 0.05)) / (end(i) - ph[i].at + 0.05));
+  if (k > 0 && lt < ph[k].at + FADE) { drawPhoto(ph[k - 1], U(k - 1), 1); drawPhoto(ph[k], U(k), ease((lt - ph[k].at) / FADE)); }
+  else drawPhoto(ph[k], U(k), 1);
+  shade(0.6, 0.74);
+  header(idx, lt / s.dur);
+
+  const first = s.rank === 1, col = GOLD;
+  // 順位
+  const a0 = clamp(lt / 0.12), sc = 0.6 + 0.4 * back(lt / 0.38);
+  g.save(); g.globalAlpha = a0; g.translate(60, 430); g.scale(sc, sc);
+  let x = 0;
+  x += text('第', x, 0, F(900, 84), INK, { stroke: 10 }) + 10;
+  x += text(String(s.rank), x, 0, F(900, first ? 290 : 250), col, { stroke: 14 }) + 10;
+  text('位', x, 0, F(900, 84), INK, { stroke: 10 });
+  g.restore();
+  // 都市名
+  const a1 = ease((lt - 0.18) / 0.3), dx = (1 - a1) * -50;
+  const px = fitFont(s.jp, 900, 128, 960);
+  g.save(); g.globalAlpha = a1;
+  text(s.jp, 60 + dx, 590, F(900, px), INK, { stroke: 12 });
+  text(`${s.en}  ・  ${s.state}`, 64 + dx, 660, F(800, 42), INK, { alpha: 0.95, blur: 10, stroke: 6 });
+  g.restore();
+  // 人口(ナレーションの 2 文目に合わせて出す)
+  const tp = (s.cues[1] ? s.cues[1].t0 - s.start : 1.2) - 0.1, a2 = ease((lt - tp) / 0.25);
+  if (a2 > 0) {
+    const v = Math.round(s.pop * ease((lt - tp) / 0.7));
+    g.save(); g.globalAlpha = a2; g.translate(0, (1 - a2) * 24);
+    rrect(60, 1084, 118, 54, 27); g.fillStyle = ZUNDA; g.fill();
+    g.font = F(900, 34); g.fillStyle = ZUNDA_DARK; g.textAlign = 'center'; g.fillText('人口', 119, 1124);
+    let x2 = 60;
+    x2 += text('約', x2, 1290, F(900, 76), INK, { stroke: 10 }) + 6;
+    g.font = F(900, 176); const nw = g.measureText(String(s.pop)).width;     // 桁が動いても幅を固定
+    text(String(v), x2 + nw, 1290, F(900, 176), col, { stroke: 14, align: 'right' }); x2 += nw + 10;
+    text('万人', x2, 1290, F(900, 76), INK, { stroke: 10 });
+    g.restore();
+  }
+  if (first) confetti(lt - 0.1);
+  credit();
+  caption(s.cues, t);
+  const fl = 1 - clamp(lt / 0.22); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${0.55 * fl * fl})`; g.fillRect(0, 0, W, H); }
+}
+
+function sceneIntro(s, lt, t) {
+  // 10 都市の写真を拍に合わせて次々に見せる
+  const step = TL.beat / 2 * 1.5, i = Math.floor(lt / step) % cities.length, c = cities[cities.length - 1 - i];
+  drawPhoto(c.photos[0], clamp((lt % step) / step), 1);
+  g.fillStyle = 'rgba(6,10,20,0.58)'; g.fillRect(0, 0, W, H);
+  const a = ease(lt / 0.3), sc = 0.7 + 0.3 * back(lt / 0.45);
+  g.save(); g.globalAlpha = a; g.translate(W / 2, 800); g.scale(sc, sc);
+  text('アメリカの都市', 0, -250, F(900, 104), INK, { align: 'center', stroke: 12 });
+  text('人口ランキング', 0, -110, F(900, 124), INK, { align: 'center', stroke: 12 });
+  text('TOP10', 0, 170, F(900, 300), GOLD, { align: 'center', stroke: 16 });
+  g.restore();
+  const b = ease((lt - 0.5) / 0.3);
+  g.save(); g.globalAlpha = b;
+  rrect(W / 2 - 330, 1050, 660, 70, 35); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill();
+  text('2024年推計 ／ 米国国勢調査局(市域人口)', W / 2, 1098, F(800, 32), INK, { align: 'center', blur: 8 });
+  g.restore();
+  caption(s.cues, t);
+}
+
+function sceneOutro(s, lt, t) {
+  const bg = cities[cities.length - 1].photos.at(-1);
+  g.filter = 'blur(22px)'; drawPhoto(bg, clamp(lt / s.dur), 1); g.filter = 'none';
+  g.fillStyle = 'rgba(6,10,20,0.74)'; g.fillRect(0, 0, W, H);
+  header(10, 0);
+  text('TOP10 まとめ', 60, 268, F(900, 72), INK, { stroke: 8 });
+  const list = [...cities].sort((a, b) => a.rank - b.rank), max = list[0].pop;
+  const y0 = 312, rh = 98, bx = 172, bw = W - 60 - bx;
+  list.forEach((c, i) => {
+    const a = ease((lt - 0.12 - i * 0.05) / 0.3); if (a <= 0) return;
+    const y = y0 + i * rh;
+    g.save(); g.globalAlpha = a; g.translate((1 - a) * 40, 0);
+    text(String(c.rank), 136, y + 58, F(900, 60), GOLD, { align: 'right', blur: 8 });
+    text(c.jp, bx, y + 50, F(800, 46), INK, { blur: 8 });
+    text(`約${c.pop}万人`, W - 60, y + 50, F(800, 42), INK, { align: 'right', blur: 8 });
+    // 棒: 1 系列・1 色。基線側は直角、値側だけ角丸
+    rrect(bx, y + 66, bw, 12, 4); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill();
+    g.beginPath(); g.roundRect(bx, y + 66, Math.max(8, bw * c.pop / max * ease((lt - 0.2 - i * 0.05) / 0.6)), 12, [0, 4, 4, 0]); g.fillStyle = ZUNDA; g.fill();
+    g.restore();
+  });
+  const a = ease((lt - 0.9) / 0.4);
+  ['人口: U.S. Census Bureau 2024年7月1日時点の推計(市域)', '写真: Carol M. Highsmith Archive, Library of Congress', '音声: VOICEVOX:ずんだもん ／ BGM: オリジナル'].forEach((l, i) =>
+    text(l, 60, 1332 + i * 36, F(700, 26), INK, { alpha: 0.8 * a, blur: 6 }));
+  caption(s.cues, t);
+}
+
+function render(t) {
+  t = clamp(t, 0, DURATION - 1e-4);
+  const idx = TL.scenes.findIndex(s => t >= s.start && t < s.start + s.dur), s = TL.scenes[idx], lt = t - s.start;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none';
+  g.fillStyle = '#060A14'; g.fillRect(0, 0, W, H);
+  if (s.type === 'intro') sceneIntro(s, lt, t);
+  else if (s.type === 'city') sceneCity(s, lt, t, idx - 1);
+  else sceneOutro(s, lt, t);
+  const fo = clamp((DURATION - t) / 0.5); if (fo < 1) { g.fillStyle = `rgba(0,0,0,${1 - fo})`; g.fillRect(0, 0, W, H); }
+}
+window.render = render; window.FPS = FPS; window.DURATION = DURATION;
+if (!navigator.webdriver) window.ready.then(() => { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); });
+</script>
+</body>
+</html>
