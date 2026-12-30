@@ -1,5 +1,5 @@
 // render.html を 1 フレームずつ撮影し、ffmpeg で mp4(無音)にエンコードする
-// 使い方: node capture.js [出力パス]
+// 使い方: node capture.js [出力パス]   (別の動画を撮るときは環境変数 RENDER_HTML に render.html のパス)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -11,7 +11,7 @@ const fs = require('fs');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   page.on('pageerror', e => { console.error('PAGE ERROR', e.message); process.exit(1); });
-  await page.goto('file://' + path.join(__dirname, 'render.html'));
+  await page.goto('file://' + path.resolve(process.env.RENDER_HTML || path.join(__dirname, 'render.html')));
   await page.evaluate(() => document.fonts.ready);
   const { FPS, DURATION } = await page.evaluate(() => ({ FPS: window.FPS, DURATION: window.DURATION }));
   const total = Math.round(FPS * DURATION);

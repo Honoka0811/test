@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>3D NAND の動作 — ショート動画レンダラ</title>
+<style>
+  html, body { margin: 0; background: #05070d; }
+  canvas { display: block; margin: 0 auto; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script src="../3dnand-process/lib.js"></script>
+<script>
+'use strict';
+// 「3D NAND の動作」: 上段 = 前回の動画で作った構造図(lib.js の drawStructure)、下段 = セル 1 個の拡大図。
+// render(t) が時刻 t 秒のフレームを決定論的に描く。タイミングは timeline.js(ナレーション音声から生成)に従う。
+
+// ---------- 構造図(完成した状態。制御回路ウェハは外して中が見えるようにする) ----------
+const ST = { dep: 17, stair: 7, resist: 0, ild: 1, mask: 0, hole: 1, plasma: 0, film: 1, slit: 1, liquid: 0,
+  rem: 640, wf: 640, slitFill: 1, contacts: 1, wiring: 1, cmos: 0, bond: 0, heat: 0, plug: true };
+const PA = { x: 50, y: 384, w: 980, h: 580 };     // 上段: 構造図
+const PB = { x: 50, y: 984, w: 980, h: 368 };     // 下段: 拡大図・カード
+const SV = { s: 0.78, ox: 540, oy: 950 };         // 構造図の配置: 画面 = (ox + (x-547)s, oy + (y-1146)s)
+const P = (x, y) => [SV.ox + (x - 547) * SV.s, SV.oy + (y - 1146) * SV.s];
+function inStructure(fn) {
+  ctx.save(); ctx.translate(SV.ox - 547 * SV.s, SV.oy - 1146 * SV.s); ctx.scale(SV.s, SV.s); fn(); ctx.restore();
+}
+const yM = G.top - 34;                            // 配線の下面の高さ
+const W_LAYERS = [1, 3, 5, 7, 9, 11, 13, 15];     // ワード線(タングステン)の層番号
+const SEL = { pi: 1, j: 9, r: 4 };                // 説明に使うセル: 左から 2 本目の柱 × 下から 5 枚目のワード線(階段の r=4 列目)
+const layerY = j => G.subTop - (j + 1) * G.L;
+const layerRight = j => G.x1 - Math.floor(j / 2) * G.stepW;
+const cellPos = (pi, j) => [G.holes[pi], layerY(j) + G.L / 2];
+const pulse = t => 0.72 + 0.28 * Math.sin(t * 6.5);
+
+// 以下の hl* は inStructure() の中(構造図の座標)で呼ぶ
+function hlLayer(j, color, a) {       // 断面の層 j を光らせる(柱とスリットの部分は除く)
+  const y = layerY(j), xr = layerRight(j);
+  const cuts = G.holes.map(h => [h - G.hw / 2, h + G.hw / 2]).concat([[G.slitX - G.slitW / 2, G.slitX + G.slitW / 2]]).sort((p, q) => p[0] - q[0]);
+  withAlpha(a, () => {
+    let x = G.x0;
+    for (const [c0, c1] of cuts) { rect(x, y, c0 - x, G.L, color); x = c1; }
+    rect(x, y, xr - x, G.L, color);
+  });
+}
+function hlPillar(pi, color, a) {     // 柱のチャネル(左右の壁)を光らせる
+  const hx = G.holes[pi], h = G.subTop - G.top + 12;
+  withAlpha(a, () => { rect(hx - 10, G.top, 4, h, color); rect(hx + 6, G.top, 4, h, color); });
+}
+function hlContact(r, color, a) {     // 階段の r 列目に降りる電極と、その上の配線
+  const cx = G.x1 - (r + 0.5) * G.stepW;
+  withAlpha(a, () => {
+    rect(cx - 5, yM, 10, stairSurfaceY(r) - yM, color);
+    topFace(cx - 7, cx + 7, yM - 14, color); rect(cx - 7, yM - 14, 14, 14, color);
+  });
+}
+function hlBitline(x, color, a) {     // 位置 x のビット線
+  withAlpha(a, () => { topFace(x - 7, x + 7, yM - 14, color); rect(x - 7, yM - 14, 14, 14, color); });
+}
+function ring(pi, j, color, a, r = 24, lw = 5) {
+  const [x, y] = cellPos(pi, j);
+  withAlpha(a, () => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke(); });
+}
+// 電子が入っているセルの印(柱の両脇の膜を黄色く)
+const STORED = [];
+for (let pi = 0; pi < 6; pi++) for (const j of W_LAYERS) if (hash(pi * 31 + j * 7) > 0.52 && !(pi === SEL.pi && j === SEL.j)) STORED.push([pi, j]);
+function storedMark(pi, j, a) {
+  const [x, y] = cellPos(pi, j);
+  withAlpha(a, () => { rect(x - 15, y - 8, 5, 16, '#FFF27A'); rect(x + 10, y - 8, 5, 16, '#FFF27A'); });
+}
+// 柱を流れる電流の粒(until を与えるとその高さで止まる)
+function currentDots(pi, t, a, until) {
+  const hx = G.holes[pi], y0 = yM - 10, y1 = G.subTop + 10;
+  withAlpha(a, () => {
+    for (let k = 0; k < 9; k++) {
+      const y = lerp(y0, y1, (t * 0.55 + k / 9) % 1);
+      if (until != null && y > until) continue;
+      ctx.beginPath(); ctx.arc(hx, y, 7, 0, 7); ctx.fillStyle = C.accent; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#06202A'; ctx.stroke();
+    }
+  });
+}
+function chip(text, cx, cy, size, bg, fg, a = 1, padX = 22) {
+  withAlpha(a, () => {
+    const w = tw(text, size, 700) + padX * 2, h = size + 24;
+    rr(cx - w / 2, cy - h / 2, w, h, h / 2, bg);
+    txt(text, cx, cy + 2, size, fg, { align: 'center', baseline: 'middle', weight: 700 });
+  });
+}
+// シーン内の区間 [a, b] だけ出るα
+const win = (t, a, b, fin = 0.25, fout = 0.25) => Math.min(prog(t, a, a + fin), 1 - prog(t, b - fout, b));
+
+// ---------- 拡大図(セル 1 個の断面: 左右がワード線、中央が柱) ----------
+const Z = { x0: 70, x1: 1010, y0: 992, y1: 1284, gy0: 1064, gy1: 1224,
+  // 左から: ゲート | ブロック酸化膜 | 電子をためる膜 | トンネル酸化膜 | チャネル | コア | (左右対称)
+  xs: [70, 322, 354, 402, 428, 482, 598, 652, 678, 726, 758, 1010] };
+const Z_COL = { box: '#86A6D2', ct: C.ono, tox: '#C6D6EC', ch: C.poly, core: '#8FA6C8' };
+const E_SLOTS = [];     // 電子の置き場所 [膜の中の位置 x, y, 出入りするチャネル側の x]
+for (let side = 0; side < 2; side++) for (let c = 0; c < 2; c++) for (let r = 0; r < 5; r++) {
+  const x = side === 0 ? Z.xs[2] + 13 + c * 22 : Z.xs[8] + 13 + c * 22;
+  E_SLOTS.push([x, Z.gy0 + 16 + r * 32, side === 0 ? (Z.xs[4] + Z.xs[5]) / 2 : (Z.xs[6] + Z.xs[7]) / 2, c * 5 + r]);
+}
+function electron(x, y, a = 1, r = 10) {
+  withAlpha(a, () => {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FFF27A'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#3A2F00'; ctx.stroke();
+    rect(x - r * 0.5, y - 1.5, r, 3, '#3A2F00');
+  });
+}
+function vtxt(s, x, cy, size, color, a = 1) {   // 縦書き(1 文字ずつ)
+  const lh = size * 1.12, y0 = cy - (s.length - 1) * lh / 2;
+  [...s].forEach((ch, i) => txt(ch, x, y0 + i * lh, size, color, { align: 'center', baseline: 'middle', weight: 700, alpha: a }));
+}
+// z: { a, gate: 電圧の文字, gateGlow, core: チャネル側の文字, coreGlow, labels, stored(0..1), inP(0..1 書き込み), outP(0..1 消去),
+//      flow(0..1 電流), block(0..1 流れが止まる) }
+function drawZoom(z, t) {
+  withAlpha(z.a, () => {
+    const { x0, x1, y0, y1, gy0, gy1, xs } = Z;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 18); ctx.clip();
+    // ワード線(ゲート)と、その上下の酸化膜
+    for (const [a, b] of [[xs[0], xs[1]], [xs[10], xs[11]]]) {
+      rect(a, y0, b - a, y1 - y0, C.oxide);
+      rect(a, gy0, b - a, gy1 - gy0, C.w);
+      rect(a, gy0, b - a, 5, C.wLight);
+      if (z.gateGlow > 0) withAlpha(0.55 * z.gateGlow * pulse(t), () => rect(a, gy0, b - a, gy1 - gy0, '#FFFFFF'));
+    }
+    // 柱の膜(外側 → 内側)
+    const cols = [Z_COL.box, Z_COL.ct, Z_COL.tox, Z_COL.ch, Z_COL.core, Z_COL.ch, Z_COL.tox, Z_COL.ct, Z_COL.box];
+    cols.forEach((c, i) => { rect(xs[i + 1], y0, xs[i + 2] - xs[i + 1], y1 - y0, c); rect(xs[i + 1], y0, 2, y1 - y0, 'rgba(11,18,38,0.45)'); });
+    rect(xs[10], y0, 2, y1 - y0, 'rgba(11,18,38,0.45)');
+    if (z.coreGlow > 0) withAlpha(0.5 * z.coreGlow * pulse(t), () => { rect(xs[4], y0, xs[5] - xs[4], y1 - y0, '#FFB199'); rect(xs[6], y0, xs[7] - xs[6], y1 - y0, '#FFB199'); });
+    // 読み出し: チャネルを流れる電流。電子があると、ゲートの横で流れが止まる
+    if (z.flow > 0) {
+      const off = z.block || 0;
+      if (off > 0) withAlpha(0.78 * off, () => { rect(xs[4], gy0, xs[5] - xs[4], gy1 - gy0, '#1B1730'); rect(xs[6], gy0, xs[7] - xs[6], gy1 - gy0, '#1B1730'); });
+      withAlpha(z.flow, () => {
+        for (const cx of [(xs[4] + xs[5]) / 2, (xs[6] + xs[7]) / 2]) for (let k = 0; k < 8; k++) {
+          const y = y0 - 20 + ((t * 150 + k * 42) % 336);
+          const stop = gy0 - 14;
+          if (off > 0.5 && y > stop) continue;
+          ctx.beginPath(); ctx.arc(cx, y, 9, 0, 7); ctx.fillStyle = C.accent; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#06202A'; ctx.stroke();
+        }
+      });
+    }
+    // 電子
+    E_SLOTS.forEach(([sx, sy, cx, order]) => {
+      const lag = order / 10 * 0.55;
+      if (z.inP > 0 && z.inP < 1) {             // チャネル → 膜(トンネル)
+        const u = eInOut(clamp((z.inP - lag) / 0.45));
+        if (z.inP > lag) electron(lerp(cx, sx, u), sy - Math.sin(u * Math.PI) * 10, clamp((z.inP - lag) * 12));
+      } else if (z.outP > 0) {                  // 膜 → チャネル(消去)
+        const u = eInOut(clamp((z.outP - lag) / 0.45));
+        electron(lerp(sx, cx, u), sy + u * u * 60, 1 - clamp((u - 0.6) / 0.4));
+      } else if (z.stored > 0) electron(sx, sy, z.stored);
+    });
+    ctx.restore();
+    rr(x0, y0, x1 - x0, y1 - y0, 18, null, C.accent, 4);
+
+    // 文字
+    txt('ワード線', (xs[0] + xs[1]) / 2, gy0 + 46, 30, '#3A2600', { align: 'center', weight: 700 });
+    if (z.gate) txt(z.gate, (xs[0] + xs[1]) / 2, gy0 + 116, fitSize(z.gate, 62, 700, 230), '#3A2600', { align: 'center', weight: 700 });
+    txt('ワード線', (xs[10] + xs[11]) / 2, gy0 + 46, 30, '#3A2600', { align: 'center', weight: 700 });
+    if (z.gate) txt(z.gate, (xs[10] + xs[11]) / 2, gy0 + 116, fitSize(z.gate, 62, 700, 230), '#3A2600', { align: 'center', weight: 700 });
+    txt('酸化膜', (xs[0] + xs[1]) / 2, y0 + 50, 26, '#2B405F', { align: 'center', weight: 700 });
+    if (z.core) {
+      const w = tw(z.core, 30, 700) + 28;
+      rr(540 - w / 2, y0 + 14, w, 48, 12, '#0B1226', z.coreGlow > 0 ? C.warn : C.poly, 3);
+      txt(z.core, 540, y0 + 40, 30, C.text, { align: 'center', baseline: 'middle', weight: 700 });
+    }
+    if (z.labels > 0) {
+      vtxt('ブロック酸化膜', (xs[9] + xs[10]) / 2, (y0 + y1) / 2, 22, '#0B1226', z.labels);
+      vtxt('電子をためる膜', (xs[8] + xs[9]) / 2, (y0 + y1) / 2, 30, '#4A0A2A', z.labels);
+      vtxt('トンネル酸化膜', (xs[7] + xs[8]) / 2, (y0 + y1) / 2, 20, '#0B1226', z.labels);
+      vtxt('チャネル', (xs[6] + xs[7]) / 2, (y0 + y1) / 2, 32, '#24104A', z.labels);
+      withAlpha(z.labels, () => {
+        txt('柱の中心', 540, (y0 + y1) / 2 - 12, 26, '#0B1226', { align: 'center', weight: 700 });
+        txt('（絶縁体）', 540, (y0 + y1) / 2 + 22, 22, '#0B1226', { align: 'center', weight: 700 });
+      });
+    }
+  });
+}
+// 構造図のセルから拡大図へ伸びる線
+function lens(a) {
+  const [cx, cy] = P(...cellPos(SEL.pi, SEL.j));
+  withAlpha(a, () => {      // 薄い扇形でつなぐ(構造図を隠さない)
+    ctx.beginPath(); ctx.moveTo(cx - 17, cy + 8); ctx.lineTo(Z.x0 + 8, Z.y0 + 2); ctx.lineTo(Z.x1 - 8, Z.y0 + 2); ctx.lineTo(cx + 17, cy + 8); ctx.closePath();
+    ctx.fillStyle = 'rgba(92,225,230,0.11)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(92,225,230,0.42)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 17, cy + 8); ctx.lineTo(Z.x0 + 8, Z.y0 + 2); ctx.moveTo(cx + 17, cy + 8); ctx.lineTo(Z.x1 - 8, Z.y0 + 2); ctx.stroke();
+  });
+}
+
+// ---------- UI ----------
+function topBar(t) {
+  const n = 6, x0 = 60, w = 960, gap = 10, bw = (w - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const s = SC['s' + (i + 1)];
+    rr(x0 + i * (bw + gap), 92, bw, 8, 4, 'rgba(163,179,207,0.22)');
+    const u = prog(t, s.t0, s.t1);
+    if (u > 0) rr(x0 + i * (bw + gap), 92, Math.max(8, bw * u), 8, 4, C.accent);
+  }
+  txt('3D NANDの動作', 60, 140, 28, C.sub, { weight: 700 });
+  txt('音声  VOICEVOX:四国めたん', 1020, 140, 26, C.dim, { align: 'right' });
+}
+function panelB(a) { withAlpha(a, () => rr(PB.x, PB.y, PB.w, PB.h, 26, C.panel, C.panelLine, 2)); }
+function card(x, y, w, h, title, body, color, a) {
+  const u = eOut(a);
+  withAlpha(u, () => {
+    const yy = y + (1 - u) * 20;
+    rr(x, yy, w, h, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+    rect(x + 20, yy + 24, 6, h - 48, color);
+    txt(title, x + 44, yy + 62, 40, color, { weight: 700 });
+    body.forEach((b, i) => txt(b, x + 44, yy + 108 + i * 38, fitSize(b, 28, 700, w - 66), C.text, { weight: 700 }));
+  });
+}
+const HEAD = {
+  s1: ['おさらい', '構造と役割', 'ワード線・柱・ビット線・ソース線'],
+  s2: ['メモリセル', '交点がメモリセル', '膜に電子があるか、ないかで記憶する'],
+  s3: ['書き込み', '電子を入れる', 'ワード線に高い電圧 → トンネル効果で膜へ'],
+  s4: ['読み出し', '電流が流れるか見る', '流れる ＝ 1、流れない ＝ 0'],
+  s5: ['消去', '電子を抜く', 'チャネル側に高い電圧。ブロック単位でまとめて'],
+  s6: ['多値化', '電子の量で多ビット', '段階を細かく分けて、1セルに複数ビット'],
+  summary: ['まとめ', '3D NANDの動作', '入れて書く、流して読む、抜いて消す'],
+};
+
+// ---------- 上段: 構造図への重ね描き(シーンごと) ----------
+function overlays(s, t, a) {
+  const c = k => cue(s.id, k), id = s.id;
+  // 電子が入っているセルの印: s2 の後半から出て、消去で消える
+  const stored = Math.min(prog(t, cue('s2', 6).t0, cue('s2', 6).t0 + 0.5), 1 - prog(t, cue('s5', 4).t0 + 0.3, cue('s5', 4).t1));
+  const selStored = Math.min(prog(t, cue('s3', 8).t0 - 0.2, cue('s3', 8).t1), 1 - prog(t, cue('s5', 4).t0 + 0.3, cue('s5', 4).t1));
+  const tags = [];   // [文字, 箱 x, 箱 y, 指す先(構造図の座標) x, y, 色, α]
+  inStructure(() => {
+    STORED.forEach(([pi, j]) => storedMark(pi, j, stored * 0.9));
+    storedMark(SEL.pi, SEL.j, selStored);
+
+    if (id === 's1') {
+      const u1 = prog(t, c(1).t0, c(1).t0 + 0.3), u2 = prog(t, c(2).t0, c(2).t0 + 0.3), u4 = prog(t, c(4).t0, c(4).t0 + 0.3), u5 = prog(t, c(5).t0, c(5).t0 + 0.3);
+      const f1 = win(t, c(1).t0, c(2).t0 + 0.2), f2 = win(t, c(2).t0, c(4).t0 + 0.2), f4 = win(t, c(4).t0, c(5).t0 + 0.2), f5 = win(t, c(5).t0, s.t1);
+      W_LAYERS.forEach(j => hlLayer(j, '#FFFFFF', 0.45 * f1 * pulse(t)));
+      for (let pi = 0; pi < 6; pi++) hlPillar(pi, '#FFFFFF', 0.85 * f2 * pulse(t));
+      G.holes.flatMap(h => [h, h + G.rowOff]).forEach(x => hlBitline(x, C.accent, 0.9 * f4 * pulse(t)));
+      withAlpha(0.5 * f5 * pulse(t), () => rect(G.x0 - 14, G.subTop, G.x1 - G.x0 + 28, G.subH, '#FFFFFF'));
+      tags.push(['ワード線', 70, 404, 112, layerY(11) + 11, C.w, u1 * a]);
+      tags.push(['チャネル', 300, 404, G.holes[3], G.top + 70, C.poly, u2 * a]);
+      tags.push(['ビット線', 560, 404, G.holes[4] + 130 * G.ax, yM - 14 + 130 * G.ay, C.accent, u4 * a]);
+      tags.push(['ソース線', 820, 404, 890, G.subTop + 30, C.sub, u5 * a]);
+    }
+    if (id === 's2') {
+      // すべての交点が点灯 → 説明に使う 1 個に絞る
+      const all = win(t, c(0).t0 + 0.3, c(2).t0 + 0.1);
+      for (let pi = 0; pi < 6; pi++) W_LAYERS.forEach((j, k) => {
+        const u = eOut(clamp((prog(t, c(0).t0 + 0.3, c(1).t0) * 2.2) - (pi + k) * 0.09));
+        ring(pi, j, '#FFFFFF', all * u * 0.9, 11, 3);
+      });
+      ring(SEL.pi, SEL.j, C.accent, prog(t, c(1).t0 + 0.4, c(1).t0 + 0.8) * a, 24 * (1 + 0.06 * Math.sin(t * 7)));
+      tags.push(['メモリセル', 70, 404, G.holes[0], layerY(13) + 11, C.text, win(t, c(0).t0 + 0.5, c(2).t0 + 0.2) * a]);
+    }
+    if (id === 's3') {
+      const sLayer = prog(t, c(2).t0, c(2).t0 + 0.3), sPillar = prog(t, c(3).t0, c(3).t0 + 0.3);
+      hlLayer(SEL.j, '#FFFFFF', 0.6 * sLayer * pulse(t) * a);
+      hlContact(SEL.r, '#FFFFFF', 0.95 * sLayer * a);
+      hlPillar(SEL.pi, C.accent, sPillar * a);
+      hlBitline(G.holes[SEL.pi], C.accent, sPillar * a);
+      ring(SEL.pi, SEL.j, C.accent, prog(t, c(4).t0, c(4).t0 + 0.3) * a, 24 * (1 + 0.06 * Math.sin(t * 7)));
+      const cx = G.x1 - (SEL.r + 0.5) * G.stepW, v = prog(t, c(5).t0, c(6).t0 + 0.2);
+      tags.push(['階段の電極で「層」を選ぶ', 500, 404, cx + 60 * G.ax, yM - 14 + 60 * G.ay, C.w, sLayer * (1 - v) * a]);
+      tags.push(['ビット線で「柱」を選ぶ', 70, 404, G.holes[SEL.pi] + 60 * G.ax, yM - 14 + 60 * G.ay, C.accent, sPillar * (1 - v) * a]);
+      tags.push(['ワード線に 約20V', 620, 404, cx + 60 * G.ax, yM - 14 + 60 * G.ay, C.w, v * a]);
+      tags.push(['ビット線は 0V', 70, 404, G.holes[SEL.pi] + 60 * G.ax, yM - 14 + 60 * G.ay, C.accent, v * a]);
+    }
+    if (id === 's4') {
+      const u2 = prog(t, c(2).t0, c(2).t0 + 0.3), u3 = prog(t, c(3).t0, c(3).t0 + 0.3);
+      W_LAYERS.filter(j => j !== SEL.j).forEach(j => hlLayer(j, '#FFFFFF', 0.30 * u3 * a));
+      hlLayer(SEL.j, C.accent, 0.55 * u2 * pulse(t) * a);
+      hlContact(SEL.r, C.accent, 0.95 * u2 * a);
+      hlBitline(G.holes[SEL.pi], C.accent, a);
+      ring(SEL.pi, SEL.j, C.accent, a, 24);
+      const on = win(t, c(4).t0 + 0.3, c(6).t0 + 0.1), off = prog(t, c(6).t0 + 0.2, c(6).t0 + 0.6);
+      currentDots(SEL.pi, t, on * a);
+      currentDots(SEL.pi, t, off * a, layerY(SEL.j) - 14);
+      if (off > 0) withAlpha(off * a, () => {
+        const [x, y] = cellPos(SEL.pi, SEL.j);
+        ctx.strokeStyle = C.warn; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x - 15, y - 15); ctx.lineTo(x + 15, y + 15); ctx.moveTo(x + 15, y - 15); ctx.lineTo(x - 15, y + 15); ctx.stroke(); ctx.lineCap = 'butt';
+      });
+      const cx = G.x1 - (SEL.r + 0.5) * G.stepW;
+      tags.push(['読みたい層：低い電圧', 660, 404, cx + 60 * G.ax, yM - 14 + 60 * G.ay, C.accent, u2 * a]);
+      tags.push(['ほかの層：高めの電圧', 70, 404, 112, layerY(13) + 11, C.text, u3 * a]);
+    }
+    if (id === 's5') {
+      const u2 = prog(t, c(2).t0, c(3).t0 + 0.2), blk = prog(t, c(5).t0, c(5).t0 + 0.4);
+      for (let pi = 0; pi < 6; pi++) hlPillar(pi, '#FF9B7A', u2 * pulse(t) * a);
+      if (blk > 0) withAlpha(blk * a, () => {
+        ctx.strokeStyle = C.warn; ctx.lineWidth = 6; ctx.setLineDash([18, 10]);
+        ctx.strokeRect(G.x0 + 3, G.top + 3, G.stairX - G.x0 - 6, G.subTop - G.top - 6); ctx.setLineDash([]);
+      });
+      tags.push(['ワード線：すべて 0V', 70, 404, 112, layerY(13) + 11, C.w, u2 * a]);
+      tags.push(['チャネル側：約20V', 640, 404, G.holes[4], G.top + 50, C.warn, u2 * a]);
+    }
+    if (id === 's6' || id === 'summary') ring(SEL.pi, SEL.j, C.accent, a * (id === 's6' ? 1 : 0), 24);
+  });
+  // 凡例: 電子が入っているセル
+  withAlpha(Math.max(stored, selStored) * a, () => {
+    rect(PA.x + PA.w - 318, PA.y + PA.h - 42, 9, 22, '#FFF27A');
+    txt('電子が入っているセル', PA.x + PA.w - 298, PA.y + PA.h - 23, 24, C.sub, { weight: 700 });
+  });
+  for (const [text, bx, by, nx, ny, color, al] of tags) { const [px, py] = P(nx, ny); callout(text, bx, by, px, py, color, al, 28); }
+  // 読み出しの判定
+  if (id === 's4') {
+    const one = win(t, c(5).t0, c(6).t0 + 0.1), zero = prog(t, c(7).t0, c(7).t0 + 0.3);
+    chip('判定 1', 523, 434, 40, C.accent, '#06202A', one * a);
+    chip('判定 0', 523, 434, 40, C.warn, '#2A0A0A', zero * a);
+  }
+  if (id === 's5') {
+    const blk = eBack(prog(t, c(5).t0 + 0.2, c(5).t0 + 0.55));
+    if (blk > 0) { const [px, py] = P((G.x0 + G.stairX) / 2, G.top + 200); ctx.save(); ctx.translate(px, py); ctx.rotate(-0.04); ctx.scale(blk, blk);
+      chip('ブロックまるごと消去', 0, 0, 40, C.warn, '#2A0A0A', clamp(blk) * a, 30); ctx.restore(); }
+  }
+}
+
+// ---------- 下段: シーンごとの内容 ----------
+function lower(s, t, a) {
+  const c = k => cue(s.id, k), id = s.id;
+  if (id === 'title') {
+    const u = prog(t, c(3).t0 - 0.2, c(3).t0 + 0.2);
+    // 前半: 0 と 1 の並び(データ)を見せる
+    const b = Math.min(prog(t, 1.0, 1.5), 1 - prog(t, c(3).t0 - 0.5, c(3).t0 - 0.1));
+    withAlpha(b * a, () => {
+      txt('データ ＝ 0 と 1 の並び', W / 2, 1076, 44, C.sub, { align: 'center', weight: 700 });
+      for (let k = 0; k < 8; k++) {
+        const bit = hash(k * 13 + Math.floor(t * 1.6 + k * 0.37)) > 0.5 ? 1 : 0, x = 96 + k * 114;
+        rr(x, 1120, 96, 120, 16, bit ? 'rgba(92,225,230,0.16)' : 'rgba(24,34,64,0.95)', bit ? C.accent : C.panelLine, 3);
+        txt(String(bit), x + 48, 1184, 76, bit ? C.accent : C.sub, { align: 'center', baseline: 'middle', weight: 700 });
+      }
+      txt('どこに、どうやって入っている？', W / 2, 1310, 40, C.text, { align: 'center', weight: 700 });
+    });
+    panelB(u * a);
+    [['書き込み', C.w], ['読み出し', C.accent], ['消去', C.warn]].forEach(([w, col], i) => {
+      const v = eBack(prog(t, c(3).t0 + i * 0.22, c(3).t0 + 0.35 + i * 0.22));
+      if (v <= 0) return;
+      withAlpha(clamp(v) * a, () => {
+        const x = 90 + i * 310;
+        rr(x, 1090 + (1 - v) * 20, 280, 130, 24, 'rgba(24,34,64,0.95)', col, 4);
+        txt(w, x + 140, 1158 + (1 - v) * 20, 52, col, { align: 'center', baseline: 'middle', weight: 700 });
+      });
+    });
+    txt('3つの動作を、構造の図から見ていく', W / 2, 1296, 34, C.sub, { align: 'center', weight: 700, alpha: prog(t, c(3).t0 + 0.6, c(3).t0 + 1.0) * a });
+    return;
+  }
+  if (id === 's1') {
+    const gx = [50, 550], gy = [984, 1174], w = 480, h = 178;
+    card(gx[0], gy[0], w, h, 'ワード線', ['層ごとの電極', 'セルを制御するゲート'], C.w, prog(t, c(1).t0, c(1).t0 + 0.35) * a);
+    card(gx[1], gy[0], w, h, 'チャネル（柱）', ['電流の通り道', 'セルが縦に直列でつながる'], C.poly, prog(t, c(2).t0, c(2).t0 + 0.35) * a);
+    card(gx[0], gy[1], w, h, 'ビット線', ['柱の上につながる', '読み書きの出入り口'], C.accent, prog(t, c(4).t0, c(4).t0 + 0.35) * a);
+    card(gx[1], gy[1], w, h, 'ソース線', ['柱の下につながる', '共通の電極'], C.sub, prog(t, c(5).t0, c(5).t0 + 0.35) * a);
+    return;
+  }
+  if (id === 's6') {
+    panelB(a);
+    const rows = [['SLC', '1ビット', 2, c(1).t0], ['MLC', '2ビット', 4, c(2).t0], ['TLC', '3ビット', 8, c(3).t0], ['QLC', '4ビット', 16, c(4).t0]];
+    rows.forEach(([name, bits, n, t0], i) => {
+      const u = eOut(prog(t, t0, t0 + 0.35)); if (u <= 0) return;
+      const hot = (i === 2 && t >= c(3).t0 && t < c(4).t0) || (i === 3 && t >= c(4).t0);
+      withAlpha(u * a, () => {
+        const y = 994 + i * 80, col = hot ? C.accent : C.text;
+        if (hot) rr(64, y + 2, 952, 72, 14, 'rgba(92,225,230,0.14)', C.accent, 3);
+        txt(name, 88, y + 52, 46, col, { weight: 700 });
+        txt(bits, 228, y + 50, 32, col, { weight: 700 });
+        const bx = 380, bw = 470, sw = bw / n;
+        for (let k = 0; k < n; k++) {   // 電子の量の段階(左 = 少ない、右 = 多い)
+          const f = n === 1 ? 0 : k / (n - 1);
+          rr(bx + k * sw + 2, y + 16, sw - 4, 44, 6, `rgb(${Math.round(lerp(70, 255, f))},${Math.round(lerp(84, 126, f))},${Math.round(lerp(120, 182, f))})`);
+        }
+        txt(n + '段階', 1000, y + 50, 32, col, { align: 'right', weight: 700 });
+      });
+    });
+    txt('電子の量  少 ←', 380, 1340, 22, C.sub, { weight: 700, alpha: a });
+    txt('→ 多', 850, 1340, 22, C.sub, { align: 'right', weight: 700, alpha: a });
+    return;
+  }
+  if (id === 'summary') {
+    const rows = [['書き込み', '電子を入れる（ワード線に高い電圧）', C.w, c(0).t0], ['読み出し', '電流が流れるかを見る', C.accent, c(1).t0], ['消去', '電子を抜く（チャネル側に高い電圧）', C.warn, c(2).t0]];
+    rows.forEach(([k, d, col, t0], i) => {
+      const u = eOut(prog(t, t0 - 0.05, t0 + 0.3)); if (u <= 0) return;
+      withAlpha(u * a, () => {
+        const y = 984 + i * 124, x = 50 + (1 - u) * 40;
+        rr(x, y, 980, 110, 18, 'rgba(24,34,64,0.92)', C.panelLine, 2);
+        rect(x, y + 20, 8, 70, col);
+        txt(k, x + 36, y + 57, 52, col, { baseline: 'middle', weight: 700 });
+        txt(d, x + 290, y + 58, fitSize(d, 34, 700, 670), C.text, { baseline: 'middle', weight: 700 });
+      });
+    });
+    txt('※ 動作を簡略化した模式図です。電圧は目安で、選択ゲートなどは省いています。', W / 2, 1374, 23, C.dim, { align: 'center', alpha: prog(t, c(3).t0, c(3).t0 + 0.4) * a });
+    return;
+  }
+
+  // s2〜s5: セルの拡大図
+  const z = { a: a, gate: '', gateGlow: 0, core: '', coreGlow: 0, labels: 0, stored: 0, inP: 0, outP: 0, flow: 0, block: 0 };
+  let readout = null;    // 拡大図の下に出す表示 [文字, 背景, 文字色, α]
+  if (id === 's2') {
+    const intro = win(t, c(0).t0 + 0.2, c(2).t0 + 0.1);
+    panelB(intro * a);
+    withAlpha(intro * a, () => {
+      txt('ワード線 × 柱 の交点', W / 2, 1136, 60, C.text, { align: 'center', weight: 700 });
+      txt('＝ メモリセル 1個', W / 2, 1226, 60, C.accent, { align: 'center', weight: 700 });
+      txt('この断面に見えているだけで  6本 × 8層 ＝ 48個', W / 2, 1300, 30, C.sub, { align: 'center', weight: 700 });
+    });
+    z.a = prog(t, c(2).t0, c(2).t0 + 0.4) * a;
+    z.gateGlow = win(t, c(3).t0, c(4).t0);
+    z.labels = win(t, c(4).t0, c(6).t0 + 0.1, 0.3, 0.3);
+    z.stored = Math.min(prog(t, c(6).t0 + 0.2, c(6).t0 + 0.7), 1 - prog(t, c(7).t1 + 0.05, s.t1 - 0.1));
+    const u6 = prog(t, c(6).t0 + 0.3, c(6).t0 + 0.6);
+    if (u6 > 0) readout = z.stored > 0.5 ? ['電子あり ＝ 0', C.warn, '#2A0A0A', u6] : ['電子なし ＝ 1', C.accent, '#06202A', u6];
+    if (t >= c(2).t0 && t < c(4).t0) chipNote = ['左右のワード線はつながっていて、柱を一周している', win(t, c(3).t0, c(4).t0)];
+  }
+  if (id === 's3') {
+    const v = prog(t, c(5).t0 + 0.3, c(6).t0 + 0.3);
+    z.gate = v > 0.5 ? '約20V' : '0V'; z.gateGlow = v; z.core = 'チャネル 0V';
+    z.inP = prog(t, c(7).t0 + 0.2, c(8).t1); z.stored = z.inP >= 1 ? 1 : 0;
+    const tun = eBack(prog(t, c(9).t0, c(9).t0 + 0.35));
+    if (tun > 0) readout = ['トンネル効果', C.accent, '#06202A', clamp(tun)];
+    else if (z.inP > 0.15) readout = ['膜に電子が入る', '#FFF27A', '#3A2F00', prog(z.inP, 0.15, 0.3)];
+  }
+  if (id === 's4') {
+    const has = 1 - win(t, c(4).t0 - 0.1, c(6).t0 + 0.3, 0.4, 0.4);   // 「電子がなければ」の間だけ電子を消して見せる
+    z.stored = has; z.gate = t >= c(2).t0 ? '低い電圧' : ''; z.gateGlow = 0.4 * prog(t, c(2).t0, c(2).t0 + 0.3);
+    z.flow = prog(t, c(4).t0 + 0.3, c(4).t0 + 0.6);
+    z.block = prog(t, c(6).t0 + 0.2, c(6).t0 + 0.6);
+    if (t >= c(6).t0 + 0.2) readout = ['電子あり → 流れない', C.warn, '#2A0A0A', prog(t, c(6).t0 + 0.2, c(6).t0 + 0.5)];
+    else if (t >= c(4).t0) readout = ['電子なし → 流れる', C.accent, '#06202A', win(t, c(4).t0, c(6).t0 + 0.2)];
+  }
+  if (id === 's5') {
+    const v = prog(t, c(2).t0 + 0.2, c(3).t0 + 0.3);
+    z.gate = '0V'; z.core = v > 0.5 ? 'チャネル 約20V' : 'チャネル'; z.coreGlow = v;
+    z.outP = prog(t, c(4).t0, c(4).t1 + 0.2); z.stored = z.outP > 0 ? 0 : 1;
+    if (z.outP >= 1) { z.outP = 0; z.stored = 0; }
+    if (z.outP > 0.5 || (t > c(4).t1)) readout = ['電子なし ＝ 1 に戻る', C.accent, '#06202A', prog(t, c(4).t0 + 0.8, c(4).t0 + 1.1)];
+  }
+  lens(z.a);
+  drawZoom(z, t);
+  if (readout) chip(readout[0], W / 2, 1322, 36, readout[1], readout[2], readout[3] * z.a, 34);
+  if (id === 's2' && chipNote) { chip(chipNote[0], W / 2, 1322, 30, 'rgba(24,34,64,0.95)', C.text, chipNote[1] * z.a, 30); chipNote = null; }
+  if (id === 's5') txt('※ 実際には、正孔（プラスの電荷）を膜に入れて電子を打ち消します', W / 2, 1374, 23, C.dim, { align: 'center', alpha: prog(t, cue('s5', 4).t0, cue('s5', 4).t0 + 0.4) * a });
+}
+let chipNote = null;
+
+// ---------- フレーム描画 ----------
+window.render = function (t) {
+  t = clamp(t, 0, TL.duration - 1e-4);
+  GA = 1; ctx.globalAlpha = 1; ctx.setLineDash([]); chipNote = null;
+  ctx.drawImage(bgCv, 0, 0);
+  const s = sceneAt(t), a = s.id === 'summary' ? eOut(prog(t, s.t0, s.t0 + 0.3)) : sceneAlpha(s, t);
+  topBar(t);
+  // 見出し
+  if (s.id === 'title') {
+    withAlpha(a, () => {
+      const u = eBack(prog(t, 0.3, 0.8));
+      ctx.save(); ctx.translate(W / 2, 250); ctx.scale(0.85 + 0.15 * u, 0.85 + 0.15 * u);
+      font(128, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const g = ctx.createLinearGradient(-420, 0, 420, 0); g.addColorStop(0, C.accent); g.addColorStop(1, C.accent2);
+      ctx.globalAlpha = GA * prog(t, 0.3, 0.6); ctx.fillStyle = g; ctx.fillText('3D NAND は', 0, 30); ctx.globalAlpha = GA;
+      ctx.restore();
+      const u2 = eOut(prog(t, cue('title', 1).t0, cue('title', 1).t0 + 0.4));
+      txt('どうやって記憶する？', W / 2, 368 + (1 - u2) * 16, 84, C.text, { align: 'center', weight: 700, alpha: u2 });
+    });
+  } else header(HEAD[s.id][0], HEAD[s.id][1], HEAD[s.id][2], a);
+  // 上段: 構造図(全編を通して同じ図を使う)
+  const pa = eOut(prog(t, 0.5, 1.1));
+  withAlpha(pa, () => {
+    rr(PA.x, PA.y, PA.w, PA.h, 26, C.panel, C.panelLine, 2);
+    inStructure(() => drawStructure(ST, t));
+  });
+  if (s.id === 'title') {
+    const u = eBack(prog(t, cue('title', 2).t0, cue('title', 2).t0 + 0.4));
+    if (u > 0) chip('前回つくった構造の図', W / 2, 436, 38, C.accent, '#06202A', clamp(u) * a, 30);
+  }
+  overlays(s, t, a);
+  lower(s, t, a);
+  captions(t);
+  const f = Math.min(prog(t, 0, 0.35), 1 - prog(t, TL.duration - 0.5, TL.duration));
+  if (f < 1) { ctx.globalAlpha = 1 - f; ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+};
+
+// ブラウザで直接開いたときはプレビュー再生(?t=秒 で静止)
+(async () => {
+  await document.fonts.load(`700 40px ${FONT}`); await document.fonts.load(`400 40px ${FONT}`);
+  const q = new URLSearchParams(location.search);
+  if (q.has('t')) { render(+q.get('t')); return; }
+  if (navigator.webdriver) { render(0); return; }
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % TL.duration); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

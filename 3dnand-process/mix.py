@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """ナレーション + BGM(ダッキング) + ステップ切り替えのチャイムをミックスし、無音動画に合成する。
 最後に -14 LUFS(YouTube 基準)へ 2 パスで正規化する。
-使い方: python3 mix.py [入力mp4] [出力mp4]
+使い方: python3 mix.py [入力mp4] [出力mp4]   (環境変数 VIDEO_OUT: narration.wav / timeline.json のあるディレクトリ)
 """
 import sys, os, json, wave, subprocess
 import numpy as np
 import bgm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, 'output')
+OUT = os.environ.get('VIDEO_OUT') or os.path.join(HERE, 'output')   # 別の動画では VIDEO_OUT で出力先を変える
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, '3dnand_process_silent.mp4')
 DST = sys.argv[2] if len(sys.argv) > 2 else os.path.join(OUT, '3dnand_process_short.mp4')
 SR = 48000

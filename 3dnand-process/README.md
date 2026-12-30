@@ -66,3 +66,8 @@ Node.js + `playwright`(Chromium)、`ffmpeg`、Python 3 + `numpy` + `pyopenjtalk`
 
 VOICEVOX の音声を公開する場合は利用規約に従い **「VOICEVOX:四国めたん」** のクレジット表記が必要です
 (動画の右上に常時表示しています。投稿時は説明欄にも記載してください)。
+
+## 共通部品
+
+描画の小道具・構造図(`drawStructure`)・字幕などは `lib.js` にあり、[動作編](../3dnand-operation/) と共有しています。
+`capture.js` / `snap.js` は環境変数 `RENDER_HTML`、`mix.py` は `VIDEO_OUT` で別の動画にも使えます。
