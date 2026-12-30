@@ -24,7 +24,8 @@ const INK = '#FFFFFF', GOLD = '#FFD23F', ZUNDA = '#A5E65A', ZUNDA_DARK = '#1E3B1
 const F = (w, px) => `${w} ${px}px "MPR", "IPAPGothic", sans-serif`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => 1 - Math.pow(1 - clamp(x), 3);
-const back = x => { x = clamp(x); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const FADE = 0.45;   // 写真の切り替えはゆっくり溶かす
 
 const cities = TL.scenes.filter(s => s.type === 'city');
 const imgs = {};
@@ -34,19 +35,16 @@ for (const s of cities) for (const p of s.photos) {
 }
 window.ready = Promise.all(loads.concat([document.fonts.load(F(900, 40), 'あ1'), document.fonts.load(F(800, 40), 'あ1'), document.fonts.load(F(700, 40), 'あ1')]));
 
-// ---- 写真(ケン・バーンズ): 縦画面いっぱいに敷き、ゆっくりズーム+パンする ----
-// p.fx / p.fy: 見せたい中心(0–1)。p.pan: 横に動かす量(画像幅に対する割合、符号で向き)。p.zoom: 'in' | 'out'
+// ---- 写真: 縦画面いっぱいに敷く。酔わないよう横移動はさせず、ごくわずかにズームインするだけ ----
+// p.fx / p.fy: 切り出す中心(0–1)。p.fit: 1 未満なら縮小して全体を見せる
+const ZOOM = 0.025;
 function drawPhoto(p, u, alpha) {
   const im = imgs[p.src]; if (!im || alpha <= 0) return;
-  const base = Math.max(W / p.w, H / p.h);
-  const z0 = 1.0, z1 = 1.09;
-  const z = p.zoom === 'out' ? z1 + (z0 - z1) * u : z0 + (z1 - z0) * u;
-  const sw = W / (base * z), sh = H / (base * z);
-  const fx = p.fx ?? 0.5, fy = p.fy ?? 0.5, pan = p.pan ?? 0, tilt = p.tilt ?? 0;
-  let cx = (fx + pan * (u - 0.5)) * p.w, cy = (fy + tilt * (u - 0.5)) * p.h;
-  cx = clamp(cx, sw / 2, p.w - sw / 2); cy = clamp(cy, sh / 2, p.h - sh / 2);
+  const base = Math.max(W / p.w, H / p.h), z = 1 + ZOOM * u;
+  const sw = W / (base * z), sh = H / (base * z), fx = p.fx ?? 0.5, fy = p.fy ?? 0.5;
+  const cx = clamp(fx * p.w, sw / 2, p.w - sw / 2), cy = clamp(fy * p.h, sh / 2, p.h - sh / 2);
   g.globalAlpha = alpha;
-  if ((p.fit ?? 1) < 1) g.drawImage(fitted(p, im, z, fx + pan * (u - 0.5)), 0, 0);
+  if ((p.fit ?? 1) < 1) g.drawImage(fitted(p, im, z, fx), 0, 0);
   else g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, W, H);
   g.globalAlpha = 1;
 }
@@ -57,7 +55,7 @@ function fitted(p, im, z, fx) {
   ga.filter = 'blur(36px)'; const sw = W / base;
   ga.drawImage(im, clamp(fx * p.w - sw / 2, 0, p.w - sw), 0, sw, p.h, -60, -60, W + 120, H + 120);
   ga.filter = 'none';
-  const s = base * p.fit * z, dw = p.w * s, dh = p.h * s, y = (H - dh) / 2 + (p.dy ?? 0), feather = 150;
+  const s = base * p.fit * z, dw = p.w * s, dh = p.h * s, y = (H - dh) / 2, feather = 150;
   gb.globalCompositeOperation = 'source-over'; gb.clearRect(0, 0, W, H);
   gb.drawImage(im, W / 2 - fx * dw, y, dw, dh);
   const m = gb.createLinearGradient(0, y, 0, y + dh);
@@ -122,10 +120,10 @@ function credit() { text('Photo: Carol M. Highsmith Archive, Library of Congress
 function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function confetti(lt) {
   const cols = [GOLD, '#FFFFFF', ZUNDA, '#FF7A8A', '#6FC3FF'];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 45; i++) {
     const delay = rnd(i) * 1.6, life = lt - delay; if (life < 0) continue;
     const x = rnd(i + 100) * W + Math.sin(life * (2 + rnd(i + 200) * 3) + i) * 40;
-    const y = -40 + life * (420 + rnd(i + 300) * 380);
+    const y = -40 + life * (300 + rnd(i + 300) * 260);
     if (y > H + 40) continue;
     g.save(); g.translate(x, y); g.rotate(life * (3 + rnd(i + 400) * 6) + i);
     g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.92;
@@ -134,27 +132,34 @@ function confetti(lt) {
 }
 
 // ---- シーン ----
+const INTRO = () => [cities[cities.length - 2].photos[0], cities[cities.length - 1].photos.at(-1)];   // 冒頭は 2 枚だけをゆっくり
+function lastFrameOf(prev) {
+  if (prev.type === 'city') drawPhoto(prev.photos.at(-1), 1, 1);
+  else { drawPhoto(INTRO()[1], 1, 1); g.fillStyle = 'rgba(6,10,20,0.58)'; g.fillRect(0, 0, W, H); }
+}
 function sceneCity(s, lt, t, idx) {
-  const ph = s.photos, FADE = 0.28;
+  const ph = s.photos;
   let k = 0; for (let i = 0; i < ph.length; i++) if (lt >= ph[i].at) k = i;
   const end = i => (i + 1 < ph.length ? ph[i + 1].at : s.dur) + FADE;
-  const U = i => clamp((lt - (ph[i].at - 0.05)) / (end(i) - ph[i].at + 0.05));
-  if (k > 0 && lt < ph[k].at + FADE) { drawPhoto(ph[k - 1], U(k - 1), 1); drawPhoto(ph[k], U(k), ease((lt - ph[k].at) / FADE)); }
-  else drawPhoto(ph[k], U(k), 1);
+  const U = i => clamp((lt - ph[i].at) / (end(i) - ph[i].at));
+  if (lt < ph[k].at + FADE) {
+    if (k > 0) drawPhoto(ph[k - 1], U(k - 1), 1); else lastFrameOf(TL.scenes[idx]);   // 前の写真(または前のシーン)から溶かす
+    drawPhoto(ph[k], U(k), smooth((lt - ph[k].at) / FADE));
+  } else drawPhoto(ph[k], U(k), 1);
   shade(0.6, 0.74);
   header(idx, lt / s.dur);
 
   const first = s.rank === 1, col = GOLD;
   // 順位
-  const a0 = clamp(lt / 0.12), sc = 0.6 + 0.4 * back(lt / 0.38);
-  g.save(); g.globalAlpha = a0; g.translate(60, 430); g.scale(sc, sc);
+  const a0 = ease(lt / 0.3);
+  g.save(); g.globalAlpha = a0; g.translate(60, 430 + (1 - a0) * 16);
   let x = 0;
   x += text('第', x, 0, F(900, 84), INK, { stroke: 10 }) + 10;
   x += text(String(s.rank), x, 0, F(900, first ? 290 : 250), col, { stroke: 14 }) + 10;
   text('位', x, 0, F(900, 84), INK, { stroke: 10 });
   g.restore();
   // 都市名
-  const a1 = ease((lt - 0.18) / 0.3), dx = (1 - a1) * -50;
+  const a1 = ease((lt - 0.15) / 0.35), dx = (1 - a1) * -16;
   const px = fitFont(s.jp, 900, 128, 960);
   g.save(); g.globalAlpha = a1;
   text(s.jp, 60 + dx, 590, F(900, px), INK, { stroke: 12 });
@@ -177,16 +182,15 @@ function sceneCity(s, lt, t, idx) {
   if (first) confetti(lt - 0.1);
   credit();
   caption(s.cues, t);
-  const fl = 1 - clamp(lt / 0.22); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${0.55 * fl * fl})`; g.fillRect(0, 0, W, H); }
 }
 
 function sceneIntro(s, lt, t) {
-  // 10 都市の写真を拍に合わせて次々に見せる
-  const step = TL.beat / 2 * 1.5, i = Math.floor(lt / step) % cities.length, c = cities[cities.length - 1 - i];
-  drawPhoto(c.photos[0], clamp((lt % step) / step), 1);
+  const [p0, p1] = INTRO(), half = s.dur / 2;
+  drawPhoto(p0, clamp(lt / (half + FADE)), 1);
+  if (lt > half) drawPhoto(p1, clamp((lt - half) / half), smooth((lt - half) / FADE));
   g.fillStyle = 'rgba(6,10,20,0.58)'; g.fillRect(0, 0, W, H);
-  const a = ease(lt / 0.3), sc = 0.7 + 0.3 * back(lt / 0.45);
-  g.save(); g.globalAlpha = a; g.translate(W / 2, 800); g.scale(sc, sc);
+  const a = ease(lt / 0.4);
+  g.save(); g.globalAlpha = a; g.translate(W / 2, 800 + (1 - a) * 16);
   text('アメリカの都市', 0, -250, F(900, 104), INK, { align: 'center', stroke: 12 });
   text('人口ランキング', 0, -110, F(900, 124), INK, { align: 'center', stroke: 12 });
   text('TOP10', 0, 170, F(900, 300), GOLD, { align: 'center', stroke: 16 });
@@ -201,7 +205,7 @@ function sceneIntro(s, lt, t) {
 
 function sceneOutro(s, lt, t) {
   const bg = cities[cities.length - 1].photos.at(-1);
-  g.filter = 'blur(22px)'; drawPhoto(bg, clamp(lt / s.dur), 1); g.filter = 'none';
+  g.filter = 'blur(22px)'; drawPhoto(bg, 1, 1); g.filter = 'none';
   g.fillStyle = 'rgba(6,10,20,0.74)'; g.fillRect(0, 0, W, H);
   header(10, 0);
   text('TOP10 まとめ', 60, 268, F(900, 72), INK, { stroke: 8 });

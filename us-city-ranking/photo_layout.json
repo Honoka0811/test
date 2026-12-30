@@ -1,162 +1,100 @@
 {
  "jacksonville_1.jpg": {
-  "fx": 0.42,
-  "pan": 0.2,
-  "zoom": "in"
+  "fx": 0.42
  },
  "jacksonville_2.jpg": {
-  "fx": 0.45,
-  "pan": -0.15,
-  "zoom": "out"
+  "fx": 0.45
  },
  "jacksonville_3.jpg": {
-  "fx": 0.33,
-  "pan": 0.18,
-  "zoom": "in"
+  "fx": 0.33
  },
  "dallas_1.jpg": {
-  "fx": 0.55,
-  "pan": 0.15,
-  "zoom": "in"
+  "fx": 0.56
  },
  "dallas_2.jpg": {
   "fx": 0.58,
-  "fy": 0.48,
-  "tilt": -0.08,
-  "zoom": "in"
+  "fy": 0.46
  },
  "dallas_3.jpg": {
-  "fx": 0.52,
-  "pan": -0.15,
-  "zoom": "out"
+  "fx": 0.5
  },
  "sandiego_1.jpg": {
-  "fx": 0.45,
-  "pan": 0.2,
-  "zoom": "in"
+  "fx": 0.45
  },
  "sandiego_2.jpg": {
-  "fx": 0.55,
-  "pan": 0.2,
-  "zoom": "out"
+  "fx": 0.58
  },
  "sandiego_3.jpg": {
-  "fx": 0.5,
-  "pan": 0.08,
-  "zoom": "in"
+  "fx": 0.5
  },
  "sanantonio_1.jpg": {
-  "fx": 0.5,
-  "pan": 0.12,
-  "zoom": "in"
+  "fx": 0.5
  },
  "sanantonio_2.jpg": {
   "fx": 0.55,
-  "fy": 0.58,
-  "tilt": 0.08,
-  "zoom": "out"
+  "fy": 0.6
  },
  "sanantonio_3.jpg": {
-  "fx": 0.52,
-  "pan": 0.15,
-  "zoom": "in"
+  "fx": 0.52
  },
  "philadelphia_1.jpg": {
-  "fx": 0.5,
-  "pan": 0.1,
-  "zoom": "in"
+  "fx": 0.5
  },
  "philadelphia_2.jpg": {
-  "fx": 0.55,
-  "pan": -0.08,
-  "zoom": "out"
+  "fx": 0.55
  },
  "philadelphia_3.jpg": {
-  "fx": 0.5,
-  "pan": 0.1,
-  "zoom": "in"
+  "fx": 0.52
  },
  "phoenix_1.jpg": {
-  "fx": 0.5,
-  "pan": 0.25,
-  "zoom": "in"
+  "fx": 0.52
  },
  "phoenix_2.jpg": {
   "fx": 0.5,
-  "fy": 0.5,
-  "tilt": -0.08,
-  "zoom": "in"
+  "fy": 0.48
  },
  "phoenix_3.jpg": {
-  "fx": 0.5,
-  "pan": -0.2,
-  "zoom": "out"
+  "fx": 0.5
  },
  "houston_1.jpg": {
-  "fx": 0.42,
-  "pan": 0.2,
-  "zoom": "in"
+  "fx": 0.4
  },
  "houston_2.jpg": {
-  "fx": 0.5,
-  "pan": 0.2,
-  "zoom": "out"
+  "fx": 0.48
  },
  "houston_3.jpg": {
-  "fx": 0.5,
-  "pan": -0.2,
-  "zoom": "in"
+  "fx": 0.5
  },
  "chicago_1.jpg": {
-  "fx": 0.48,
-  "pan": 0.25,
-  "zoom": "in"
+  "fx": 0.47
  },
  "chicago_2.jpg": {
-  "fx": 0.42,
-  "pan": 0.1,
-  "zoom": "out"
+  "fx": 0.42
  },
  "chicago_3.jpg": {
-  "fx": 0.42,
-  "pan": 0.3,
-  "zoom": "in"
+  "fx": 0.34
  },
  "losangeles_1.jpg": {
   "fx": 0.45,
-  "pan": 0.03,
-  "zoom": "in",
   "fit": 0.66
  },
  "losangeles_2.jpg": {
-  "fx": 0.5,
-  "pan": 0.15,
-  "zoom": "in"
+  "fx": 0.5
  },
  "losangeles_3.jpg": {
-  "fx": 0.55,
-  "pan": -0.15,
-  "zoom": "out"
+  "fx": 0.55
  },
  "newyork_1.jpg": {
-  "fx": 0.5,
-  "pan": 0.06,
-  "zoom": "in"
+  "fx": 0.5
  },
  "newyork_2.jpg": {
-  "fx": 0.55,
-  "pan": 0.15,
-  "zoom": "out"
+  "fx": 0.55
  },
  "newyork_3.jpg": {
-  "fx": 0.52,
-  "pan": 0.25,
-  "zoom": "in"
+  "fx": 0.52
  },
  "newyork_4.jpg": {
-  "fx": 0.47,
-  "pan": 0.04,
-  "zoom": "in"
+  "fx": 0.47
  },
  "_order": {
   "sandiego": [
