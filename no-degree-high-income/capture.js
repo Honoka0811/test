@@ -1,6 +1,7 @@
 // render.html を 1 フレームずつ描画して ffmpeg で mp4(無音)にエンコードする
 // 使い方: node capture.js [出力mp4]
 //         node capture.js --stills 1.5,10,80.5   … 指定秒の静止画を output/stills/ に書き出す(確認用)
+//         node capture.js --thumb [出力jpg]      … サムネイル(1080×1920)を書き出す
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -25,8 +26,8 @@ function serve(root) {
 (async () => {
   const args = process.argv.slice(2);
   const stillsAt = args[0] === '--stills' ? args[1].split(',').map(Number) : null;
-  const out = (!stillsAt && args[0]) || path.join(__dirname, 'output', 'video_silent.mp4');
-  fs.mkdirSync(path.join(__dirname, 'output', 'stills'), { recursive: true });
+  const out = (!stillsAt && args[0] && !args[0].startsWith('--') && args[0]) || path.join(__dirname, 'output', 'video_silent.mp4');
+  fs.mkdirSync(path.join(__dirname, 'output', stillsAt ? 'stills' : ''), { recursive: true });
 
   const srv = await serve(__dirname);
   const browser = await chromium.launch();
@@ -39,7 +40,12 @@ function serve(root) {
     window.render(t); return document.getElementById('c').toDataURL(type, q).split(',')[1];
   }, [t, type, q]);
 
-  if (stillsAt) {
+  if (args[0] === '--thumb') {
+    const f = args[1] || path.join(__dirname, 'output', 'thumbnail.jpg');
+    const b64 = await page.evaluate(() => { window.renderThumbnail(); return document.getElementById('c').toDataURL('image/jpeg', 0.93).split(',')[1]; });
+    fs.writeFileSync(f, Buffer.from(b64, 'base64'));
+    console.log('wrote', f);
+  } else if (stillsAt) {
     for (const t of stillsAt) {
       const f = path.join(__dirname, 'output', 'stills', `t${t.toFixed(2).padStart(6, '0')}.jpg`);
       fs.writeFileSync(f, Buffer.from(await grab(t, 'image/jpeg', 0.9), 'base64'));

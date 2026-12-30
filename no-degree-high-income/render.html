@@ -473,9 +473,55 @@ function render(t) {
 }
 window.render = render;
 
+// ---------- サムネイル(動画とは別に1枚絵として描く) ----------
+function thumbCard(name, cx, cy, w, h, rot) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+  rr(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24, 40); ctx.fillStyle = C.white; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  rr(-w / 2, -h / 2, w, h, 30); ctx.clip();
+  drawCover(IMG[name].img, -w / 2, -h / 2, w, h, 1.06);
+  ctx.restore();
+}
+function renderThumbnail() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#0b1f12'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(IMG['r01_1.jpg'].blur, -70, -70, W + 140, H + 140);
+  ctx.fillStyle = 'rgba(6, 24, 12, 0.6)'; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(4, 26, 10, 0.75)'); g.addColorStop(0.45, 'rgba(4, 26, 10, 0)'); g.addColorStop(1, 'rgba(4, 26, 10, 0.85)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  sunburst(W / 2, 560, 0.5, 0.36);
+
+  label('大卒じゃなくても', W / 2, 338, { size: 122, weight: 900, fill: C.white, stroke: C.ink, sw: 28, shadow: 'rgba(0,0,0,0.55)', maxW: 990 });
+  ctx.save(); ctx.translate(W / 2, 556); ctx.rotate(-0.045);
+  label('高年収!', 0, 0, { size: 280, family: F_DELA, weight: 400, fill: C.yellow, stroke: C.ink, sw: 34, shadow: 'rgba(0,0,0,0.6)' });
+  ctx.restore();
+
+  thumbCard('r04_1.jpg', 232, 1062, 430, 300, -0.09);
+  thumbCard('r06_1.jpg', 848, 1062, 430, 300, 0.08);
+  thumbCard('r01_1.jpg', W / 2, 1046, 590, 400, -0.015);
+
+  // 引きの一言
+  ctx.save(); ctx.translate(W / 2, 800); ctx.rotate(0.03);
+  const str = '1位は年収1,700万円も!';
+  setFont(64, F_ROUND, 900);
+  const bw = ctx.measureText(str).width + 90, bh = 110;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+  rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fillStyle = C.pink; ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.lineWidth = 8; ctx.strokeStyle = C.white; ctx.stroke();
+  label(str, 0, 3, { size: 64, weight: 900, fill: C.white });
+  ctx.restore();
+
+  label('職業ランキング', W / 2, 1352, { size: 118, weight: 900, fill: C.white, stroke: C.ink, sw: 28, shadow: 'rgba(0,0,0,0.55)' });
+  label('TOP10', W / 2, 1530, { size: 250, family: F_DELA, weight: 400, fill: C.yellow, stroke: C.ink, sw: 34, shadow: 'rgba(0,0,0,0.6)' });
+}
+window.renderThumbnail = renderThumbnail;
+
 // プレビュー再生(?t=秒 で静止画)
 window.ready.then(() => {
   const q = new URLSearchParams(location.search);
+  if (q.has('thumb')) { renderThumbnail(); return; }
   if (q.has('t')) { render(parseFloat(q.get('t'))); return; }
   if (navigator.webdriver) { render(0); return; }
   const t0 = performance.now();

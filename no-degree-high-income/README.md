@@ -4,7 +4,7 @@
 (1080×1920 / 30fps / 約97秒)です。ナレーションは VOICEVOX:ずんだもん、BGM・効果音は自作、写真は CC0 素材を36枚使用しています。
 
 - **完成動画: `output/no_degree_high_income_top10.mp4`**
-- サムネイル: `output/thumbnail.jpg`
+- サムネイル: `output/thumbnail.jpg`(専用デザイン。`node capture.js --thumb` で再生成)
 - 字幕(SRT): `output/subtitles_ja.srt`
 - ナレーションのみ `output/narration.wav`・BGMのみ `output/bgm.wav` は `./build.sh` で生成されます(容量が大きいためリポジトリには含めていません)
 - 投稿用のタイトル・説明文・タグ案: `metadata.md`
