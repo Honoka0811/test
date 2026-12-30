@@ -1,0 +1,831 @@
+{
+ "schools": {
+  "uchicago": [
+   {
+    "file": "assets/photos/uchicago/02.jpg",
+    "name": "Snell_Hitchcock1.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Snell_Hitchcock1.JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "The original uploader was Blanham at English Wikipedia."
+   },
+   {
+    "file": "assets/photos/uchicago/09.jpg",
+    "name": "University_of_Chicago,_Harper_Library.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:University_of_Chicago,_Harper_Library.jpg",
+    "license": "CC BY 2.0",
+    "author": "Rick Seidel"
+   },
+   {
+    "file": "assets/photos/uchicago/03.jpg",
+    "name": "Rockefeller_Chapel_Entire_Structure.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Rockefeller_Chapel_Entire_Structure.jpg",
+    "license": "CC BY 2.0",
+    "author": "Flickr user puroticorico"
+   }
+  ],
+  "northwestern": [
+   {
+    "file": "assets/photos/northwestern/03.jpg",
+    "name": "Northwestern_University_Aerial.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Northwestern_University_Aerial.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Joshsukoff"
+   },
+   {
+    "file": "assets/photos/northwestern/00.jpg",
+    "name": "University_Hall_Northwestern.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:University_Hall_Northwestern.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Madcoverboy (talk)",
+    "attr": "Madcoverboy at English Wikipedia You are free: to share – to copy, distribute and transmit the work to remix – to adapt "
+   },
+   {
+    "file": "assets/photos/northwestern/07.jpg",
+    "name": "Deering_front.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Deering_front.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Madcoverboy (talk)",
+    "attr": "Madcoverboy at English Wikipedia You are free: to share – to copy, distribute and transmit the work to remix – to adapt "
+   }
+  ],
+  "jhu": [
+   {
+    "file": "assets/photos/jhu/02.jpg",
+    "name": "View_from_Levering_Plaza.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_from_Levering_Plaza.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Iracaz",
+    "attr": "Iracaz at English Wikipedia You are free: to share – to copy, distribute and transmit the work to remix – to adapt the w"
+   },
+   {
+    "file": "assets/photos/jhu/05.jpg",
+    "name": "George-peabody-library.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:George-peabody-library.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Matthew Petroff"
+   },
+   {
+    "file": "assets/photos/jhu/10.jpg",
+    "name": "Johns_Hopkins'_Historic_Dome_-_panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Johns_Hopkins%27_Historic_Dome_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Art Anderson",
+    "attr": "Art Anderson You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the f"
+   }
+  ],
+  "duke": [
+   {
+    "file": "assets/photos/duke/00.jpg",
+    "name": "James_Buchanan_Duke_statue_at_Duke_University_(retouched).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:James_Buchanan_Duke_statue_at_Duke_University_(retouched).jpg",
+    "license": "Public domain",
+    "author": "NPatrick6; Charles Keck (1875–1951)"
+   },
+   {
+    "file": "assets/photos/duke/07.jpg",
+    "name": "MedicalCenter.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:MedicalCenter.jpg",
+    "license": "Public domain",
+    "author": "self"
+   },
+   {
+    "file": "assets/photos/duke/06.jpg",
+    "name": "2008-07-24_Lily_pond_at_Duke_Gardens_3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2008-07-24_Lily_pond_at_Duke_Gardens_3.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Ildar Sagdejev (Specious)"
+   }
+  ],
+  "penn": [
+   {
+    "file": "assets/photos/penn/13.jpg",
+    "name": "College_Hall,_University_of_Pennsylvania.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:College_Hall,_University_of_Pennsylvania.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Michel Alexandre Salim"
+   },
+   {
+    "file": "assets/photos/penn/05.jpg",
+    "name": "Quadrangle_Building_at_the_University_of_Pennsylvania.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Quadrangle_Building_at_the_University_of_Pennsylvania.jpg",
+    "license": "CC0",
+    "author": "WestCoastivieS"
+   },
+   {
+    "file": "assets/photos/penn/03.jpg",
+    "name": "Woodland_Walk.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Woodland_Walk.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Abhiram Juvvadi"
+   }
+  ],
+  "caltech": [
+   {
+    "file": "assets/photos/caltech/03.jpg",
+    "name": "Robert_A._Millikan_Memorial_Library_at_Caltech.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Robert_A._Millikan_Memorial_Library_at_Caltech.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Canon.vs.nikon"
+   },
+   {
+    "file": "assets/photos/caltech/04.jpg",
+    "name": "Beckman_auditorium,_Caltech.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beckman_auditorium,_Caltech.jpg",
+    "license": "CC BY 1.0",
+    "author": "en:User:Geographer"
+   },
+   {
+    "file": "assets/photos/caltech/08.jpg",
+    "name": "Kerckhoff_Laboratory_of_the_Biological_Sciences.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerckhoff_Laboratory_of_the_Biological_Sciences.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Canon.vs.nikon"
+   }
+  ],
+  "stanford": [
+   {
+    "file": "assets/photos/stanford/05.jpg",
+    "name": "Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Jawed"
+   },
+   {
+    "file": "assets/photos/stanford/09.jpg",
+    "name": "Stanford_University_Green_Library_Bing_Wing.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stanford_University_Green_Library_Bing_Wing.jpg",
+    "license": "CC0",
+    "author": "LPS.1"
+   },
+   {
+    "file": "assets/photos/stanford/02.jpg",
+    "name": "Stanford_Oval_May_2011_panorama.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stanford_Oval_May_2011_panorama.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "King of Hearts",
+    "attr": "King of Hearts / Wikimedia Commons / CC-BY-SA-3.0 You are free: to share – to copy, distribute and transmit the work to "
+   }
+  ],
+  "yale": [
+   {
+    "file": "assets/photos/yale/01.jpg",
+    "name": "Sterling_Law_Building,_Yale.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sterling_Law_Building,_Yale.jpg",
+    "license": "Public domain",
+    "author": "No machine-readable author provided. Ragesoss assumed (based on copyright claims)."
+   },
+   {
+    "file": "assets/photos/yale/06.jpg",
+    "name": "Branford_Court_spring_2.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Branford_Court_spring_2.JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "Nick Allen"
+   },
+   {
+    "file": "assets/photos/yale/09.jpg",
+    "name": "Berkeley_College_(South)_at_Yale.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berkeley_College_(South)_at_Yale.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Ragesoss"
+   }
+  ],
+  "harvard": [
+   {
+    "file": "assets/photos/harvard/04.jpg",
+    "name": "Sanders_theater_2009y.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Sanders_theater_2009y.JPG",
+    "license": "CC BY-SA 4.0",
+    "author": "chensiyuan"
+   },
+   {
+    "file": "assets/photos/harvard/09.jpg",
+    "name": "Widener_Library.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Widener_Library.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "(User:Wgreaves)"
+   },
+   {
+    "file": "assets/photos/harvard/03.jpg",
+    "name": "Massachusetts_Hall,_Harvard_University.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Massachusetts_Hall,_Harvard_University.JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "Daderot."
+   }
+  ],
+  "princeton": [
+   {
+    "file": "assets/photos/princeton/04.jpg",
+    "name": "Cannon_Green_and_Nassau_Hall,_Princeton_University.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cannon_Green_and_Nassau_Hall,_Princeton_University.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Ken Lund"
+   },
+   {
+    "file": "assets/photos/princeton/10.jpg",
+    "name": "Mathey_College,_Princeton_University.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mathey_College,_Princeton_University.jpg",
+    "license": "CC BY 2.0",
+    "author": "Yakinodi"
+   },
+   {
+    "file": "assets/photos/princeton/08.jpg",
+    "name": "Princeton_University_Graduate_College,_NJ_-_looking_north.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Princeton_University_Graduate_College,_NJ_-_looking_north.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Zeete"
+   }
+  ],
+  "mit": [
+   {
+    "file": "assets/photos/mit/04.jpg",
+    "name": "Massachusetts_Institute_of_Technology_(MIT)_(54960815718).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Massachusetts_Institute_of_Technology_(MIT)_(54960815718).jpg",
+    "license": "CC BY 4.0",
+    "author": "ajay_suresh"
+   },
+   {
+    "file": "assets/photos/mit/05.jpg",
+    "name": "Ray_and_Maria_Stata_Center_(MIT).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ray_and_Maria_Stata_Center_(MIT).JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "Lucy Li"
+   },
+   {
+    "file": "assets/photos/mit/13.jpg",
+    "name": "MIT_Kresge_Auditorium.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:MIT_Kresge_Auditorium.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Madcoverboy (talk)",
+    "attr": "Madcoverboy at English Wikipedia You are free: to share – to copy, distribute and transmit the work to remix – to adapt "
+   }
+  ],
+  "wellesley": [
+   {
+    "file": "assets/photos/wellesley/02.jpg",
+    "name": "Wellesley_College_Tower_Court.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wellesley_College_Tower_Court.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Jared and Corin"
+   },
+   {
+    "file": "assets/photos/wellesley/06.jpg",
+    "name": "Setting_up_for_Quidditch,_Wellesley_College,_Wellesley_MA.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Setting_up_for_Quidditch,_Wellesley_College,_Wellesley_MA.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "John Phelan"
+   },
+   {
+    "file": "assets/photos/wellesley/04.jpg",
+    "name": "Whitin_Observatory_circa.2011.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Whitin_Observatory_circa.2011.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Abi2021"
+   }
+  ],
+  "westpoint": [
+   {
+    "file": "assets/photos/westpoint/03.jpg",
+    "name": "USMA_Aerial_View_Looking_North.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:USMA_Aerial_View_Looking_North.jpg",
+    "license": "Public domain",
+    "author": "USMA Public Affairs Office"
+   },
+   {
+    "file": "assets/photos/westpoint/09.jpg",
+    "name": "USMA_Color_Guard_on_Parade.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:USMA_Color_Guard_on_Parade.jpg",
+    "license": "Public domain",
+    "author": "USMA Public Affairs Office"
+   },
+   {
+    "file": "assets/photos/westpoint/05.jpg",
+    "name": "Cadet_Chapel_USMA.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Cadet_Chapel_USMA.JPG",
+    "license": "Public domain",
+    "author": "Ahodges7"
+   }
+  ],
+  "hmc": [
+   {
+    "file": "assets/photos/hmc/02.jpg",
+    "name": "Hmc-dartmouth_entrance.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hmc-dartmouth_entrance.jpg",
+    "license": "CC BY 2.5",
+    "author": "The original uploader was Imagine at English Wikipedia."
+   },
+   {
+    "file": "assets/photos/hmc/01.jpg",
+    "name": "HMC_library_view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:HMC_library_view.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Bovineone at English Wikipedia",
+    "attr": "Bovineone at the English-language Wikipedia"
+   },
+   {
+    "file": "assets/photos/hmc/00.jpg",
+    "name": "Sprague.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sprague.jpg",
+    "license": "CC BY 2.5",
+    "author": "The original uploader was Imagine at English Wikipedia."
+   }
+  ],
+  "usna": [
+   {
+    "file": "assets/photos/usna/01.jpg",
+    "name": "US_Navy_110527-N-OA833-014_Newly_commissioned_Navy_and_Marine_Corps_officers_toss_their_hats_during_the_U.S._Naval_Academy_Class_of_2011_graduation.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:US_Navy_110527-N-OA833-014_Newly_commissioned_Navy_and_Marine_Corps_officers_toss_their_hats_during_the_U.S._Naval_Academy_Class_of_2011_graduation.jpg",
+    "license": "Public domain",
+    "author": "U.S. Navy photo by Mass Communication Specialist 1st Class Chad Runge"
+   },
+   {
+    "file": "assets/photos/usna/02.jpg",
+    "name": "US_Naval_Academy_campus.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:US_Naval_Academy_campus.jpg",
+    "license": "Copyrighted free use",
+    "author": "Michael Slonecker"
+   },
+   {
+    "file": "assets/photos/usna/03.jpg",
+    "name": "Marching_Plebes_USNA.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Marching_Plebes_USNA.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Brian D. Bell"
+   }
+  ],
+  "swarthmore": [
+   {
+    "file": "assets/photos/swarthmore/00.jpg",
+    "name": "Parrish_Hall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parrish_Hall.jpg",
+    "license": "Public domain",
+    "author": "Ugen64 at English Wikipedia"
+   },
+   {
+    "file": "assets/photos/swarthmore/02.jpg",
+    "name": "Swarthmore_Parrish_Hall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Swarthmore_Parrish_Hall.jpg",
+    "license": "CC BY 3.0",
+    "author": "Kungming2"
+   },
+   {
+    "file": "assets/photos/swarthmore/03.jpg",
+    "name": "Swarthmore_College_Observatory.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Swarthmore_College_Observatory.jpg",
+    "license": "CC0",
+    "author": "Smallbones"
+   }
+  ],
+  "pomona": [
+   {
+    "file": "assets/photos/pomona/08.jpg",
+    "name": "Bridges_Auditorium_march.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bridges_Auditorium_march.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Sdkb"
+   },
+   {
+    "file": "assets/photos/pomona/12.jpg",
+    "name": "Crookshank_Hall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Crookshank_Hall.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Officialpomonacollege"
+   },
+   {
+    "file": "assets/photos/pomona/06.jpg",
+    "name": "Pomona_College_Gates_north_inscription.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pomona_College_Gates_north_inscription.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Sdkb"
+   }
+  ],
+  "cmc": [
+   {
+    "file": "assets/photos/cmc/00.jpg",
+    "name": "Kravis_Center_\"Kube\".jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kravis_Center_%22Kube%22.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "SidewalkMD"
+   },
+   {
+    "file": "assets/photos/cmc/01.jpg",
+    "name": "The_Roberts_Pavilion_fitness_and_events_center.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Roberts_Pavilion_fitness_and_events_center.jpg",
+    "license": "CC0",
+    "author": "Breckend"
+   },
+   {
+    "file": "assets/photos/cmc/04.jpg",
+    "name": "Kravis_Center,_Claremont_McKenna_College,_July_2015.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kravis_Center,_Claremont_McKenna_College,_July_2015.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Victoire Chalupy"
+   }
+  ],
+  "bowdoin": [
+   {
+    "file": "assets/photos/bowdoin/00.jpg",
+    "name": "Hubbard_Hall_(2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hubbard_Hall_(2026).jpg",
+    "license": "CC BY 4.0",
+    "author": "Seasider53"
+   },
+   {
+    "file": "assets/photos/bowdoin/03.jpg",
+    "name": "Bowdoin_College_Quad.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bowdoin_College_Quad.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Ilove2run"
+   },
+   {
+    "file": "assets/photos/bowdoin/05.jpg",
+    "name": "Searles_Science_Building_-_Bowdoin_College_-_IMG_7833.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Searles_Science_Building_-_Bowdoin_College_-_IMG_7833.JPG",
+    "license": "Public domain",
+    "author": "Daderot"
+   }
+  ],
+  "amherst": [
+   {
+    "file": "assets/photos/amherst/02.jpg",
+    "name": "Amherst_College_Main_Quad.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Amherst_College_Main_Quad.jpg",
+    "license": "CC BY 3.0",
+    "author": "David Emmerman"
+   },
+   {
+    "file": "assets/photos/amherst/00.jpg",
+    "name": "Fayerweather_Hall,_Amherst_College.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fayerweather_Hall,_Amherst_College.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Kenneth C. Zirkel"
+   },
+   {
+    "file": "assets/photos/amherst/03.jpg",
+    "name": "Kirby_amherst.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kirby_amherst.jpg",
+    "license": "CC BY-SA 2.5",
+    "author": null
+   }
+  ],
+  "williams": [
+   {
+    "file": "assets/photos/williams/02.jpg",
+    "name": "Morgan_Hall_of_Williams_College_in_the_fall_(27_October_2010).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Morgan_Hall_of_Williams_College_in_the_fall_(27_October_2010).jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Tim4403224246"
+   },
+   {
+    "file": "assets/photos/williams/05.jpg",
+    "name": "Williams_College_-_Chapin_Hall.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Williams_College_-_Chapin_Hall.JPG",
+    "license": "Public domain",
+    "author": "Daderot"
+   },
+   {
+    "file": "assets/photos/williams/03.jpg",
+    "name": "Hopkins_Observatory_Williams_College.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hopkins_Observatory_Williams_College.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Beyond My Ken"
+   }
+  ]
+ },
+ "people": {
+  "nadella": {
+   "file": "assets/photos/_people/nadella.jpg",
+   "name": "MS-Exec-Nadella-Satya-2017-08-31-22_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:MS-Exec-Nadella-Satya-2017-08-31-22_(cropped).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Brian Smale and Microsoft"
+  },
+  "sagan": {
+   "file": "assets/photos/_people/sagan.jpg",
+   "name": "Carl_Sagan_Planetary_Society.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Carl_Sagan_Planetary_Society.JPG",
+   "license": "Public domain",
+   "author": "NASA/JPL"
+  },
+  "grrm": {
+   "file": "assets/photos/_people/grrm.jpg",
+   "name": "George_R._R._Martin_(54743316729)_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:George_R._R._Martin_(54743316729)_(cropped).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Gage Skidmore from Surprise, AZ, United States of America"
+  },
+  "meghan": {
+   "file": "assets/photos/_people/meghan.jpg",
+   "name": "SXSW-2024-OB7A9986-alih-Meghan,_Duchess_of_Sussex_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:SXSW-2024-OB7A9986-alih-Meghan,_Duchess_of_Sussex_(cropped).jpg",
+   "license": "CC BY 4.0",
+   "author": "Fuzheado"
+  },
+  "bloomberg": {
+   "file": "assets/photos/_people/bloomberg.jpg",
+   "name": "Michael_Bloomberg_by_Gage_Skidmore.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Michael_Bloomberg_by_Gage_Skidmore.jpg",
+   "license": "CC BY-SA 3.0",
+   "author": "Gage Skidmore",
+   "attr": "Gage Skidmore You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the "
+  },
+  "nitobe": {
+   "file": "assets/photos/_people/nitobe.jpg",
+   "name": "Monsieur_Inazō_Nitobe.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Monsieur_Inaz%C5%8D_Nitobe.jpg",
+   "license": "Public domain",
+   "author": "Auguste Léon (1857–1942) Description French photographer"
+  },
+  "cook": {
+   "file": "assets/photos/_people/cook.jpg",
+   "name": "Tim_Cook_in_New_York_City_-_2026_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Tim_Cook_in_New_York_City_-_2026_(cropped).jpg",
+   "license": "CC BY 4.0",
+   "author": "Dati Bendo / European Union",
+   "attr": "© European Union, 2026 You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work U"
+  },
+  "melinda": {
+   "file": "assets/photos/_people/melinda.jpg",
+   "name": "Melinda_Gates_2014.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Melinda_Gates_2014.jpg",
+   "license": "GODL-India",
+   "author": "Ministry of Women and Child Development Parent institution",
+   "attr": "Ministry of Women and Child Development (GODL-India)"
+  },
+  "trump": {
+   "file": "assets/photos/_people/trump.jpg",
+   "name": "Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025).jpg",
+   "license": "Public domain",
+   "author": "Daniel Torok (1800–)"
+  },
+  "musk": {
+   "file": "assets/photos/_people/musk.jpg",
+   "name": "Elon_Musk_-_54820081119_(3x4_cropped,_Rule_of_thirds).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Elon_Musk_-_54820081119_(3x4_cropped,_Rule_of_thirds).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Gage Skidmore"
+  },
+  "pichai": {
+   "file": "assets/photos/_people/pichai.jpg",
+   "name": "Sundar_Pichai_-_2023_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sundar_Pichai_-_2023_(cropped).jpg",
+   "license": "CC BY 4.0",
+   "author": "Photographer: Lukasz Kobus (European Commission)",
+   "attr": "© European Union, 2026 You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work U"
+  },
+  "moore": {
+   "file": "assets/photos/_people/moore.jpg",
+   "name": "Gordon_Moore_1978_(cropped).png",
+   "page": "https://commons.wikimedia.org/wiki/File:Gordon_Moore_1978_(cropped).png",
+   "license": "CC BY-SA 2.0",
+   "author": "Intel Free Press"
+  },
+  "pauling": {
+   "file": "assets/photos/_people/pauling.jpg",
+   "name": "Linus_Pauling_in_the_1940s.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Linus_Pauling_in_the_1940s.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Unknown authorUnknown author"
+  },
+  "page": {
+   "file": "assets/photos/_people/page.jpg",
+   "name": "Larry_Page_in_the_European_Parliament,_17.06.2009_(cropped_2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Larry_Page_in_the_European_Parliament,_17.06.2009_(cropped_2).jpg",
+   "license": "CC BY-SA 3.0",
+   "author": "Stansfield PL"
+  },
+  "woods": {
+   "file": "assets/photos/_people/woods.jpg",
+   "name": "President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_(54341713089)_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_(54341713089)_(cropped).jpg",
+   "license": "Public domain",
+   "author": "The White House"
+  },
+  "hatoyama": {
+   "file": "assets/photos/_people/hatoyama.jpg",
+   "name": "Hatoyama_Yukio.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Hatoyama_Yukio.jpg",
+   "license": "CC BY 4.0",
+   "author": "Cabinet Public Affairs Office, Cabinet Secretariat",
+   "attr": "首相官邸ホームページ You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the fol"
+  },
+  "bclinton": {
+   "file": "assets/photos/_people/bclinton.jpg",
+   "name": "Bill_Clinton.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bill_Clinton.jpg",
+   "license": "Public domain",
+   "author": "Bob McNeely, The White House[1]"
+  },
+  "hclinton": {
+   "file": "assets/photos/_people/hclinton.jpg",
+   "name": "Former_United_States_Secretary_of_State_Hillary_Rodham_Clinton_at_the_U.S._Department_of_State_on_September_26,_2023_in_Washington,_D.C._14_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Former_United_States_Secretary_of_State_Hillary_Rodham_Clinton_at_the_U.S._Department_of_State_on_September_26,_2023_in_Washington,_D.C._14_(cropped).jpg",
+   "license": "Public domain",
+   "author": "U.S. Department of State"
+  },
+  "streep": {
+   "file": "assets/photos/_people/streep.jpg",
+   "name": "Meryl_Streep-_Press_conference_for_the_film_\"The_Devil_Wears_Prada_2\"_-_55194765350_(cropped1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Meryl_Streep-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194765350_(cropped1).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Ministry of culture, sports and Tourism- Lee Jeong-woo"
+  },
+  "obama": {
+   "file": "assets/photos/_people/obama.jpg",
+   "name": "President_Barack_Obama.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg",
+   "license": "Public domain",
+   "author": "Official White House Photo by Pete Souza"
+  },
+  "gates": {
+   "file": "assets/photos/_people/gates.jpg",
+   "name": "Bill_Gates_at_the_European_Commission_-_P067383-987995_(cropped)_5.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bill_Gates_at_the_European_Commission_-_P067383-987995_(cropped)_5.jpg",
+   "license": "CC BY 4.0",
+   "author": "Bogdan Hoyaux / European Union",
+   "attr": "© European Union, 2026 You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work U"
+  },
+  "zuck": {
+   "file": "assets/photos/_people/zuck.jpg",
+   "name": "P20260929DT-1655_(55561811540)_(cropped_2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:P20260929DT-1655_(55561811540)_(cropped_2).jpg",
+   "license": "Public domain",
+   "author": "The White House"
+  },
+  "bezos": {
+   "file": "assets/photos/_people/bezos.jpg",
+   "name": "260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_(3x4_cropped_on_Bezos_and_rotated).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_(3x4_cropped_on_Bezos_and_rotated).jpg",
+   "license": "Public domain",
+   "author": "SECWAR"
+  },
+  "mobama": {
+   "file": "assets/photos/_people/mobama.jpg",
+   "name": "Michelle_Obama_2013_official_portrait.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Michelle_Obama_2013_official_portrait.jpg",
+   "license": "Public domain",
+   "author": "Official White House Photo by Chuck Kennedy"
+  },
+  "aldrin": {
+   "file": "assets/photos/_people/aldrin.jpg",
+   "name": "Buzz_Aldrin.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Buzz_Aldrin.jpg",
+   "license": "Public domain",
+   "author": "NASA"
+  },
+  "feynman": {
+   "file": "assets/photos/_people/feynman.jpg",
+   "name": "Richard_Feynman_1939_MIT_yearbook_portrait.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Richard_Feynman_1939_MIT_yearbook_portrait.jpg",
+   "license": "Public domain",
+   "author": "Unknown authorUnknown author"
+  },
+  "albright": {
+   "file": "assets/photos/_people/albright.jpg",
+   "name": "Secalbright.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Secalbright.jpg",
+   "license": "Public domain",
+   "author": "United States Department of State"
+  },
+  "ike": {
+   "file": "assets/photos/_people/ike.jpg",
+   "name": "Dwight_D._Eisenhower,_official_photo_portrait,_May_29,_1959.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Dwight_D._Eisenhower,_official_photo_portrait,_May_29,_1959.jpg",
+   "license": "Public domain",
+   "author": "White House"
+  },
+  "macarthur": {
+   "file": "assets/photos/_people/macarthur.jpg",
+   "name": "MacArthur_Manila_(cropped2)(b).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:MacArthur_Manila_(cropped2)(b).jpg",
+   "license": "Public domain",
+   "author": "Photographer not credited."
+  },
+  "chamberlin": {
+   "file": "assets/photos/_people/chamberlin.jpg",
+   "name": "Don_Chamberlin_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Don_Chamberlin_(cropped).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Dicklyon"
+  },
+  "nelson": {
+   "file": "assets/photos/_people/nelson.jpg",
+   "name": "Nelson-p.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nelson-p.jpg",
+   "license": "Public domain",
+   "author": "NASA"
+  },
+  "carter": {
+   "file": "assets/photos/_people/carter.jpg",
+   "name": "Jimmy_Carter_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jimmy_Carter_(cropped).jpg",
+   "license": "Public domain",
+   "author": "White House"
+  },
+  "shepard": {
+   "file": "assets/photos/_people/shepard.jpg",
+   "name": "Business_suit_portrait_of_Al_Shepard.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Business_suit_portrait_of_Al_Shepard.jpg",
+   "license": "Public domain",
+   "author": "NASA"
+  },
+  "lovell": {
+   "file": "assets/photos/_people/lovell.jpg",
+   "name": "James_Lovell.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:James_Lovell.jpg",
+   "license": "Public domain",
+   "author": "NASA"
+  },
+  "mather": {
+   "file": "assets/photos/_people/mather.jpg",
+   "name": "John_Mather_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:John_Mather_(cropped).jpg",
+   "license": "CC BY 2.0",
+   "author": "Christopher Michel (1967–)"
+  },
+  "baltimore": {
+   "file": "assets/photos/_people/baltimore.jpg",
+   "name": "David_Baltimore_Caltech_by_c_michel_in_2021.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:David_Baltimore_Caltech_by_c_michel_in_2021.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Christopher Michel (1967–)"
+  },
+  "doudna": {
+   "file": "assets/photos/_people/doudna.jpg",
+   "name": "Jennifer_Doudna_by_Christopher_Michel_in_2023_01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jennifer_Doudna_by_Christopher_Michel_in_2023_01.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Christopher Michel (1967–)"
+  },
+  "roydisney": {
+   "file": "assets/photos/_people/roydisney.jpg",
+   "name": "Roy_E._Disney.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Roy_E._Disney.jpg",
+   "license": "CC BY-SA 3.0",
+   "author": "Towpilot"
+  },
+  "kravis": {
+   "file": "assets/photos/_people/kravis.jpg",
+   "name": "Henry_Kravis_2016_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Henry_Kravis_2016_(cropped).jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Christopher Michel (1967–)"
+  },
+  "hawthorne": {
+   "file": "assets/photos/_people/hawthorne.jpg",
+   "name": "Nathaniel_Hawthorne_by_Brady,_1860-64.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nathaniel_Hawthorne_by_Brady,_1860-64.jpg",
+   "license": "Public domain",
+   "author": "Mathew Benjamin Brady (1822–1896)"
+  },
+  "longfellow": {
+   "file": "assets/photos/_people/longfellow.jpg",
+   "name": "Henry_Wadsworth_Longfellow,_photographed_by_Julia_Margaret_Cameron_in_1868.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Henry_Wadsworth_Longfellow,_photographed_by_Julia_Margaret_Cameron_in_1868.jpg",
+   "license": "Public domain",
+   "author": "Julia Margaret Cameron (1815–1879)"
+  },
+  "hastings": {
+   "file": "assets/photos/_people/hastings.jpg",
+   "name": "Re_publica_2015_-_Tag_1_(17381870955)_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Re_publica_2015_-_Tag_1_(17381870955)_(cropped).jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "re:publica from Germany"
+  },
+  "niijima": {
+   "file": "assets/photos/_people/niijima.jpg",
+   "name": "Jo_Niijima.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jo_Niijima.jpg",
+   "license": "Public domain",
+   "author": "published by 東洋文化協會 (The Eastern Culture Association)"
+  },
+  "uchimura": {
+   "file": "assets/photos/_people/uchimura.jpg",
+   "name": "Kanzo_Uchimura_01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kanzo_Uchimura_01.jpg",
+   "license": "Public domain",
+   "author": "Unknown authorUnknown author"
+  },
+  "clark": {
+   "file": "assets/photos/_people/clark.jpg",
+   "name": "William_S._Clark.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:William_S._Clark.jpg",
+   "license": "Public domain",
+   "author": "Unknown authorUnknown author"
+  },
+  "garfield": {
+   "file": "assets/photos/_people/garfield.jpg",
+   "name": "James_Abram_Garfield,_photo_portrait_seated.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:James_Abram_Garfield,_photo_portrait_seated.jpg",
+   "license": "Public domain",
+   "author": "Unknown; part of Brady-Handy Photograph Collection."
+  },
+  "sondheim": {
+   "file": "assets/photos/_people/sondheim.jpg",
+   "name": "Stephen_Sondheim,_New_York_(cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Stephen_Sondheim,_New_York_(cropped).jpg",
+   "license": "Public domain",
+   "author": "Gotfryd, Bernard, photographer"
+  }
+ }
+}

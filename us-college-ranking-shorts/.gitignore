@@ -1,0 +1,9 @@
+# 再生成できる中間ファイル
+__pycache__/
+build/
+out/
+assets/cache/
+assets/cand/
+assets/sheets/
+assets/photos/
+assets/audio/*.wav

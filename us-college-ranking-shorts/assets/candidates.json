@@ -1,0 +1,2878 @@
+{
+ "schools": {
+  "uchicago": [
+   {
+    "name": "University_of_Chicago_campus_panorama_(2011).jpg",
+    "enc": "University_of_Chicago_campus_panorama_%282011%29.jpg",
+    "a": "3",
+    "ab": "3e",
+    "w": 22016,
+    "h": 4175,
+    "pos": 229633,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/00.jpg"
+   },
+   {
+    "name": "Mitchell-Magdalen_comparison.jpg",
+    "enc": "Mitchell-Magdalen_comparison.jpg",
+    "a": "e",
+    "ab": "e9",
+    "w": 4224,
+    "h": 2816,
+    "pos": 243284,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/01.jpg"
+   },
+   {
+    "name": "Snell_Hitchcock1.JPG",
+    "enc": "Snell_Hitchcock1.JPG",
+    "a": "b",
+    "ab": "b4",
+    "w": 3872,
+    "h": 2592,
+    "pos": 259379,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/02.jpg"
+   },
+   {
+    "name": "Rockefeller_Chapel_Entire_Structure.jpg",
+    "enc": "Rockefeller_Chapel_Entire_Structure.jpg",
+    "a": "9",
+    "ab": "9e",
+    "w": 1600,
+    "h": 1200,
+    "pos": 261094,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/03.jpg"
+   },
+   {
+    "name": "The_University_of_Chicago_Francis_and_Rose_Yuen_Campus.jpg",
+    "enc": "The_University_of_Chicago_Francis_and_Rose_Yuen_Campus.jpg",
+    "a": "5",
+    "ab": "5c",
+    "w": 8695,
+    "h": 7955,
+    "pos": 278423,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/04.jpg"
+   },
+   {
+    "name": "University_of_Chicago_July_2013_19_(Main_Quadrangles).jpg",
+    "enc": "University_of_Chicago_July_2013_19_%28Main_Quadrangles%29.jpg",
+    "a": "2",
+    "ab": "28",
+    "w": 3072,
+    "h": 2304,
+    "pos": 285252,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/05.jpg"
+   },
+   {
+    "name": "Harper_Library_from_the_Midway_Plaisance.JPG",
+    "enc": "Harper_Library_from_the_Midway_Plaisance.JPG",
+    "a": "9",
+    "ab": "98",
+    "w": 2592,
+    "h": 1936,
+    "pos": 293837,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/06.jpg"
+   },
+   {
+    "name": "Fermilab.jpg",
+    "enc": "Fermilab.jpg",
+    "a": "3",
+    "ab": "3f",
+    "w": 3008,
+    "h": 1960,
+    "pos": 303549,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/07.jpg"
+   },
+   {
+    "name": "University_of_Chicago_Laboratory_Schools_exterior.jpg",
+    "enc": "University_of_Chicago_Laboratory_Schools_exterior.jpg",
+    "a": "d",
+    "ab": "d7",
+    "w": 2272,
+    "h": 1704,
+    "pos": 340944,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/08.jpg"
+   },
+   {
+    "name": "University_of_Chicago,_Harper_Library.jpg",
+    "enc": "University_of_Chicago%2C_Harper_Library.jpg",
+    "a": "6",
+    "ab": "6b",
+    "w": 4879,
+    "h": 3231,
+    "pos": 349112,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/uchicago/09.jpg"
+   }
+  ],
+  "northwestern": [
+   {
+    "name": "University_Hall_Northwestern.jpg",
+    "enc": "University_Hall_Northwestern.jpg",
+    "a": "4",
+    "ab": "49",
+    "w": 3880,
+    "h": 2586,
+    "pos": 126516,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/00.jpg"
+   },
+   {
+    "name": "Northwestern_Murad._LCCN2018646104.jpg",
+    "enc": "Northwestern_Murad._LCCN2018646104.jpg",
+    "a": "4",
+    "ab": "47",
+    "w": 2822,
+    "h": 2212,
+    "pos": 144723,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/01.jpg"
+   },
+   {
+    "name": "Kellogg_Global_Hub.jpg",
+    "enc": "Kellogg_Global_Hub.jpg",
+    "a": "1",
+    "ab": "1b",
+    "w": 9504,
+    "h": 6336,
+    "pos": 159705,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/02.jpg"
+   },
+   {
+    "name": "Northwestern_University_Aerial.jpg",
+    "enc": "Northwestern_University_Aerial.jpg",
+    "a": "b",
+    "ab": "b8",
+    "w": 2048,
+    "h": 1150,
+    "pos": 179227,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/03.jpg"
+   },
+   {
+    "name": "Ward_Building_060527.jpg",
+    "enc": "Ward_Building_060527.jpg",
+    "a": "a",
+    "ab": "a0",
+    "w": 1024,
+    "h": 824,
+    "pos": 189079,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/04.jpg"
+   },
+   {
+    "name": "NLU_Levy_Meyer.JPG",
+    "enc": "NLU_Levy_Meyer.JPG",
+    "a": "0",
+    "ab": "07",
+    "w": 2871,
+    "h": 2128,
+    "pos": 200610,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/05.jpg"
+   },
+   {
+    "name": "Ford_Motor_Company_Design_Center,_Northwestern_University_(3404284231).jpg",
+    "enc": "Ford_Motor_Company_Design_Center%2C_Northwestern_University_%283404284231%29.jpg",
+    "a": "1",
+    "ab": "19",
+    "w": 3872,
+    "h": 2592,
+    "pos": 249168,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/06.jpg"
+   },
+   {
+    "name": "Deering_front.jpg",
+    "enc": "Deering_front.jpg",
+    "a": "7",
+    "ab": "72",
+    "w": 3888,
+    "h": 1449,
+    "pos": 259899,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/07.jpg"
+   },
+   {
+    "name": "Fermilab_g-2_(E989)_ring.jpg",
+    "enc": "Fermilab_g-2_%28E989%29_ring.jpg",
+    "a": "7",
+    "ab": "7c",
+    "w": 7357,
+    "h": 4909,
+    "pos": 283920,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/08.jpg"
+   },
+   {
+    "name": "Northwestern_Rock_and_University_Hall.jpg",
+    "enc": "Northwestern_Rock_and_University_Hall.jpg",
+    "a": "1",
+    "ab": "17",
+    "w": 2463,
+    "h": 1821,
+    "pos": 318881,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/09.jpg"
+   },
+   {
+    "name": "Norris_University_Center_2.jpg",
+    "enc": "Norris_University_Center_2.jpg",
+    "a": "9",
+    "ab": "9c",
+    "w": 3888,
+    "h": 2592,
+    "pos": 341513,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/10.jpg"
+   },
+   {
+    "name": "Ryan_Field.jpg",
+    "enc": "Ryan_Field.jpg",
+    "a": "7",
+    "ab": "73",
+    "w": 1600,
+    "h": 1200,
+    "pos": 360363,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/northwestern/11.jpg"
+   }
+  ],
+  "jhu": [
+   {
+    "name": "Heidelberg_Universitätsbibliothek_2003_b.jpg",
+    "enc": "Heidelberg_Universit%C3%A4tsbibliothek_2003_b.jpg",
+    "a": "a",
+    "ab": "a3",
+    "w": 2068,
+    "h": 1680,
+    "pos": 140212,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/00.jpg"
+   },
+   {
+    "name": "Johns_Hopkins_Hospital,_early_photo.jpg",
+    "enc": "Johns_Hopkins_Hospital%2C_early_photo.jpg",
+    "a": "1",
+    "ab": "17",
+    "w": 2073,
+    "h": 1482,
+    "pos": 167799,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/01.jpg"
+   },
+   {
+    "name": "View_from_Levering_Plaza.jpg",
+    "enc": "View_from_Levering_Plaza.jpg",
+    "a": "3",
+    "ab": "3f",
+    "w": 3264,
+    "h": 2448,
+    "pos": 231613,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/02.jpg"
+   },
+   {
+    "name": "Peabody_Institute,_Mount_Vernon_Place,_Baltimore,_MD.jpg",
+    "enc": "Peabody_Institute%2C_Mount_Vernon_Place%2C_Baltimore%2C_MD.jpg",
+    "a": "0",
+    "ab": "08",
+    "w": 3264,
+    "h": 2448,
+    "pos": 239593,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/03.jpg"
+   },
+   {
+    "name": "Johns_Hopkins_University_-_Bloomberg_Center_(53840479510).jpg",
+    "enc": "Johns_Hopkins_University_-_Bloomberg_Center_%2853840479510%29.jpg",
+    "a": "1",
+    "ab": "11",
+    "w": 5119,
+    "h": 2879,
+    "pos": 247768,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/04.jpg"
+   },
+   {
+    "name": "George-peabody-library.jpg",
+    "enc": "George-peabody-library.jpg",
+    "a": "c",
+    "ab": "c1",
+    "w": 3000,
+    "h": 2250,
+    "pos": 295569,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/05.jpg"
+   },
+   {
+    "name": "New_Horizons_LORRI.jpg",
+    "enc": "New_Horizons_LORRI.jpg",
+    "a": "d",
+    "ab": "d0",
+    "w": 2100,
+    "h": 1575,
+    "pos": 308451,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/06.jpg"
+   },
+   {
+    "name": "15-150-NasaTeam-NewHorizonsCallsHomeAfterPlutoFlyby-20150714.jpg",
+    "enc": "15-150-NasaTeam-NewHorizonsCallsHomeAfterPlutoFlyby-20150714.jpg",
+    "a": "1",
+    "ab": "15",
+    "w": 4806,
+    "h": 2565,
+    "pos": 309820,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/07.jpg"
+   },
+   {
+    "name": "The_Beach,_JHU.jpg",
+    "enc": "The_Beach%2C_JHU.jpg",
+    "a": "a",
+    "ab": "ac",
+    "w": 1136,
+    "h": 640,
+    "pos": 332104,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/08.jpg"
+   },
+   {
+    "name": "AMR_I,_JHU.jpg",
+    "enc": "AMR_I%2C_JHU.jpg",
+    "a": "f",
+    "ab": "fc",
+    "w": 3264,
+    "h": 2448,
+    "pos": 357054,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/09.jpg"
+   },
+   {
+    "name": "Johns_Hopkins'_Historic_Dome_-_panoramio.jpg",
+    "enc": "Johns_Hopkins%27_Historic_Dome_-_panoramio.jpg",
+    "a": "7",
+    "ab": "70",
+    "w": 3601,
+    "h": 2700,
+    "pos": 1017309,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/10.jpg"
+   },
+   {
+    "name": "Baltimore_City_Hall_2.jpg",
+    "enc": "Baltimore_City_Hall_2.jpg",
+    "a": "6",
+    "ab": "62",
+    "w": 2259,
+    "h": 1777,
+    "pos": 1080474,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/jhu/11.jpg"
+   }
+  ],
+  "duke": [
+   {
+    "name": "James_Buchanan_Duke_statue_at_Duke_University_(retouched).jpg",
+    "enc": "James_Buchanan_Duke_statue_at_Duke_University_%28retouched%29.jpg",
+    "a": "4",
+    "ab": "4a",
+    "w": 1848,
+    "h": 1304,
+    "pos": 151223,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/00.jpg"
+   },
+   {
+    "name": "LevineScienceResearchCtr.jpg",
+    "enc": "LevineScienceResearchCtr.jpg",
+    "a": "6",
+    "ab": "63",
+    "w": 2048,
+    "h": 1536,
+    "pos": 169315,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/01.jpg"
+   },
+   {
+    "name": "PerkinsLibrary.jpg",
+    "enc": "PerkinsLibrary.jpg",
+    "a": "e",
+    "ab": "e5",
+    "w": 2048,
+    "h": 1536,
+    "pos": 205902,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/02.jpg"
+   },
+   {
+    "name": "Allen_Building,_West_Campus,_Duke_University,_Durham,_NC_(48961147177).jpg",
+    "enc": "Allen_Building%2C_West_Campus%2C_Duke_University%2C_Durham%2C_NC_%2848961147177%29.jpg",
+    "a": "6",
+    "ab": "60",
+    "w": 4032,
+    "h": 3024,
+    "pos": 216548,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/03.jpg"
+   },
+   {
+    "name": "2004-02-02_Duke_Life_Flight_helicopter.jpg",
+    "enc": "2004-02-02_Duke_Life_Flight_helicopter.jpg",
+    "a": "e",
+    "ab": "e5",
+    "w": 2560,
+    "h": 1920,
+    "pos": 224254,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/04.jpg"
+   },
+   {
+    "name": "2008-07-24_Duke_Hospital_PRT_5.jpg",
+    "enc": "2008-07-24_Duke_Hospital_PRT_5.jpg",
+    "a": "4",
+    "ab": "41",
+    "w": 3888,
+    "h": 2592,
+    "pos": 227998,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/05.jpg"
+   },
+   {
+    "name": "2008-07-24_Lily_pond_at_Duke_Gardens_3.jpg",
+    "enc": "2008-07-24_Lily_pond_at_Duke_Gardens_3.jpg",
+    "a": "0",
+    "ab": "01",
+    "w": 3888,
+    "h": 2592,
+    "pos": 232264,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/06.jpg"
+   },
+   {
+    "name": "MedicalCenter.jpg",
+    "enc": "MedicalCenter.jpg",
+    "a": "4",
+    "ab": "40",
+    "w": 2048,
+    "h": 1536,
+    "pos": 238472,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/07.jpg"
+   },
+   {
+    "name": "DukeStone1.jpg",
+    "enc": "DukeStone1.jpg",
+    "a": "b",
+    "ab": "bf",
+    "w": 2048,
+    "h": 1536,
+    "pos": 247701,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/08.jpg"
+   },
+   {
+    "name": "DukeStone2.jpg",
+    "enc": "DukeStone2.jpg",
+    "a": "3",
+    "ab": "38",
+    "w": 2048,
+    "h": 1536,
+    "pos": 248562,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/09.jpg"
+   },
+   {
+    "name": "Divinitychapelduke.jpg",
+    "enc": "Divinitychapelduke.jpg",
+    "a": "3",
+    "ab": "37",
+    "w": 2048,
+    "h": 1536,
+    "pos": 313359,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/10.jpg"
+   },
+   {
+    "name": "Fox_Student_Center.jpg",
+    "enc": "Fox_Student_Center.jpg",
+    "a": "6",
+    "ab": "64",
+    "w": 3264,
+    "h": 2448,
+    "pos": 321750,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/11.jpg"
+   },
+   {
+    "name": "Dukelawschool.JPG",
+    "enc": "Dukelawschool.JPG",
+    "a": "b",
+    "ab": "b9",
+    "w": 1024,
+    "h": 768,
+    "pos": 322741,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/12.jpg"
+   },
+   {
+    "name": "Social_Sciences_Building,_West_Campus,_Duke_University,_Durham,_NC_(48961135227).jpg",
+    "enc": "Social_Sciences_Building%2C_West_Campus%2C_Duke_University%2C_Durham%2C_NC_%2848961135227%29.jpg",
+    "a": "9",
+    "ab": "9a",
+    "w": 4032,
+    "h": 3024,
+    "pos": 333001,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/13.jpg"
+   },
+   {
+    "name": "HudsonHall.jpg",
+    "enc": "HudsonHall.jpg",
+    "a": "7",
+    "ab": "70",
+    "w": 2048,
+    "h": 1536,
+    "pos": 340631,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/14.jpg"
+   },
+   {
+    "name": "Duke_Kunshan_Water_Feature.jpg",
+    "enc": "Duke_Kunshan_Water_Feature.jpg",
+    "a": "b",
+    "ab": "bc",
+    "w": 4032,
+    "h": 2688,
+    "pos": 354554,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/duke/15.jpg"
+   }
+  ],
+  "penn": [
+   {
+    "name": "Ninth_Street_campus_of_the_University_of_Pennsylvania_(1802-1829).jpg",
+    "enc": "Ninth_Street_campus_of_the_University_of_Pennsylvania_%281802-1829%29.jpg",
+    "a": "7",
+    "ab": "72",
+    "w": 2148,
+    "h": 1674,
+    "pos": 165464,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/00.jpg"
+   },
+   {
+    "name": "Covenant_Liberman_1976_a.JPG",
+    "enc": "Covenant_Liberman_1976_a.JPG",
+    "a": "7",
+    "ab": "72",
+    "w": 4195,
+    "h": 2797,
+    "pos": 238784,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/01.jpg"
+   },
+   {
+    "name": "University_of_Pennsylvania-_its_history,_traditions,_buildings_and_memorials-_also_a_brief_guide_to_Philadelphia_(1918)_(14578281487).jpg",
+    "enc": "University_of_Pennsylvania-_its_history%2C_traditions%2C_buildings_and_memorials-_also_a_brief_guide_to_Philadelphia_%281918%29_%2814578281487%29.jpg",
+    "a": "6",
+    "ab": "66",
+    "w": 3040,
+    "h": 1830,
+    "pos": 249847,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/02.jpg"
+   },
+   {
+    "name": "Woodland_Walk.jpg",
+    "enc": "Woodland_Walk.jpg",
+    "a": "c",
+    "ab": "ce",
+    "w": 6000,
+    "h": 4000,
+    "pos": 252773,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/03.jpg"
+   },
+   {
+    "name": "Hill_College_House_-_IMG_6582.JPG",
+    "enc": "Hill_College_House_-_IMG_6582.JPG",
+    "a": "c",
+    "ab": "c9",
+    "w": 3264,
+    "h": 2448,
+    "pos": 254094,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/04.jpg"
+   },
+   {
+    "name": "Quadrangle_Building_at_the_University_of_Pennsylvania.jpg",
+    "enc": "Quadrangle_Building_at_the_University_of_Pennsylvania.jpg",
+    "a": "c",
+    "ab": "c2",
+    "w": 2198,
+    "h": 888,
+    "pos": 255676,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/05.jpg"
+   },
+   {
+    "name": "George_W._Childs_Drexel_Mansion_(now_Alpha_Tau_Omega_Fraternity)_-_University_of_Pennsylvania_-_IMG_6638.jpg",
+    "enc": "George_W._Childs_Drexel_Mansion_%28now_Alpha_Tau_Omega_Fraternity%29_-_University_of_Pennsylvania_-_IMG_6638.jpg",
+    "a": "4",
+    "ab": "4c",
+    "w": 3264,
+    "h": 2448,
+    "pos": 257590,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/06.jpg"
+   },
+   {
+    "name": "Smith_Walk,_view_of_Towne_Hall.JPG",
+    "enc": "Smith_Walk%2C_view_of_Towne_Hall.JPG",
+    "a": "5",
+    "ab": "58",
+    "w": 2560,
+    "h": 1920,
+    "pos": 282302,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/07.jpg"
+   },
+   {
+    "name": "Glen_Beck_and_Betty_Snyder_program_the_ENIAC_in_building_328_at_the_Ballistic_Research_Laboratory.jpg",
+    "enc": "Glen_Beck_and_Betty_Snyder_program_the_ENIAC_in_building_328_at_the_Ballistic_Research_Laboratory.jpg",
+    "a": "d",
+    "ab": "d3",
+    "w": 1340,
+    "h": 1024,
+    "pos": 310960,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/08.jpg"
+   },
+   {
+    "name": "Penn_Electric_Racing_REV8_Unveiling.jpg",
+    "enc": "Penn_Electric_Racing_REV8_Unveiling.jpg",
+    "a": "9",
+    "ab": "9d",
+    "w": 4032,
+    "h": 3024,
+    "pos": 329939,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/09.jpg"
+   },
+   {
+    "name": "Commencement250.jpg",
+    "enc": "Commencement250.jpg",
+    "a": "7",
+    "ab": "7e",
+    "w": 1024,
+    "h": 617,
+    "pos": 343302,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/10.jpg"
+   },
+   {
+    "name": "University_of_Pennsylvania_Hockey_Team_1897.jpg",
+    "enc": "University_of_Pennsylvania_Hockey_Team_1897.jpg",
+    "a": "2",
+    "ab": "2f",
+    "w": 1200,
+    "h": 955,
+    "pos": 378561,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/11.jpg"
+   },
+   {
+    "name": "1901_University_of_PA_Crew.jpg",
+    "enc": "1901_University_of_PA_Crew.jpg",
+    "a": "e",
+    "ab": "e6",
+    "w": 1500,
+    "h": 1026,
+    "pos": 385976,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/12.jpg"
+   },
+   {
+    "name": "College_Hall,_University_of_Pennsylvania.jpg",
+    "enc": "College_Hall%2C_University_of_Pennsylvania.jpg",
+    "a": "d",
+    "ab": "df",
+    "w": 4912,
+    "h": 3264,
+    "pos": 1020802,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/13.jpg"
+   },
+   {
+    "name": "Philly_(45).JPG",
+    "enc": "Philly_%2845%29.JPG",
+    "a": "7",
+    "ab": "71",
+    "w": 2048,
+    "h": 1536,
+    "pos": 1110834,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/14.jpg"
+   },
+   {
+    "name": "Philly_(35).jpg",
+    "enc": "Philly_%2835%29.jpg",
+    "a": "0",
+    "ab": "07",
+    "w": 2048,
+    "h": 1536,
+    "pos": 1112218,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/penn/15.jpg"
+   }
+  ],
+  "caltech": [
+   {
+    "name": "Detroit_Photographic_Company_(0048)_-_Throop_Polytechnic_Institute,_Pasadena,_California.jpg",
+    "enc": "Detroit_Photographic_Company_%280048%29_-_Throop_Polytechnic_Institute%2C_Pasadena%2C_California.jpg",
+    "a": "1",
+    "ab": "1f",
+    "w": 1536,
+    "h": 767,
+    "pos": 137419,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/00.jpg"
+   },
+   {
+    "name": "Richard_C._Tolman_and_Albert_Einstein_at_California_Institute_of_Technology.jpg",
+    "enc": "Richard_C._Tolman_and_Albert_Einstein_at_California_Institute_of_Technology.jpg",
+    "a": "8",
+    "ab": "87",
+    "w": 5810,
+    "h": 4724,
+    "pos": 163073,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/01.jpg"
+   },
+   {
+    "name": "Caltech_from_the_air.jpg",
+    "enc": "Caltech_from_the_air.jpg",
+    "a": "6",
+    "ab": "60",
+    "w": 1600,
+    "h": 1200,
+    "pos": 212294,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/02.jpg"
+   },
+   {
+    "name": "Robert_A._Millikan_Memorial_Library_at_Caltech.jpg",
+    "enc": "Robert_A._Millikan_Memorial_Library_at_Caltech.jpg",
+    "a": "9",
+    "ab": "9c",
+    "w": 2000,
+    "h": 1333,
+    "pos": 213568,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/03.jpg"
+   },
+   {
+    "name": "Beckman_auditorium,_Caltech.jpg",
+    "enc": "Beckman_auditorium%2C_Caltech.jpg",
+    "a": "2",
+    "ab": "27",
+    "w": 1632,
+    "h": 1224,
+    "pos": 215132,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/04.jpg"
+   },
+   {
+    "name": "Norman_Bridge_Lab_Interior.jpg",
+    "enc": "Norman_Bridge_Lab_Interior.jpg",
+    "a": "a",
+    "ab": "a8",
+    "w": 5184,
+    "h": 3456,
+    "pos": 217494,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/05.jpg"
+   },
+   {
+    "name": "Broad_center.jpg",
+    "enc": "Broad_center.jpg",
+    "a": "7",
+    "ab": "75",
+    "w": 1600,
+    "h": 1067,
+    "pos": 218600,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/06.jpg"
+   },
+   {
+    "name": "Annenberg_center.jpg",
+    "enc": "Annenberg_center.jpg",
+    "a": "3",
+    "ab": "32",
+    "w": 1600,
+    "h": 1067,
+    "pos": 219666,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/07.jpg"
+   },
+   {
+    "name": "Kerckhoff_Laboratory_of_the_Biological_Sciences.jpg",
+    "enc": "Kerckhoff_Laboratory_of_the_Biological_Sciences.jpg",
+    "a": "5",
+    "ab": "5b",
+    "w": 5184,
+    "h": 3456,
+    "pos": 221852,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/08.jpg"
+   },
+   {
+    "name": "Cahill_Center_for_Astronomy_and_Astrophysics_(_Caltech).jpg",
+    "enc": "Cahill_Center_for_Astronomy_and_Astrophysics_%28_Caltech%29.jpg",
+    "a": "0",
+    "ab": "0f",
+    "w": 3000,
+    "h": 1424,
+    "pos": 224261,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/09.jpg"
+   },
+   {
+    "name": "Fleming_cannon_firing.jpg",
+    "enc": "Fleming_cannon_firing.jpg",
+    "a": "5",
+    "ab": "54",
+    "w": 1600,
+    "h": 1067,
+    "pos": 225539,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/10.jpg"
+   },
+   {
+    "name": "Tsien_Hsue-shen.jpg",
+    "enc": "Tsien_Hsue-shen.jpg",
+    "a": "f",
+    "ab": "f4",
+    "w": 1146,
+    "h": 1000,
+    "pos": 409971,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/caltech/11.jpg"
+   }
+  ],
+  "stanford": [
+   {
+    "name": "Statue_of_Stanford_Family.jpg",
+    "enc": "Statue_of_Stanford_Family.jpg",
+    "a": "5",
+    "ab": "5c",
+    "w": 4928,
+    "h": 3264,
+    "pos": 164315,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/00.jpg"
+   },
+   {
+    "name": "View_Stanford.jpg",
+    "enc": "View_Stanford.jpg",
+    "a": "2",
+    "ab": "24",
+    "w": 2048,
+    "h": 1371,
+    "pos": 198937,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/01.jpg"
+   },
+   {
+    "name": "Stanford_Oval_May_2011_panorama.jpg",
+    "enc": "Stanford_Oval_May_2011_panorama.jpg",
+    "a": "c",
+    "ab": "cd",
+    "w": 10800,
+    "h": 2700,
+    "pos": 211505,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/02.jpg"
+   },
+   {
+    "name": "Stanford_University_Aerial_View.jpg",
+    "enc": "Stanford_University_Aerial_View.jpg",
+    "a": "8",
+    "ab": "83",
+    "w": 10800,
+    "h": 2700,
+    "pos": 216067,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/03.jpg"
+   },
+   {
+    "name": "Lake_Lagunita_Stanford_January_2013_panorama_5.jpg",
+    "enc": "Lake_Lagunita_Stanford_January_2013_panorama_5.jpg",
+    "a": "9",
+    "ab": "92",
+    "w": 13200,
+    "h": 3000,
+    "pos": 229803,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/04.jpg"
+   },
+   {
+    "name": "Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg",
+    "enc": "Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg",
+    "a": "b",
+    "ab": "b6",
+    "w": 5120,
+    "h": 2962,
+    "pos": 247065,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/05.jpg"
+   },
+   {
+    "name": "The_Dish,_Stanford_University.jpg",
+    "enc": "The_Dish%2C_Stanford_University.jpg",
+    "a": "f",
+    "ab": "fb",
+    "w": 1024,
+    "h": 685,
+    "pos": 248493,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/06.jpg"
+   },
+   {
+    "name": "Claw_Fountain_at_Stanford_Univerisity.JPG",
+    "enc": "Claw_Fountain_at_Stanford_Univerisity.JPG",
+    "a": "b",
+    "ab": "bb",
+    "w": 4608,
+    "h": 3072,
+    "pos": 250229,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/07.jpg"
+   },
+   {
+    "name": "Stanford_shuttle_caltrain.jpg",
+    "enc": "Stanford_shuttle_caltrain.jpg",
+    "a": "a",
+    "ab": "a4",
+    "w": 3264,
+    "h": 2448,
+    "pos": 251849,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/08.jpg"
+   },
+   {
+    "name": "Stanford_University_Green_Library_Bing_Wing.jpg",
+    "enc": "Stanford_University_Green_Library_Bing_Wing.jpg",
+    "a": "2",
+    "ab": "2b",
+    "w": 4728,
+    "h": 3152,
+    "pos": 313293,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/09.jpg"
+   },
+   {
+    "name": "Les-bourgeois-de-Calais.jpg",
+    "enc": "Les-bourgeois-de-Calais.jpg",
+    "a": "8",
+    "ab": "86",
+    "w": 1631,
+    "h": 1205,
+    "pos": 321968,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/10.jpg"
+   },
+   {
+    "name": "Felix_Bloch_1950s.jpg",
+    "enc": "Felix_Bloch_1950s.jpg",
+    "a": "9",
+    "ab": "9c",
+    "w": 1024,
+    "h": 779,
+    "pos": 356683,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/11.jpg"
+   },
+   {
+    "name": "Stanford-bikes.jpg",
+    "enc": "Stanford-bikes.jpg",
+    "a": "f",
+    "ab": "fd",
+    "w": 2016,
+    "h": 1512,
+    "pos": 419872,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/12.jpg"
+   },
+   {
+    "name": "GSPB_urban_hike.jpg",
+    "enc": "GSPB_urban_hike.jpg",
+    "a": "f",
+    "ab": "f2",
+    "w": 4000,
+    "h": 3000,
+    "pos": 472981,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/13.jpg"
+   },
+   {
+    "name": "TobiasWolff.jpg",
+    "enc": "TobiasWolff.jpg",
+    "a": "5",
+    "ab": "57",
+    "w": 3208,
+    "h": 2316,
+    "pos": 567156,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/14.jpg"
+   },
+   {
+    "name": "SF_From_Marin_Highlands3.jpg",
+    "enc": "SF_From_Marin_Highlands3.jpg",
+    "a": "d",
+    "ab": "da",
+    "w": 2672,
+    "h": 1885,
+    "pos": 570942,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/stanford/15.jpg"
+   }
+  ],
+  "yale": [
+   {
+    "name": "Rummell,_Richard_Yale_University_cropped.jpg",
+    "enc": "Rummell%2C_Richard_Yale_University_cropped.jpg",
+    "a": "a",
+    "ab": "ab",
+    "w": 2678,
+    "h": 1268,
+    "pos": 205764,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/00.jpg"
+   },
+   {
+    "name": "Sterling_Law_Building,_Yale.jpg",
+    "enc": "Sterling_Law_Building%2C_Yale.jpg",
+    "a": "0",
+    "ab": "0b",
+    "w": 2592,
+    "h": 1944,
+    "pos": 283884,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/01.jpg"
+   },
+   {
+    "name": "Vanderbilt_Hall_at_Yale_university.jpg",
+    "enc": "Vanderbilt_Hall_at_Yale_university.jpg",
+    "a": "b",
+    "ab": "bd",
+    "w": 1024,
+    "h": 768,
+    "pos": 299810,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/02.jpg"
+   },
+   {
+    "name": "Old_campus.jpg",
+    "enc": "Old_campus.jpg",
+    "a": "f",
+    "ab": "f0",
+    "w": 7004,
+    "h": 2562,
+    "pos": 312302,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/03.jpg"
+   },
+   {
+    "name": "Van_Gogh_-_The_Night_Café_(1888).jpg",
+    "enc": "Van_Gogh_-_The_Night_Caf%C3%A9_%281888%29.jpg",
+    "a": "4",
+    "ab": "45",
+    "w": 7408,
+    "h": 5848,
+    "pos": 356800,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/04.jpg"
+   },
+   {
+    "name": "Jonathan_Edwards_Courtyard.jpg",
+    "enc": "Jonathan_Edwards_Courtyard.jpg",
+    "a": "1",
+    "ab": "15",
+    "w": 3264,
+    "h": 2448,
+    "pos": 405248,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/05.jpg"
+   },
+   {
+    "name": "Branford_Court_spring_2.JPG",
+    "enc": "Branford_Court_spring_2.JPG",
+    "a": "1",
+    "ab": "1a",
+    "w": 3456,
+    "h": 2304,
+    "pos": 406466,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/06.jpg"
+   },
+   {
+    "name": "Saybrook_College_Courtyard.jpg",
+    "enc": "Saybrook_College_Courtyard.jpg",
+    "a": "f",
+    "ab": "f3",
+    "w": 3264,
+    "h": 2448,
+    "pos": 407655,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/07.jpg"
+   },
+   {
+    "name": "Hopper_College_Courtyard.jpg",
+    "enc": "Hopper_College_Courtyard.jpg",
+    "a": "6",
+    "ab": "6a",
+    "w": 7600,
+    "h": 3184,
+    "pos": 408894,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/08.jpg"
+   },
+   {
+    "name": "Berkeley_College_(South)_at_Yale.jpg",
+    "enc": "Berkeley_College_%28South%29_at_Yale.jpg",
+    "a": "b",
+    "ab": "b4",
+    "w": 3888,
+    "h": 2592,
+    "pos": 410091,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/09.jpg"
+   },
+   {
+    "name": "Trumbull_College_Courtyard.jpg",
+    "enc": "Trumbull_College_Courtyard.jpg",
+    "a": "e",
+    "ab": "ed",
+    "w": 9052,
+    "h": 2936,
+    "pos": 411382,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/10.jpg"
+   },
+   {
+    "name": "Davenport_College_Courtyard.jpg",
+    "enc": "Davenport_College_Courtyard.jpg",
+    "a": "9",
+    "ab": "9a",
+    "w": 6612,
+    "h": 3155,
+    "pos": 412574,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/11.jpg"
+   },
+   {
+    "name": "Pierson_College_Courtyard_Yale.jpg",
+    "enc": "Pierson_College_Courtyard_Yale.jpg",
+    "a": "c",
+    "ab": "cd",
+    "w": 8362,
+    "h": 2752,
+    "pos": 413799,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/12.jpg"
+   },
+   {
+    "name": "Silliman_College_Courtyard_Yale.jpg",
+    "enc": "Silliman_College_Courtyard_Yale.jpg",
+    "a": "f",
+    "ab": "fb",
+    "w": 7600,
+    "h": 3124,
+    "pos": 415010,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/13.jpg"
+   },
+   {
+    "name": "Timothy_Dwight_College_courtyard.jpg",
+    "enc": "Timothy_Dwight_College_courtyard.jpg",
+    "a": "e",
+    "ab": "ee",
+    "w": 9932,
+    "h": 3194,
+    "pos": 416260,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/14.jpg"
+   },
+   {
+    "name": "Morse_College_Courtyard.jpg",
+    "enc": "Morse_College_Courtyard.jpg",
+    "a": "9",
+    "ab": "99",
+    "w": 6742,
+    "h": 3110,
+    "pos": 417522,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/yale/15.jpg"
+   }
+  ],
+  "harvard": [
+   {
+    "name": "A_Westerly_View_of_the_Colledges_in_Cambridge_New_England_by_Paul_Revere.jpeg",
+    "enc": "A_Westerly_View_of_the_Colledges_in_Cambridge_New_England_by_Paul_Revere.jpeg",
+    "a": "5",
+    "ab": "53",
+    "w": 3000,
+    "h": 2099,
+    "pos": 171928,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/00.jpg"
+   },
+   {
+    "name": "Rummell,_Richard_Harvard_University.jpg",
+    "enc": "Rummell%2C_Richard_Harvard_University.jpg",
+    "a": "5",
+    "ab": "58",
+    "w": 3164,
+    "h": 1637,
+    "pos": 192294,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/01.jpg"
+   },
+   {
+    "name": "Harvard_Yard_at_Night_03.jpg",
+    "enc": "Harvard_Yard_at_Night_03.jpg",
+    "a": "4",
+    "ab": "4f",
+    "w": 5366,
+    "h": 3582,
+    "pos": 204048,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/02.jpg"
+   },
+   {
+    "name": "Massachusetts_Hall,_Harvard_University.JPG",
+    "enc": "Massachusetts_Hall%2C_Harvard_University.JPG",
+    "a": "5",
+    "ab": "51",
+    "w": 2560,
+    "h": 1920,
+    "pos": 234771,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/03.jpg"
+   },
+   {
+    "name": "Sanders_theater_2009y.JPG",
+    "enc": "Sanders_theater_2009y.JPG",
+    "a": "1",
+    "ab": "11",
+    "w": 3209,
+    "h": 2084,
+    "pos": 236358,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/04.jpg"
+   },
+   {
+    "name": "Harvard_Medical_School_HDR.jpg",
+    "enc": "Harvard_Medical_School_HDR.jpg",
+    "a": "2",
+    "ab": "25",
+    "w": 3869,
+    "h": 2569,
+    "pos": 253096,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/05.jpg"
+   },
+   {
+    "name": "Harvard_Medical_School_(54954429258).jpg",
+    "enc": "Harvard_Medical_School_%2854954429258%29.jpg",
+    "a": "8",
+    "ab": "89",
+    "w": 8349,
+    "h": 5566,
+    "pos": 301975,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/06.jpg"
+   },
+   {
+    "name": "Aerial_of_the_Harvard_Business_School_campus.jpeg",
+    "enc": "Aerial_of_the_Harvard_Business_School_campus.jpeg",
+    "a": "0",
+    "ab": "02",
+    "w": 1800,
+    "h": 1196,
+    "pos": 317540,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/07.jpg"
+   },
+   {
+    "name": "Harvard_Kennedy_School_Littauer_Building.jpg",
+    "enc": "Harvard_Kennedy_School_Littauer_Building.jpg",
+    "a": "0",
+    "ab": "02",
+    "w": 2592,
+    "h": 1944,
+    "pos": 327059,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/08.jpg"
+   },
+   {
+    "name": "Widener_Library.jpg",
+    "enc": "Widener_Library.jpg",
+    "a": "6",
+    "ab": "6c",
+    "w": 1500,
+    "h": 1002,
+    "pos": 337213,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/09.jpg"
+   },
+   {
+    "name": "Cornell_vs._Harvard_football_Oct_12,_2019.jpg",
+    "enc": "Cornell_vs._Harvard_football_Oct_12%2C_2019.jpg",
+    "a": "b",
+    "ab": "be",
+    "w": 3000,
+    "h": 2000,
+    "pos": 376230,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/10.jpg"
+   },
+   {
+    "name": "Harvard_Crimson_players_after_game.jpg",
+    "enc": "Harvard_Crimson_players_after_game.jpg",
+    "a": "9",
+    "ab": "9b",
+    "w": 3600,
+    "h": 2612,
+    "pos": 385402,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/11.jpg"
+   },
+   {
+    "name": "Clock_Tower_University_of_Puerto_Rico-San_Marcos-Harvard.jpg",
+    "enc": "Clock_Tower_University_of_Puerto_Rico-San_Marcos-Harvard.jpg",
+    "a": "0",
+    "ab": "07",
+    "w": 4026,
+    "h": 3020,
+    "pos": 445196,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/harvard/12.jpg"
+   }
+  ],
+  "princeton": [
+   {
+    "name": "Aula_Nassovica.jpg",
+    "enc": "Aula_Nassovica.jpg",
+    "a": "8",
+    "ab": "89",
+    "w": 5857,
+    "h": 3449,
+    "pos": 174026,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/00.jpg"
+   },
+   {
+    "name": "Princeton_University_Forrestal_Campus_(1),_Oct._2024.jpg",
+    "enc": "Princeton_University_Forrestal_Campus_%281%29%2C_Oct._2024.jpg",
+    "a": "8",
+    "ab": "8c",
+    "w": 4032,
+    "h": 3024,
+    "pos": 259965,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/01.jpg"
+   },
+   {
+    "name": "Pyne_Hall,_Princeton_University.jpg",
+    "enc": "Pyne_Hall%2C_Princeton_University.jpg",
+    "a": "4",
+    "ab": "49",
+    "w": 1600,
+    "h": 900,
+    "pos": 299781,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/02.jpg"
+   },
+   {
+    "name": "Princeton_University_and_Downtown_Princeton,_December_2025_(Aerial).jpg",
+    "enc": "Princeton_University_and_Downtown_Princeton%2C_December_2025_%28Aerial%29.jpg",
+    "a": "6",
+    "ab": "69",
+    "w": 12288,
+    "h": 8192,
+    "pos": 356721,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/03.jpg"
+   },
+   {
+    "name": "Cannon_Green_and_Nassau_Hall,_Princeton_University.jpg",
+    "enc": "Cannon_Green_and_Nassau_Hall%2C_Princeton_University.jpg",
+    "a": "0",
+    "ab": "07",
+    "w": 5184,
+    "h": 3539,
+    "pos": 377360,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/04.jpg"
+   },
+   {
+    "name": "Princeton_University_Art_Museum_(55144836589).jpg",
+    "enc": "Princeton_University_Art_Museum_%2855144836589%29.jpg",
+    "a": "6",
+    "ab": "61",
+    "w": 9504,
+    "h": 6336,
+    "pos": 388939,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/05.jpg"
+   },
+   {
+    "name": "Pu-chapel-front.jpg",
+    "enc": "Pu-chapel-front.jpg",
+    "a": "8",
+    "ab": "8c",
+    "w": 1155,
+    "h": 768,
+    "pos": 400330,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/06.jpg"
+   },
+   {
+    "name": "McCosh_50_Renovated.jpg",
+    "enc": "McCosh_50_Renovated.jpg",
+    "a": "1",
+    "ab": "1a",
+    "w": 4032,
+    "h": 3024,
+    "pos": 432935,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/07.jpg"
+   },
+   {
+    "name": "Princeton_University_Graduate_College,_NJ_-_looking_north.jpg",
+    "enc": "Princeton_University_Graduate_College%2C_NJ_-_looking_north.jpg",
+    "a": "a",
+    "ab": "a4",
+    "w": 3204,
+    "h": 2136,
+    "pos": 557900,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/08.jpg"
+   },
+   {
+    "name": "Forbes_College_from_College_Rd_West.jpg",
+    "enc": "Forbes_College_from_College_Rd_West.jpg",
+    "a": "9",
+    "ab": "9a",
+    "w": 1600,
+    "h": 1200,
+    "pos": 559316,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/09.jpg"
+   },
+   {
+    "name": "Mathey_College,_Princeton_University.jpg",
+    "enc": "Mathey_College%2C_Princeton_University.jpg",
+    "a": "1",
+    "ab": "1a",
+    "w": 1280,
+    "h": 960,
+    "pos": 560563,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/10.jpg"
+   },
+   {
+    "name": "Princeton_(6035183309).jpg",
+    "enc": "Princeton_%286035183309%29.jpg",
+    "a": "c",
+    "ab": "cb",
+    "w": 3264,
+    "h": 2448,
+    "pos": 561842,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/11.jpg"
+   },
+   {
+    "name": "Princeton_University_Whitman_College.JPG",
+    "enc": "Princeton_University_Whitman_College.JPG",
+    "a": "8",
+    "ab": "85",
+    "w": 2673,
+    "h": 2005,
+    "pos": 563061,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/12.jpg"
+   },
+   {
+    "name": "Princeton_Ivy_Club_2023.jpg",
+    "enc": "Princeton_Ivy_Club_2023.jpg",
+    "a": "3",
+    "ab": "3f",
+    "w": 3476,
+    "h": 2642,
+    "pos": 565728,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/13.jpg"
+   },
+   {
+    "name": "Whig_Hall_-_Princeton_University_(55144981165).jpg",
+    "enc": "Whig_Hall_-_Princeton_University_%2855144981165%29.jpg",
+    "a": "d",
+    "ab": "d5",
+    "w": 6913,
+    "h": 4609,
+    "pos": 581888,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/14.jpg"
+   },
+   {
+    "name": "McCarter_Theater2.JPG",
+    "enc": "McCarter_Theater2.JPG",
+    "a": "4",
+    "ab": "49",
+    "w": 2048,
+    "h": 1536,
+    "pos": 592185,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/princeton/15.jpg"
+   }
+  ],
+  "mit": [
+   {
+    "name": "Rogers_Building_MIT_1872_adjusted.jpg",
+    "enc": "Rogers_Building_MIT_1872_adjusted.jpg",
+    "a": "a",
+    "ab": "a9",
+    "w": 3775,
+    "h": 2903,
+    "pos": 164302,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/00.jpg"
+   },
+   {
+    "name": "Karl_Compton_Vannevar_Bush_MIT_Presidents_Office_1932.jpg",
+    "enc": "Karl_Compton_Vannevar_Bush_MIT_Presidents_Office_1932.jpg",
+    "a": "a",
+    "ab": "a7",
+    "w": 2203,
+    "h": 1608,
+    "pos": 189522,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/01.jpg"
+   },
+   {
+    "name": "MIT_Media_Lab.jpg",
+    "enc": "MIT_Media_Lab.jpg",
+    "a": "c",
+    "ab": "c3",
+    "w": 3879,
+    "h": 2586,
+    "pos": 269630,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/02.jpg"
+   },
+   {
+    "name": "MIT_Main_Campus_aerial.jpg",
+    "enc": "MIT_Main_Campus_aerial.jpg",
+    "a": "1",
+    "ab": "1a",
+    "w": 6000,
+    "h": 4000,
+    "pos": 296831,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/03.jpg"
+   },
+   {
+    "name": "Massachusetts_Institute_of_Technology_(MIT)_(54960815718).jpg",
+    "enc": "Massachusetts_Institute_of_Technology_%28MIT%29_%2854960815718%29.jpg",
+    "a": "8",
+    "ab": "88",
+    "w": 7457,
+    "h": 4195,
+    "pos": 316936,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/04.jpg"
+   },
+   {
+    "name": "Ray_and_Maria_Stata_Center_(MIT).JPG",
+    "enc": "Ray_and_Maria_Stata_Center_%28MIT%29.JPG",
+    "a": "e",
+    "ab": "ea",
+    "w": 5184,
+    "h": 3456,
+    "pos": 325065,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/05.jpg"
+   },
+   {
+    "name": "Simmons_Hall,_MIT,_Cambridge,_Massachusetts.JPG",
+    "enc": "Simmons_Hall%2C_MIT%2C_Cambridge%2C_Massachusetts.JPG",
+    "a": "6",
+    "ab": "6b",
+    "w": 2560,
+    "h": 1920,
+    "pos": 335554,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/06.jpg"
+   },
+   {
+    "name": "Infinitecorridor.jpg",
+    "enc": "Infinitecorridor.jpg",
+    "a": "2",
+    "ab": "27",
+    "w": 1024,
+    "h": 768,
+    "pos": 392233,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/07.jpg"
+   },
+   {
+    "name": "Kresge_Auditorium_-_Side_-_MIT_(54960889209).jpg",
+    "enc": "Kresge_Auditorium_-_Side_-_MIT_%2854960889209%29.jpg",
+    "a": "9",
+    "ab": "9f",
+    "w": 9504,
+    "h": 5346,
+    "pos": 425417,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/08.jpg"
+   },
+   {
+    "name": "MIT_Walker_Memorial.jpg",
+    "enc": "MIT_Walker_Memorial.jpg",
+    "a": "5",
+    "ab": "59",
+    "w": 3547,
+    "h": 2183,
+    "pos": 434657,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/09.jpg"
+   },
+   {
+    "name": "Huntbeginsinlobby7.jpg",
+    "enc": "Huntbeginsinlobby7.jpg",
+    "a": "2",
+    "ab": "20",
+    "w": 2816,
+    "h": 2112,
+    "pos": 555441,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/10.jpg"
+   },
+   {
+    "name": "MIT_Z_Center.jpg",
+    "enc": "MIT_Z_Center.jpg",
+    "a": "4",
+    "ab": "49",
+    "w": 3871,
+    "h": 2585,
+    "pos": 568005,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/11.jpg"
+   },
+   {
+    "name": "Ford-MIT_Nobel_Laureate_Lecture_Series_2000-09-18.jpg",
+    "enc": "Ford-MIT_Nobel_Laureate_Lecture_Series_2000-09-18.jpg",
+    "a": "7",
+    "ab": "72",
+    "w": 1215,
+    "h": 810,
+    "pos": 608923,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/12.jpg"
+   },
+   {
+    "name": "MIT_Kresge_Auditorium.jpg",
+    "enc": "MIT_Kresge_Auditorium.jpg",
+    "a": "9",
+    "ab": "9d",
+    "w": 3870,
+    "h": 2577,
+    "pos": 1616941,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/mit/13.jpg"
+   }
+  ],
+  "wellesley": [
+   {
+    "name": "Lake_Waban_and_Wellesley_College_digital_file_from_original.jpg",
+    "enc": "Lake_Waban_and_Wellesley_College_digital_file_from_original.jpg",
+    "a": "a",
+    "ab": "ae",
+    "w": 1024,
+    "h": 813,
+    "pos": 105813,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/00.jpg"
+   },
+   {
+    "name": "Davis_Museum_at_Wellesley_College.jpg",
+    "enc": "Davis_Museum_at_Wellesley_College.jpg",
+    "a": "b",
+    "ab": "b0",
+    "w": 3473,
+    "h": 2302,
+    "pos": 123376,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/01.jpg"
+   },
+   {
+    "name": "Wellesley_College_Tower_Court.jpg",
+    "enc": "Wellesley_College_Tower_Court.jpg",
+    "a": "4",
+    "ab": "4b",
+    "w": 3072,
+    "h": 2304,
+    "pos": 125971,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/02.jpg"
+   },
+   {
+    "name": "Margaret_Clapp_Library_-_Wellesley_College_-_DSC09638.JPG",
+    "enc": "Margaret_Clapp_Library_-_Wellesley_College_-_DSC09638.JPG",
+    "a": "2",
+    "ab": "25",
+    "w": 4320,
+    "h": 3240,
+    "pos": 135932,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/03.jpg"
+   },
+   {
+    "name": "Whitin_Observatory_circa.2011.jpg",
+    "enc": "Whitin_Observatory_circa.2011.jpg",
+    "a": "f",
+    "ab": "fd",
+    "w": 1887,
+    "h": 1194,
+    "pos": 138745,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/04.jpg"
+   },
+   {
+    "name": "Punch's_Alley.jpg",
+    "enc": "Punch%27s_Alley.jpg",
+    "a": "9",
+    "ab": "9b",
+    "w": 4032,
+    "h": 3024,
+    "pos": 168285,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/05.jpg"
+   },
+   {
+    "name": "Setting_up_for_Quidditch,_Wellesley_College,_Wellesley_MA.jpg",
+    "enc": "Setting_up_for_Quidditch%2C_Wellesley_College%2C_Wellesley_MA.jpg",
+    "a": "6",
+    "ab": "69",
+    "w": 3264,
+    "h": 2448,
+    "pos": 178698,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/wellesley/06.jpg"
+   }
+  ],
+  "westpoint": [
+   {
+    "name": "West_Point,_from_Phillipstown,_1831.jpg",
+    "enc": "West_Point%2C_from_Phillipstown%2C_1831.jpg",
+    "a": "4",
+    "ab": "4e",
+    "w": 6592,
+    "h": 4618,
+    "pos": 165443,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/00.jpg"
+   },
+   {
+    "name": "Haldane_a_West_Point.jpg",
+    "enc": "Haldane_a_West_Point.jpg",
+    "a": "a",
+    "ab": "a8",
+    "w": 4490,
+    "h": 3530,
+    "pos": 198573,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/01.jpg"
+   },
+   {
+    "name": "United_States_Military_Academy_-_Army_West_Point_(55195710343).jpg",
+    "enc": "United_States_Military_Academy_-_Army_West_Point_%2855195710343%29.jpg",
+    "a": "3",
+    "ab": "31",
+    "w": 4188,
+    "h": 2356,
+    "pos": 238631,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/02.jpg"
+   },
+   {
+    "name": "USMA_Aerial_View_Looking_North.jpg",
+    "enc": "USMA_Aerial_View_Looking_North.jpg",
+    "a": "3",
+    "ab": "38",
+    "w": 3000,
+    "h": 2400,
+    "pos": 240072,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/03.jpg"
+   },
+   {
+    "name": "West_Point's_Trophy_Point_Amphitheater_(improved_version).jpg",
+    "enc": "West_Point%27s_Trophy_Point_Amphitheater_%28improved_version%29.jpg",
+    "a": "c",
+    "ab": "ce",
+    "w": 2554,
+    "h": 1574,
+    "pos": 241328,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/04.jpg"
+   },
+   {
+    "name": "Cadet_Chapel_USMA.JPG",
+    "enc": "Cadet_Chapel_USMA.JPG",
+    "a": "2",
+    "ab": "29",
+    "w": 3456,
+    "h": 2592,
+    "pos": 248623,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/05.jpg"
+   },
+   {
+    "name": "One_of_six_wings_of_Washington_Hall,_the_Cadet_Mess_Hall_at_the_United_States_Military_Academy_at_West_Point,_NY_during_lunch.JPG",
+    "enc": "One_of_six_wings_of_Washington_Hall%2C_the_Cadet_Mess_Hall_at_the_United_States_Military_Academy_at_West_Point%2C_NY_during_lunch.JPG",
+    "a": "2",
+    "ab": "2e",
+    "w": 3872,
+    "h": 2592,
+    "pos": 249722,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/06.jpg"
+   },
+   {
+    "name": "Malek_Visitors_Center_-_USMA_West_Point_(55195711508).jpg",
+    "enc": "Malek_Visitors_Center_-_USMA_West_Point_%2855195711508%29.jpg",
+    "a": "f",
+    "ab": "f6",
+    "w": 6240,
+    "h": 3510,
+    "pos": 269649,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/07.jpg"
+   },
+   {
+    "name": "Horizontal_Ladder_and_Vertical_Rope_USMA_IOCT.JPG",
+    "enc": "Horizontal_Ladder_and_Vertical_Rope_USMA_IOCT.JPG",
+    "a": "d",
+    "ab": "d9",
+    "w": 3456,
+    "h": 2592,
+    "pos": 322609,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/08.jpg"
+   },
+   {
+    "name": "USMA_Color_Guard_on_Parade.jpg",
+    "enc": "USMA_Color_Guard_on_Parade.jpg",
+    "a": "7",
+    "ab": "74",
+    "w": 3000,
+    "h": 1955,
+    "pos": 346746,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/09.jpg"
+   },
+   {
+    "name": "2012s_Motto_Beast_March_Back.JPG",
+    "enc": "2012s_Motto_Beast_March_Back.JPG",
+    "a": "1",
+    "ab": "13",
+    "w": 1864,
+    "h": 1537,
+    "pos": 363536,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/10.jpg"
+   },
+   {
+    "name": "Flickr_-_The_U.S._Army_-_President_of_Rawanda_visits_son_at_West_Point.jpg",
+    "enc": "Flickr_-_The_U.S._Army_-_President_of_Rawanda_visits_son_at_West_Point.jpg",
+    "a": "b",
+    "ab": "bb",
+    "w": 3600,
+    "h": 2303,
+    "pos": 368380,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/11.jpg"
+   },
+   {
+    "name": "Army_football_(53297623003).jpg",
+    "enc": "Army_football_%2853297623003%29.jpg",
+    "a": "3",
+    "ab": "3c",
+    "w": 4898,
+    "h": 3265,
+    "pos": 388643,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/12.jpg"
+   },
+   {
+    "name": "Hudson_river_from_bear_mountain_bridge.jpg",
+    "enc": "Hudson_river_from_bear_mountain_bridge.jpg",
+    "a": "c",
+    "ab": "c9",
+    "w": 1600,
+    "h": 1200,
+    "pos": 508682,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/13.jpg"
+   },
+   {
+    "name": "HistoricPlacesNationalRegisterPlaque.JPG",
+    "enc": "HistoricPlacesNationalRegisterPlaque.JPG",
+    "a": "8",
+    "ab": "8b",
+    "w": 2498,
+    "h": 1969,
+    "pos": 509692,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/westpoint/14.jpg"
+   }
+  ],
+  "hmc": [
+   {
+    "name": "Sprague.jpg",
+    "enc": "Sprague.jpg",
+    "a": "b",
+    "ab": "b4",
+    "w": 1200,
+    "h": 747,
+    "pos": 82821,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/hmc/00.jpg"
+   },
+   {
+    "name": "HMC_library_view.jpg",
+    "enc": "HMC_library_view.jpg",
+    "a": "a",
+    "ab": "a5",
+    "w": 2048,
+    "h": 1536,
+    "pos": 90403,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/hmc/01.jpg"
+   },
+   {
+    "name": "Hmc-dartmouth_entrance.jpg",
+    "enc": "Hmc-dartmouth_entrance.jpg",
+    "a": "b",
+    "ab": "b7",
+    "w": 1523,
+    "h": 1000,
+    "pos": 97709,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/hmc/02.jpg"
+   },
+   {
+    "name": "Duck!_improv_show_at_Harvey_Mudd_College.jpg",
+    "enc": "Duck%21_improv_show_at_Harvey_Mudd_College.jpg",
+    "a": "0",
+    "ab": "01",
+    "w": 4080,
+    "h": 3072,
+    "pos": 119156,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/hmc/03.jpg"
+   }
+  ],
+  "usna": [
+   {
+    "name": "US_Naval_Academy_1894.jpg",
+    "enc": "US_Naval_Academy_1894.jpg",
+    "a": "c",
+    "ab": "c4",
+    "w": 9495,
+    "h": 7271,
+    "pos": 165872,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/00.jpg"
+   },
+   {
+    "name": "US_Navy_110527-N-OA833-014_Newly_commissioned_Navy_and_Marine_Corps_officers_toss_their_hats_during_the_U.S._Naval_Academy_Class_of_2011_graduation.jpg",
+    "enc": "US_Navy_110527-N-OA833-014_Newly_commissioned_Navy_and_Marine_Corps_officers_toss_their_hats_during_the_U.S._Naval_Academy_Class_of_2011_graduation.jpg",
+    "a": "0",
+    "ab": "0f",
+    "w": 3120,
+    "h": 2206,
+    "pos": 217906,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/01.jpg"
+   },
+   {
+    "name": "US_Naval_Academy_campus.jpg",
+    "enc": "US_Naval_Academy_campus.jpg",
+    "a": "2",
+    "ab": "22",
+    "w": 1200,
+    "h": 794,
+    "pos": 267306,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/02.jpg"
+   },
+   {
+    "name": "Marching_Plebes_USNA.jpg",
+    "enc": "Marching_Plebes_USNA.jpg",
+    "a": "a",
+    "ab": "ae",
+    "w": 1600,
+    "h": 1200,
+    "pos": 268198,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/03.jpg"
+   },
+   {
+    "name": "Naval_Academy_chapel.jpg",
+    "enc": "Naval_Academy_chapel.jpg",
+    "a": "2",
+    "ab": "28",
+    "w": 1010,
+    "h": 749,
+    "pos": 269246,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/04.jpg"
+   },
+   {
+    "name": "LejuneHall.jpg",
+    "enc": "LejuneHall.jpg",
+    "a": "6",
+    "ab": "6c",
+    "w": 3264,
+    "h": 2448,
+    "pos": 270124,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/05.jpg"
+   },
+   {
+    "name": "US_Navy_090807-N-3857R-019_Plebes_from_the_U.S._Naval_Academy_receive_basic_martial_arts_instruction_during_Plebe_Summer_training.jpg",
+    "enc": "US_Navy_090807-N-3857R-019_Plebes_from_the_U.S._Naval_Academy_receive_basic_martial_arts_instruction_during_Plebe_Summer_training.jpg",
+    "a": "f",
+    "ab": "f0",
+    "w": 2100,
+    "h": 1500,
+    "pos": 379909,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/06.jpg"
+   },
+   {
+    "name": "US_Navy_100518-N-2069B-319_Plebes_paddle_pontoon_boats_during_a_team-building_portion_of_Sea_Trials_at_the_U.S._Naval_Academy.jpg",
+    "enc": "US_Navy_100518-N-2069B-319_Plebes_paddle_pontoon_boats_during_a_team-building_portion_of_Sea_Trials_at_the_U.S._Naval_Academy.jpg",
+    "a": "f",
+    "ab": "f6",
+    "w": 4461,
+    "h": 2964,
+    "pos": 381486,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/07.jpg"
+   },
+   {
+    "name": "Annapolis,_United_States_Naval_Academy,_Nimitz_Library.jpg",
+    "enc": "Annapolis%2C_United_States_Naval_Academy%2C_Nimitz_Library.jpg",
+    "a": "f",
+    "ab": "fe",
+    "w": 5303,
+    "h": 3490,
+    "pos": 409655,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/usna/08.jpg"
+   }
+  ],
+  "swarthmore": [
+   {
+    "name": "Parrish_Hall.jpg",
+    "enc": "Parrish_Hall.jpg",
+    "a": "2",
+    "ab": "26",
+    "w": 2592,
+    "h": 1944,
+    "pos": 87621,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/swarthmore/00.jpg"
+   },
+   {
+    "name": "Swarthmore_Station.JPG",
+    "enc": "Swarthmore_Station.JPG",
+    "a": "4",
+    "ab": "40",
+    "w": 2576,
+    "h": 1920,
+    "pos": 104447,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/swarthmore/01.jpg"
+   },
+   {
+    "name": "Swarthmore_Parrish_Hall.jpg",
+    "enc": "Swarthmore_Parrish_Hall.jpg",
+    "a": "3",
+    "ab": "3f",
+    "w": 2816,
+    "h": 2112,
+    "pos": 105737,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/swarthmore/02.jpg"
+   },
+   {
+    "name": "Swarthmore_College_Observatory.jpg",
+    "enc": "Swarthmore_College_Observatory.jpg",
+    "a": "e",
+    "ab": "e4",
+    "w": 4208,
+    "h": 3156,
+    "pos": 114038,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/swarthmore/03.jpg"
+   }
+  ],
+  "pomona": [
+   {
+    "name": "Exterior_view_of_Pomona_College,_Claremont,_1907_(CHS-3857).jpg",
+    "enc": "Exterior_view_of_Pomona_College%2C_Claremont%2C_1907_%28CHS-3857%29.jpg",
+    "a": "d",
+    "ab": "db",
+    "w": 4836,
+    "h": 3603,
+    "pos": 103473,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/00.jpg"
+   },
+   {
+    "name": "ROTC_Metate_1942_01.jpg",
+    "enc": "ROTC_Metate_1942_01.jpg",
+    "a": "4",
+    "ab": "4f",
+    "w": 2689,
+    "h": 1200,
+    "pos": 137639,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/01.jpg"
+   },
+   {
+    "name": "Pomona_College_Studio_Art_Hall_at_dusk.jpg",
+    "enc": "Pomona_College_Studio_Art_Hall_at_dusk.jpg",
+    "a": "2",
+    "ab": "2f",
+    "w": 4080,
+    "h": 2720,
+    "pos": 183001,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/02.jpg"
+   },
+   {
+    "name": "Athern_Field,_Pomona_College_(cropped).jpg",
+    "enc": "Athern_Field%2C_Pomona_College_%28cropped%29.jpg",
+    "a": "2",
+    "ab": "28",
+    "w": 3936,
+    "h": 2214,
+    "pos": 281419,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/03.jpg"
+   },
+   {
+    "name": "Stanley_Academic_Quadrangle_fountain.jpg",
+    "enc": "Stanley_Academic_Quadrangle_fountain.jpg",
+    "a": "9",
+    "ab": "9d",
+    "w": 4080,
+    "h": 3072,
+    "pos": 292764,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/04.jpg"
+   },
+   {
+    "name": "Marston_Quad_viewed_through_a_California_sycamore.jpg",
+    "enc": "Marston_Quad_viewed_through_a_California_sycamore.jpg",
+    "a": "e",
+    "ab": "ec",
+    "w": 4608,
+    "h": 3456,
+    "pos": 296577,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/05.jpg"
+   },
+   {
+    "name": "Pomona_College_Gates_north_inscription.jpg",
+    "enc": "Pomona_College_Gates_north_inscription.jpg",
+    "a": "d",
+    "ab": "d9",
+    "w": 3793,
+    "h": 2856,
+    "pos": 311587,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/06.jpg"
+   },
+   {
+    "name": "Harwood_Courtyard_in_2023.jpg",
+    "enc": "Harwood_Courtyard_in_2023.jpg",
+    "a": "c",
+    "ab": "c7",
+    "w": 4080,
+    "h": 3072,
+    "pos": 319288,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/07.jpg"
+   },
+   {
+    "name": "Bridges_Auditorium_march.jpg",
+    "enc": "Bridges_Auditorium_march.jpg",
+    "a": "0",
+    "ab": "03",
+    "w": 4032,
+    "h": 3024,
+    "pos": 322215,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/08.jpg"
+   },
+   {
+    "name": "The_Wash,_Pomona_College.jpg",
+    "enc": "The_Wash%2C_Pomona_College.jpg",
+    "a": "0",
+    "ab": "0a",
+    "w": 4608,
+    "h": 3456,
+    "pos": 324474,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/09.jpg"
+   },
+   {
+    "name": "Path_to_Marston_Quad_at_sunset.jpg",
+    "enc": "Path_to_Marston_Quad_at_sunset.jpg",
+    "a": "9",
+    "ab": "97",
+    "w": 4000,
+    "h": 3000,
+    "pos": 325585,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/10.jpg"
+   },
+   {
+    "name": "Mason_Hall_and_the_Academic_Quadrangle,_Pomona_College.jpg",
+    "enc": "Mason_Hall_and_the_Academic_Quadrangle%2C_Pomona_College.jpg",
+    "a": "1",
+    "ab": "1e",
+    "w": 2048,
+    "h": 1536,
+    "pos": 326844,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/11.jpg"
+   },
+   {
+    "name": "Crookshank_Hall.jpg",
+    "enc": "Crookshank_Hall.jpg",
+    "a": "3",
+    "ab": "35",
+    "w": 1200,
+    "h": 798,
+    "pos": 329083,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/12.jpg"
+   },
+   {
+    "name": "Prometheus_(1930)_de_José_Clemente_Orozco_en_Pomona_College.jpg",
+    "enc": "Prometheus_%281930%29_de_Jos%C3%A9_Clemente_Orozco_en_Pomona_College.jpg",
+    "a": "e",
+    "ab": "e2",
+    "w": 2528,
+    "h": 1679,
+    "pos": 330458,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/13.jpg"
+   },
+   {
+    "name": "Walker_Hall,_Pomona_College.jpg",
+    "enc": "Walker_Hall%2C_Pomona_College.jpg",
+    "a": "d",
+    "ab": "d0",
+    "w": 4608,
+    "h": 3456,
+    "pos": 338222,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/14.jpg"
+   },
+   {
+    "name": "Norton-Clark_III_Courtyard,_Pomona_College.jpg",
+    "enc": "Norton-Clark_III_Courtyard%2C_Pomona_College.jpg",
+    "a": "0",
+    "ab": "0f",
+    "w": 4608,
+    "h": 3456,
+    "pos": 339319,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/pomona/15.jpg"
+   }
+  ],
+  "cmc": [
+   {
+    "name": "Kravis_Center_\"Kube\".jpg",
+    "enc": "Kravis_Center_%22Kube%22.jpg",
+    "a": "d",
+    "ab": "d1",
+    "w": 4032,
+    "h": 3024,
+    "pos": 106691,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/00.jpg"
+   },
+   {
+    "name": "The_Roberts_Pavilion_fitness_and_events_center.jpg",
+    "enc": "The_Roberts_Pavilion_fitness_and_events_center.jpg",
+    "a": "6",
+    "ab": "63",
+    "w": 1098,
+    "h": 712,
+    "pos": 108967,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/01.jpg"
+   },
+   {
+    "name": "Claremont_Mckenna_College_campus.jpg",
+    "enc": "Claremont_Mckenna_College_campus.jpg",
+    "a": "a",
+    "ab": "a4",
+    "w": 4032,
+    "h": 3024,
+    "pos": 110010,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/02.jpg"
+   },
+   {
+    "name": "Claremont_McKenna_College_campus,_looking_east_toward_the_Bauer_Center.jpg",
+    "enc": "Claremont_McKenna_College_campus%2C_looking_east_toward_the_Bauer_Center.jpg",
+    "a": "e",
+    "ab": "e5",
+    "w": 4080,
+    "h": 3072,
+    "pos": 141417,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/03.jpg"
+   },
+   {
+    "name": "Kravis_Center,_Claremont_McKenna_College,_July_2015.jpg",
+    "enc": "Kravis_Center%2C_Claremont_McKenna_College%2C_July_2015.jpg",
+    "a": "9",
+    "ab": "9f",
+    "w": 6416,
+    "h": 3172,
+    "pos": 155538,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/04.jpg"
+   },
+   {
+    "name": "Boswell_Hall_from_the_southeast,_Claremont_McKenna_College.jpg",
+    "enc": "Boswell_Hall_from_the_southeast%2C_Claremont_McKenna_College.jpg",
+    "a": "0",
+    "ab": "07",
+    "w": 4080,
+    "h": 3072,
+    "pos": 176014,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/05.jpg"
+   },
+   {
+    "name": "Roberts_Campus_Sports_Bowl,_under_construction.jpg",
+    "enc": "Roberts_Campus_Sports_Bowl%2C_under_construction.jpg",
+    "a": "b",
+    "ab": "b4",
+    "w": 5023,
+    "h": 3056,
+    "pos": 196392,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/06.jpg"
+   },
+   {
+    "name": "Roberts_Campus_Sports_Bowl_Football_Field,_under_construction.jpg",
+    "enc": "Roberts_Campus_Sports_Bowl_Football_Field%2C_under_construction.jpg",
+    "a": "6",
+    "ab": "60",
+    "w": 2779,
+    "h": 1570,
+    "pos": 197473,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/cmc/07.jpg"
+   }
+  ],
+  "bowdoin": [
+   {
+    "name": "Hubbard_Hall_(2026).jpg",
+    "enc": "Hubbard_Hall_%282026%29.jpg",
+    "a": "d",
+    "ab": "d2",
+    "w": 5712,
+    "h": 4284,
+    "pos": 149510,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/00.jpg"
+   },
+   {
+    "name": "Kanbar_Auditorium,_Studzinski_Recital_Hall,_Bowdoin_College_-_IMG_9745.JPG",
+    "enc": "Kanbar_Auditorium%2C_Studzinski_Recital_Hall%2C_Bowdoin_College_-_IMG_9745.JPG",
+    "a": "8",
+    "ab": "84",
+    "w": 3264,
+    "h": 2448,
+    "pos": 165349,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/01.jpg"
+   },
+   {
+    "name": "Bowdoin_College_heating_plant.jpg",
+    "enc": "Bowdoin_College_heating_plant.jpg",
+    "a": "e",
+    "ab": "ea",
+    "w": 5712,
+    "h": 4284,
+    "pos": 173462,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/02.jpg"
+   },
+   {
+    "name": "Bowdoin_College_Quad.jpg",
+    "enc": "Bowdoin_College_Quad.jpg",
+    "a": "6",
+    "ab": "66",
+    "w": 6193,
+    "h": 2092,
+    "pos": 188885,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/03.jpg"
+   },
+   {
+    "name": "Hubbard_Grandstand,_Bowdoin_College,_Brunswick,_ME.jpg",
+    "enc": "Hubbard_Grandstand%2C_Bowdoin_College%2C_Brunswick%2C_ME.jpg",
+    "a": "a",
+    "ab": "a7",
+    "w": 1004,
+    "h": 604,
+    "pos": 193714,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/04.jpg"
+   },
+   {
+    "name": "Searles_Science_Building_-_Bowdoin_College_-_IMG_7833.JPG",
+    "enc": "Searles_Science_Building_-_Bowdoin_College_-_IMG_7833.JPG",
+    "a": "1",
+    "ab": "15",
+    "w": 3264,
+    "h": 2448,
+    "pos": 443850,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/bowdoin/05.jpg"
+   }
+  ],
+  "amherst": [
+   {
+    "name": "Fayerweather_Hall,_Amherst_College.jpg",
+    "enc": "Fayerweather_Hall%2C_Amherst_College.jpg",
+    "a": "3",
+    "ab": "3e",
+    "w": 3000,
+    "h": 2000,
+    "pos": 101681,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/00.jpg"
+   },
+   {
+    "name": "Frost_Library,_Amherst_College.jpg",
+    "enc": "Frost_Library%2C_Amherst_College.jpg",
+    "a": "8",
+    "ab": "80",
+    "w": 3000,
+    "h": 1666,
+    "pos": 102635,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/01.jpg"
+   },
+   {
+    "name": "Amherst_College_Main_Quad.jpg",
+    "enc": "Amherst_College_Main_Quad.jpg",
+    "a": "e",
+    "ab": "e4",
+    "w": 1600,
+    "h": 1200,
+    "pos": 150248,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/02.jpg"
+   },
+   {
+    "name": "Kirby_amherst.jpg",
+    "enc": "Kirby_amherst.jpg",
+    "a": "a",
+    "ab": "a8",
+    "w": 1024,
+    "h": 768,
+    "pos": 182973,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/03.jpg"
+   },
+   {
+    "name": "Amherst-Cornell_Hockey_Game_on_Beebe_Lake,_Ithaca_(January_14,_1922)_NYSA_A3045-78_10436.tif",
+    "enc": "Amherst-Cornell_Hockey_Game_on_Beebe_Lake%2C_Ithaca_%28January_14%2C_1922%29_NYSA_A3045-78_10436.tif",
+    "a": "a",
+    "ab": "ab",
+    "w": 2772,
+    "h": 1820,
+    "pos": 235370,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/04.jpg"
+   },
+   {
+    "name": "Amherst_College_buildings_-_IMG_6423.JPG",
+    "enc": "Amherst_College_buildings_-_IMG_6423.JPG",
+    "a": "3",
+    "ab": "37",
+    "w": 3264,
+    "h": 2448,
+    "pos": 548880,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/amherst/05.jpg"
+   }
+  ],
+  "williams": [
+   {
+    "name": "West_College_(Williamstown,_MA).jpg",
+    "enc": "West_College_%28Williamstown%2C_MA%29.jpg",
+    "a": "3",
+    "ab": "36",
+    "w": 1021,
+    "h": 846,
+    "pos": 97630,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/00.jpg"
+   },
+   {
+    "name": "Thompson_Memorial_Church,_Williams_College,_Williamstown,_Mass_(NYPL_b12647398-68120).tiff",
+    "enc": "Thompson_Memorial_Church%2C_Williams_College%2C_Williamstown%2C_Mass_%28NYPL_b12647398-68120%29.tiff",
+    "a": "a",
+    "ab": "ab",
+    "w": 2432,
+    "h": 1630,
+    "pos": 105844,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/01.jpg"
+   },
+   {
+    "name": "Morgan_Hall_of_Williams_College_in_the_fall_(27_October_2010).jpg",
+    "enc": "Morgan_Hall_of_Williams_College_in_the_fall_%2827_October_2010%29.jpg",
+    "a": "9",
+    "ab": "9d",
+    "w": 2592,
+    "h": 1760,
+    "pos": 134134,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/02.jpg"
+   },
+   {
+    "name": "Hopkins_Observatory_Williams_College.jpg",
+    "enc": "Hopkins_Observatory_Williams_College.jpg",
+    "a": "4",
+    "ab": "45",
+    "w": 2023,
+    "h": 1325,
+    "pos": 146993,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/03.jpg"
+   },
+   {
+    "name": "Williams_College_Museum_of_Art_-_building_front.jpg",
+    "enc": "Williams_College_Museum_of_Art_-_building_front.jpg",
+    "a": "c",
+    "ab": "c6",
+    "w": 2021,
+    "h": 1137,
+    "pos": 157500,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/04.jpg"
+   },
+   {
+    "name": "Williams_College_-_Chapin_Hall.JPG",
+    "enc": "Williams_College_-_Chapin_Hall.JPG",
+    "a": "0",
+    "ab": "04",
+    "w": 3264,
+    "h": 2448,
+    "pos": 240199,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/05.jpg"
+   },
+   {
+    "name": "Williams_College_-_Towne_Field_House.JPG",
+    "enc": "Williams_College_-_Towne_Field_House.JPG",
+    "a": "4",
+    "ab": "4d",
+    "w": 3264,
+    "h": 2448,
+    "pos": 272263,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/06.jpg"
+   },
+   {
+    "name": "Weston_Field_in_January.JPG",
+    "enc": "Weston_Field_in_January.JPG",
+    "a": "f",
+    "ab": "fb",
+    "w": 4000,
+    "h": 2594,
+    "pos": 279882,
+    "file": "/home/user/test/us-college-ranking-shorts/assets/cand/williams/07.jpg"
+   }
+  ]
+ },
+ "people": {
+  "nadella": {
+   "name": "MS-Exec-Nadella-Satya-2017-08-31-22_(cropped).jpg",
+   "enc": "MS-Exec-Nadella-Satya-2017-08-31-22_%28cropped%29.jpg",
+   "a": "7",
+   "ab": "78",
+   "w": 2119,
+   "h": 2708,
+   "pos": 362,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/nadella.jpg"
+  },
+  "sagan": {
+   "name": "Carl_Sagan_Planetary_Society.JPG",
+   "enc": "Carl_Sagan_Planetary_Society.JPG",
+   "a": "b",
+   "ab": "be",
+   "w": 328,
+   "h": 448,
+   "pos": 342,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/sagan.jpg"
+  },
+  "grrm": {
+   "name": "George_R._R._Martin_(54743316729)_(cropped).jpg",
+   "enc": "George_R._R._Martin_%2854743316729%29_%28cropped%29.jpg",
+   "a": "a",
+   "ab": "a9",
+   "w": 3279,
+   "h": 4373,
+   "pos": 366,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/grrm.jpg"
+  },
+  "meghan": {
+   "name": "SXSW-2024-OB7A9986-alih-Meghan,_Duchess_of_Sussex_(cropped).jpg",
+   "enc": "SXSW-2024-OB7A9986-alih-Meghan%2C_Duchess_of_Sussex_%28cropped%29.jpg",
+   "a": "9",
+   "ab": "9d",
+   "w": 1200,
+   "h": 1600,
+   "pos": 693,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/meghan.jpg"
+  },
+  "bloomberg": {
+   "name": "Michael_Bloomberg_by_Gage_Skidmore.jpg",
+   "enc": "Michael_Bloomberg_by_Gage_Skidmore.jpg",
+   "a": "9",
+   "ab": "91",
+   "w": 2047,
+   "h": 2718,
+   "pos": 404,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/bloomberg.jpg"
+  },
+  "nitobe": {
+   "name": "Monsieur_Inazō_Nitobe.jpg",
+   "enc": "Monsieur_Inaz%C5%8D_Nitobe.jpg",
+   "a": "f",
+   "ab": "f2",
+   "w": 1073,
+   "h": 1575,
+   "pos": 1063,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/nitobe.jpg"
+  },
+  "cook": {
+   "name": "Tim_Cook_in_New_York_City_-_2026_(cropped).jpg",
+   "enc": "Tim_Cook_in_New_York_City_-_2026_%28cropped%29.jpg",
+   "a": "1",
+   "ab": "10",
+   "w": 1136,
+   "h": 1698,
+   "pos": 354,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/cook.jpg"
+  },
+  "melinda": {
+   "name": "Melinda_Gates_2014.jpg",
+   "enc": "Melinda_Gates_2014.jpg",
+   "a": "f",
+   "ab": "f5",
+   "w": 546,
+   "h": 683,
+   "pos": 342,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/melinda.jpg"
+  },
+  "trump": {
+   "name": "Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025).jpg",
+   "enc": "Official_Presidential_Portrait_of_President_Donald_J._Trump_%282025%29.jpg",
+   "a": "1",
+   "ab": "16",
+   "w": 1638,
+   "h": 2048,
+   "pos": 407,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/trump.jpg"
+  },
+  "musk": {
+   "name": "Elon_Musk_-_54820081119_(3x4_cropped,_Rule_of_thirds).jpg",
+   "enc": "Elon_Musk_-_54820081119_%283x4_cropped%2C_Rule_of_thirds%29.jpg",
+   "a": "6",
+   "ab": "69",
+   "w": 2617,
+   "h": 3489,
+   "pos": 609,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/musk.jpg"
+  },
+  "pichai": {
+   "name": "Sundar_Pichai_-_2023_(cropped).jpg",
+   "enc": "Sundar_Pichai_-_2023_%28cropped%29.jpg",
+   "a": "c",
+   "ab": "c3",
+   "w": 959,
+   "h": 1439,
+   "pos": 347,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/pichai.jpg"
+  },
+  "moore": {
+   "name": "Gordon_Moore_1978_(cropped).png",
+   "enc": "Gordon_Moore_1978_%28cropped%29.png",
+   "a": "e",
+   "ab": "eb",
+   "w": 366,
+   "h": 519,
+   "pos": 343,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/moore.jpg"
+  },
+  "pauling": {
+   "name": "Linus_Pauling_in_the_1940s.jpg",
+   "enc": "Linus_Pauling_in_the_1940s.jpg",
+   "a": "5",
+   "ab": "53",
+   "w": 624,
+   "h": 894,
+   "pos": 661,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/pauling.jpg"
+  },
+  "page": {
+   "name": "Larry_Page_in_the_European_Parliament,_17.06.2009_(cropped_2).jpg",
+   "enc": "Larry_Page_in_the_European_Parliament%2C_17.06.2009_%28cropped_2%29.jpg",
+   "a": "2",
+   "ab": "2a",
+   "w": 930,
+   "h": 1239,
+   "pos": 375,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/page.jpg"
+  },
+  "woods": {
+   "name": "President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_(54341713089)_(cropped).jpg",
+   "enc": "President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_%2854341713089%29_%28cropped%29.jpg",
+   "a": "a",
+   "ab": "a7",
+   "w": 806,
+   "h": 1126,
+   "pos": 443,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/woods.jpg"
+  },
+  "hatoyama": {
+   "name": "Hatoyama_Yukio.jpg",
+   "enc": "Hatoyama_Yukio.jpg",
+   "a": "5",
+   "ab": "50",
+   "w": 780,
+   "h": 1040,
+   "pos": 782,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/hatoyama.jpg"
+  },
+  "bclinton": {
+   "name": "Bill_Clinton.jpg",
+   "enc": "Bill_Clinton.jpg",
+   "a": "d",
+   "ab": "d3",
+   "w": 2299,
+   "h": 3000,
+   "pos": 353,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/bclinton.jpg"
+  },
+  "hclinton": {
+   "name": "Former_United_States_Secretary_of_State_Hillary_Rodham_Clinton_at_the_U.S._Department_of_State_on_September_26,_2023_in_Washington,_D.C._14_(cropped).jpg",
+   "enc": "Former_United_States_Secretary_of_State_Hillary_Rodham_Clinton_at_the_U.S._Department_of_State_on_September_26%2C_2023_in_Washington%2C_D.C._14_%28cropped%29.jpg",
+   "a": "e",
+   "ab": "ec",
+   "w": 528,
+   "h": 703,
+   "pos": 493,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/hclinton.jpg"
+  },
+  "streep": {
+   "name": "Meryl_Streep-_Press_conference_for_the_film_\"The_Devil_Wears_Prada_2\"_-_55194765350_(cropped1).jpg",
+   "enc": "Meryl_Streep-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194765350_%28cropped1%29.jpg",
+   "a": "e",
+   "ab": "e5",
+   "w": 1806,
+   "h": 2408,
+   "pos": 410,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/streep.jpg"
+  },
+  "obama": {
+   "name": "President_Barack_Obama.jpg",
+   "enc": "President_Barack_Obama.jpg",
+   "a": "8",
+   "ab": "8d",
+   "w": 2687,
+   "h": 3356,
+   "pos": 363,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/obama.jpg"
+  },
+  "gates": {
+   "name": "Bill_Gates_at_the_European_Commission_-_P067383-987995_(cropped)_5.jpg",
+   "enc": "Bill_Gates_at_the_European_Commission_-_P067383-987995_%28cropped%29_5.jpg",
+   "a": "d",
+   "ab": "d9",
+   "w": 1000,
+   "h": 1335,
+   "pos": 381,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/gates.jpg"
+  },
+  "zuck": {
+   "name": "P20260929DT-1655_(55561811540)_(cropped_2).jpg",
+   "enc": "P20260929DT-1655_%2855561811540%29_%28cropped_2%29.jpg",
+   "a": "1",
+   "ab": "12",
+   "w": 414,
+   "h": 552,
+   "pos": 362,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/zuck.jpg"
+  },
+  "bezos": {
+   "name": "260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_(3x4_cropped_on_Bezos_and_rotated).jpg",
+   "enc": "260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_%283x4_cropped_on_Bezos_and_rotated%29.jpg",
+   "a": "f",
+   "ab": "fc",
+   "w": 1046,
+   "h": 1395,
+   "pos": 410,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/bezos.jpg"
+  },
+  "mobama": {
+   "name": "Michelle_Obama_2013_official_portrait.jpg",
+   "enc": "Michelle_Obama_2013_official_portrait.jpg",
+   "a": "4",
+   "ab": "4b",
+   "w": 2722,
+   "h": 4096,
+   "pos": 405,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/mobama.jpg"
+  },
+  "aldrin": {
+   "name": "Buzz_Aldrin.jpg",
+   "enc": "Buzz_Aldrin.jpg",
+   "a": "d",
+   "ab": "dc",
+   "w": 6498,
+   "h": 8123,
+   "pos": 326,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/aldrin.jpg"
+  },
+  "feynman": {
+   "name": "Richard_Feynman_1939_MIT_yearbook_portrait.jpg",
+   "enc": "Richard_Feynman_1939_MIT_yearbook_portrait.jpg",
+   "a": "d",
+   "ab": "d7",
+   "w": 873,
+   "h": 1280,
+   "pos": 74635,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/feynman.jpg"
+  },
+  "albright": {
+   "name": "Secalbright.jpg",
+   "enc": "Secalbright.jpg",
+   "a": "8",
+   "ab": "84",
+   "w": 1368,
+   "h": 1528,
+   "pos": 382,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/albright.jpg"
+  },
+  "ike": {
+   "name": "Dwight_D._Eisenhower,_official_photo_portrait,_May_29,_1959.jpg",
+   "enc": "Dwight_D._Eisenhower%2C_official_photo_portrait%2C_May_29%2C_1959.jpg",
+   "a": "6",
+   "ab": "63",
+   "w": 2782,
+   "h": 3474,
+   "pos": 408,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/ike.jpg"
+  },
+  "macarthur": {
+   "name": "MacArthur_Manila_(cropped2)(b).jpg",
+   "enc": "MacArthur_Manila_%28cropped2%29%28b%29.jpg",
+   "a": "6",
+   "ab": "67",
+   "w": 2534,
+   "h": 3211,
+   "pos": 908,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/macarthur.jpg"
+  },
+  "chamberlin": {
+   "name": "Don_Chamberlin_(cropped).jpg",
+   "enc": "Don_Chamberlin_%28cropped%29.jpg",
+   "a": "6",
+   "ab": "62",
+   "w": 407,
+   "h": 611,
+   "pos": 345,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/chamberlin.jpg"
+  },
+  "nelson": {
+   "name": "Nelson-p.jpg",
+   "enc": "Nelson-p.jpg",
+   "a": "d",
+   "ab": "d7",
+   "w": 3216,
+   "h": 4020,
+   "pos": 325,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/nelson.jpg"
+  },
+  "carter": {
+   "name": "Jimmy_Carter_(cropped).jpg",
+   "enc": "Jimmy_Carter_%28cropped%29.jpg",
+   "a": "4",
+   "ab": "47",
+   "w": 2272,
+   "h": 2938,
+   "pos": 363,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/carter.jpg"
+  },
+  "shepard": {
+   "name": "Business_suit_portrait_of_Al_Shepard.jpg",
+   "enc": "Business_suit_portrait_of_Al_Shepard.jpg",
+   "a": "9",
+   "ab": "9b",
+   "w": 714,
+   "h": 900,
+   "pos": 352,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/shepard.jpg"
+  },
+  "lovell": {
+   "name": "James_Lovell.jpg",
+   "enc": "James_Lovell.jpg",
+   "a": "3",
+   "ab": "39",
+   "w": 6548,
+   "h": 8185,
+   "pos": 327,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/lovell.jpg"
+  },
+  "mather": {
+   "name": "John_Mather_(cropped).jpg",
+   "enc": "John_Mather_%28cropped%29.jpg",
+   "a": "7",
+   "ab": "72",
+   "w": 1096,
+   "h": 1296,
+   "pos": 345,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/mather.jpg"
+  },
+  "baltimore": {
+   "name": "David_Baltimore_Caltech_by_c_michel_in_2021.jpg",
+   "enc": "David_Baltimore_Caltech_by_c_michel_in_2021.jpg",
+   "a": "d",
+   "ab": "d4",
+   "w": 8736,
+   "h": 11648,
+   "pos": 411,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/baltimore.jpg"
+  },
+  "doudna": {
+   "name": "Jennifer_Doudna_by_Christopher_Michel_in_2023_01.jpg",
+   "enc": "Jennifer_Doudna_by_Christopher_Michel_in_2023_01.jpg",
+   "a": "7",
+   "ab": "7e",
+   "w": 5233,
+   "h": 7547,
+   "pos": 726,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/doudna.jpg"
+  },
+  "roydisney": {
+   "name": "Roy_E._Disney.jpg",
+   "enc": "Roy_E._Disney.jpg",
+   "a": "3",
+   "ab": "3f",
+   "w": 785,
+   "h": 1207,
+   "pos": 547,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/roydisney.jpg"
+  },
+  "kravis": {
+   "name": "Henry_Kravis_2016_(cropped).jpg",
+   "enc": "Henry_Kravis_2016_%28cropped%29.jpg",
+   "a": "1",
+   "ab": "15",
+   "w": 1688,
+   "h": 2194,
+   "pos": 343,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/kravis.jpg"
+  },
+  "hawthorne": {
+   "name": "Nathaniel_Hawthorne_by_Brady,_1860-64.jpg",
+   "enc": "Nathaniel_Hawthorne_by_Brady%2C_1860-64.jpg",
+   "a": "c",
+   "ab": "c4",
+   "w": 1262,
+   "h": 1768,
+   "pos": 360,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/hawthorne.jpg"
+  },
+  "longfellow": {
+   "name": "Henry_Wadsworth_Longfellow,_photographed_by_Julia_Margaret_Cameron_in_1868.jpg",
+   "enc": "Henry_Wadsworth_Longfellow%2C_photographed_by_Julia_Margaret_Cameron_in_1868.jpg",
+   "a": "a",
+   "ab": "a7",
+   "w": 3152,
+   "h": 4354,
+   "pos": 404,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/longfellow.jpg"
+  },
+  "hastings": {
+   "name": "Re_publica_2015_-_Tag_1_(17381870955)_(cropped).jpg",
+   "enc": "Re_publica_2015_-_Tag_1_%2817381870955%29_%28cropped%29.jpg",
+   "a": "b",
+   "ab": "b0",
+   "w": 1215,
+   "h": 1622,
+   "pos": 364,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/hastings.jpg"
+  },
+  "niijima": {
+   "name": "Jo_Niijima.jpg",
+   "enc": "Jo_Niijima.jpg",
+   "a": "3",
+   "ab": "38",
+   "w": 266,
+   "h": 384,
+   "pos": 672,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/niijima.jpg"
+  },
+  "uchimura": {
+   "name": "Kanzo_Uchimura_01.jpg",
+   "enc": "Kanzo_Uchimura_01.jpg",
+   "a": "f",
+   "ab": "ff",
+   "w": 590,
+   "h": 840,
+   "pos": 458,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/uchimura.jpg"
+  },
+  "clark": {
+   "name": "William_S._Clark.jpg",
+   "enc": "William_S._Clark.jpg",
+   "a": "f",
+   "ab": "fd",
+   "w": 729,
+   "h": 1041,
+   "pos": 385,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/clark.jpg"
+  },
+  "garfield": {
+   "name": "James_Abram_Garfield,_photo_portrait_seated.jpg",
+   "enc": "James_Abram_Garfield%2C_photo_portrait_seated.jpg",
+   "a": "1",
+   "ab": "1f",
+   "w": 3182,
+   "h": 4034,
+   "pos": 414,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/garfield.jpg"
+  },
+  "sondheim": {
+   "name": "Stephen_Sondheim,_New_York_(cropped).jpg",
+   "enc": "Stephen_Sondheim%2C_New_York_%28cropped%29.jpg",
+   "a": "8",
+   "ab": "8a",
+   "w": 534,
+   "h": 659,
+   "pos": 356,
+   "file": "/home/user/test/us-college-ranking-shorts/assets/cand/_people/sondheim.jpg"
+  }
+ }
+}
